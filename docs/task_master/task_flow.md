@@ -12,7 +12,7 @@ IntentFlow 프로젝트의 전체 기능(Task)과 의존성을 정의하는 구�
 | ID | 이름               | 설명                     | 상태 | 의존성   |
 | -- | ---------------- | ---------------------- | -- | ----- |
 | A1 | HealthCheck API  | `/health` 구현           | ✅  | -     |
-| A2 | Config Setup     | .env/config 관리         | 🔄 | -     |
+| A2 | Config Setup     | .env/config 관리         | ✅  | -     |
 | B1 | STT Infer        | 오디오 → 텍스트              | ⏳  | A2    |
 | B2 | Embedding        | 텍스트 → 벡터               | ⏳  | B1    |
 | B3 | Vector Search    | 벡터 → Intent 후보         | ⏳  | B2    |
@@ -99,4 +99,5 @@ review:
 | 날짜         | 변경자          | 내용              |
 | ---------- | ------------ | --------------- |
 | 2025-10-25 | orchestrator | 초기 Task Flow 작성 |
+| 2025-10-25 | claude       | A2 (Config Setup) 완료 처리 |
 | TBD        | claude       | Week Plan 자동 생성 |

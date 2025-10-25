@@ -73,9 +73,11 @@ git push origin main
 
 ---
 
-### Phase 2: 개발 시작 (Developer)
+### Phase 2: 반복 개발 사이클 (Developer ↔ Reviewer)
 
-#### Step 2-1: 작업 환경 준비
+각 작업은 **개발 → 리뷰 → 머지**의 사이클로 진행됩니다. 의존성이 있는 작업은 이전 작업이 머지된 후 시작합니다.
+
+#### 사전 준비: 작업 환경 설정
 ```bash
 # Docker 환경 기동
 make up
@@ -83,12 +85,16 @@ make up
 # 가상환경 설정 (로컬 개발 시)
 make venv && make deps
 
-# 개발 브랜치 생성 및 워크트리 설정
+# Week 01 브랜치 생성 및 워크트리 설정
 /util-worktree-add path:worktrees/dev-week01 branch:feature/week01-happy-path
 cd worktrees/dev-week01
 ```
 
-#### Step 2-2: A2 - Config Setup 구현
+---
+
+#### Cycle 1: A2 - Config Setup
+
+**Developer: 개발 및 PR 생성**
 ```bash
 # A2 작업 시작
 /dev-exec id:A2 impl:local out:orchestrator/
@@ -113,11 +119,32 @@ cd worktrees/dev-week01
 - [ ] 환경 변수 로딩 테스트 통과
 - [ ] README.md에 설정 가이드 추가
 
+**Reviewer: 리뷰 및 머지**
+```bash
+# A2 PR 리뷰
+/rev-quick pr:101
+
+# 또는 상세 리뷰
+/rev-test
+/rev-approve pr:101 note:"Config setup looks good. LGTM!"
+
+# 승인 후 GitHub에서 머지
+# → feature/week01-happy-path 브랜치는 유지 (Week 전체 작업용)
+```
+
 ---
 
-#### Step 2-3: B1 - STT Infer 구현 (Whisper)
+#### Cycle 2: B1 - STT Infer (Whisper)
+
+**⚠️ A2 머지 완료 후 시작**
+
+**Developer: 개발 및 PR 생성**
 ```bash
-# B1 작업 시작 (A2 완료 후)
+# main 최신 변경사항 반영
+git checkout feature/week01-happy-path
+git pull origin main
+
+# B1 작업 시작
 /dev-exec id:B1 impl:whisper out:orchestrator/
 
 # 구현 내용:
@@ -144,11 +171,30 @@ cd worktrees/dev-week01
 - [ ] 오디오 변환 테스트 통과
 - [ ] p95 < 1500ms
 
+**Reviewer: 리뷰 및 머지**
+```bash
+# B1 PR 리뷰
+/rev-test intent:greeting
+
+# 성능 확인 후
+/rev-approve pr:102 note:"STT performance excellent. All tests pass."
+
+# 승인 후 GitHub에서 머지
+```
+
 ---
 
-#### Step 2-4: B2 - Embedding 구현
+#### Cycle 3: B2 - Embedding
+
+**⚠️ B1 머지 완료 후 시작**
+
+**Developer: 개발 및 PR 생성**
 ```bash
-# B2 작업 시작 (B1 완료 후)
+# main 최신 변경사항 반영
+git checkout feature/week01-happy-path
+git pull origin main
+
+# B2 작업 시작
 /dev-exec id:B2 impl:local out:orchestrator/
 
 # 구현 내용:
@@ -171,11 +217,28 @@ cd worktrees/dev-week01
 - [ ] 임베딩 모델 로딩
 - [ ] 벡터 변환 테스트 통과
 
+**Reviewer: 리뷰 및 머지**
+```bash
+# B2 PR 리뷰
+/rev-quick pr:103
+/rev-approve pr:103 note:"Embedding service works well. LGTM!"
+
+# 승인 후 GitHub에서 머지
+```
+
 ---
 
-#### Step 2-5: B3 - Vector Search 구현 (Weaviate)
+#### Cycle 4: B3 - Vector Search (Weaviate)
+
+**⚠️ B2 머지 완료 후 시작**
+
+**Developer: 개발 및 PR 생성**
 ```bash
-# B3 작업 시작 (B2 완료 후)
+# main 최신 변경사항 반영
+git checkout feature/week01-happy-path
+git pull origin main
+
+# B3 작업 시작
 /dev-exec id:B3 impl:local out:orchestrator/
 
 # 구현 내용:
@@ -198,11 +261,28 @@ cd worktrees/dev-week01
 - [ ] Weaviate 연결 성공
 - [ ] 벡터 검색 테스트 통과
 
+**Reviewer: 리뷰 및 머지**
+```bash
+# B3 PR 리뷰
+/rev-quick pr:104
+/rev-approve pr:104 note:"Vector search integrated successfully."
+
+# 승인 후 GitHub에서 머지
+```
+
 ---
 
-#### Step 2-6: B4 - Template Render 구현
+#### Cycle 5: B4 - Template Render
+
+**⚠️ B3 머지 완료 후 시작**
+
+**Developer: 개발 및 PR 생성**
 ```bash
-# B4 작업 시작 (B3 완료 후)
+# main 최신 변경사항 반영
+git checkout feature/week01-happy-path
+git pull origin main
+
+# B4 작업 시작
 /dev-exec id:B4 impl:local out:orchestrator/
 
 # 구현 내용:
@@ -224,11 +304,28 @@ cd worktrees/dev-week01
 - [ ] 템플릿 렌더링 로직 구현
 - [ ] 동적 변수 치환 테스트 통과
 
+**Reviewer: 리뷰 및 머지**
+```bash
+# B4 PR 리뷰
+/rev-quick pr:105
+/rev-approve pr:105 note:"Template rendering works correctly."
+
+# 승인 후 GitHub에서 머지
+```
+
 ---
 
-#### Step 2-7: B5 - TTS Synthesize 구현 (Piper)
+#### Cycle 6: B5 - TTS Synthesize (Piper)
+
+**⚠️ B4 머지 완료 후 시작**
+
+**Developer: 개발 및 PR 생성**
 ```bash
-# B5 작업 시작 (B4 완료 후)
+# main 최신 변경사항 반영
+git checkout feature/week01-happy-path
+git pull origin main
+
+# B5 작업 시작
 /dev-exec id:B5 impl:local out:orchestrator/
 
 # 구현 내용:
@@ -252,11 +349,28 @@ cd worktrees/dev-week01
 - [ ] 음성 합성 테스트 통과
 - [ ] p95 < 1500ms
 
+**Reviewer: 리뷰 및 머지**
+```bash
+# B5 PR 리뷰
+/rev-quick pr:106
+/rev-approve pr:106 note:"TTS synthesis working well within performance target."
+
+# 승인 후 GitHub에서 머지
+```
+
 ---
 
-#### Step 2-8: B6 - Orchestrate API 완성
+#### Cycle 7: B6 - Orchestrate API (전체 파이프라인 통합)
+
+**⚠️ B1~B5 모두 머지 완료 후 시작**
+
+**Developer: 개발 및 PR 생성**
 ```bash
-# B6 작업 시작 (B1~B5 완료 후)
+# main 최신 변경사항 반영
+git checkout feature/week01-happy-path
+git pull origin main
+
+# B6 작업 시작
 /dev-exec id:B6 impl:local out:orchestrator/
 
 # 구현 내용:
@@ -283,47 +397,9 @@ cd worktrees/dev-week01
 - [ ] E2E 테스트 통과
 - [ ] p95 < 1500ms
 
----
-
-### Phase 3: 코드 리뷰 (Reviewer)
-
-#### Step 3-1: PR 리뷰 - A2
+**Reviewer: 리뷰 및 머지**
 ```bash
-# A2 PR 리뷰
-/rev-quick pr:101
-
-# 또는 상세 리뷰
-/rev-test
-/rev-approve pr:101 note:"Config setup looks good. LGTM!"
-```
-
-#### Step 3-2: PR 리뷰 - B1
-```bash
-# B1 PR 리뷰
-/rev-test intent:greeting
-
-# 성능 확인 후
-/rev-approve pr:102 note:"STT performance excellent. All tests pass."
-```
-
-#### Step 3-3: PR 리뷰 - B2~B5
-```bash
-# B2 PR 리뷰
-/rev-quick pr:103
-
-# B3 PR 리뷰
-/rev-quick pr:104
-
-# B4 PR 리뷰
-/rev-quick pr:105
-
-# B5 PR 리뷰
-/rev-quick pr:106
-```
-
-#### Step 3-4: PR 리뷰 - B6 (최종 통합)
-```bash
-# B6 PR 리뷰 (가장 중요)
+# B6 PR 리뷰 (가장 중요 - 전체 파이프라인 검증)
 /rev-test
 
 # E2E 테스트 재실행
@@ -331,6 +407,8 @@ cd worktrees/dev-week01
 
 # 성능 검증 후 승인
 /rev-approve pr:107 note:"Full pipeline working perfectly. Week 01 complete! 🎉"
+
+# 승인 후 GitHub에서 머지
 ```
 
 **변경 요청 예시** (성능 미달 시):
@@ -340,9 +418,9 @@ cd worktrees/dev-week01
 
 ---
 
-### Phase 4: 주간 회고 (PL)
+### Phase 3: 주간 회고 (PL)
 
-#### Step 4-1: 주간 성과 리뷰
+#### Step 3-1: 주간 성과 리뷰
 ```bash
 # Week 01 리뷰 실행
 /pl-review week:01
@@ -380,7 +458,7 @@ git push origin main
 - Week 02: LLM Fallback 및 Parameter Tuning
 ```
 
-#### Step 4-2: task_flow.md 상태 업데이트
+#### Step 3-2: task_flow.md 상태 업데이트
 ```bash
 # task_flow.md 파일 수동 업데이트
 # A2, B1~B6 작업 상태를 ⏳ → ✅ 로 변경
@@ -404,37 +482,32 @@ git commit -m "plan: Week 02 계획 수립 - 백업/튜닝"
 git push origin main
 ```
 
-### Phase 2: 개발 (Developer)
+### Phase 2: 반복 개발 사이클 (Developer ↔ Reviewer)
+
+**C1과 C2 각각 개발 → 리뷰 → 머지 사이클로 진행**
 
 #### C1 - LLM Fallback 구현
 ```bash
+# Developer: 원샷 개발 (dev-exec + check + e2e + pr + log)
 /dev-run id:C1 slug:llm-fallback audio:data/samples/ambiguous_query.wav
 
-# 한 번에 실행:
-# 1. /dev-exec id:C1
-# 2. /dev-check id:C1
-# 3. /dev-e2e audio:...
-# 4. /dev-pr
-# 5. /dev-log
+# Reviewer: 리뷰 및 머지
+/rev-quick pr:108
+/rev-approve pr:108
 ```
 
-#### C2 - Parameter Tuning
+#### C2 - Parameter Tuning (C1 머지 후)
 ```bash
+# Developer
 /dev-run id:C2 slug:param-tuning
+# 실험: INTENT_THRESH 조정, TOPK 최적화, LLM 폴백률 < 30% 달성
 
-# 실험:
-# - INTENT_THRESH 조정
-# - TOPK 최적화
-# - LLM 폴백률 < 30% 달성
+# Reviewer
+/rev-quick pr:109
+/rev-approve pr:109
 ```
 
-### Phase 3: 리뷰 (Reviewer)
-```bash
-/rev-quick pr:108  # C1
-/rev-quick pr:109  # C2
-```
-
-### Phase 4: 회고 (PL)
+### Phase 3: 회고 (PL)
 ```bash
 /pl-review week:02
 ```
@@ -454,24 +527,22 @@ git commit -m "plan: Week 03 계획 수립 - 모니터링 강화"
 git push origin main
 ```
 
-### Phase 2: 개발 (Developer)
+### Phase 2: 반복 개발 사이클 (Developer ↔ Reviewer)
 ```bash
-# 메트릭 수집 추가
+# Developer: 메트릭 수집 추가
 /dev-exec id:B6-extend impl:local
-
-# 구현 내용:
-# - Prometheus 메트릭 추가
-# - 레이턴시 히스토그램
-# - 정확도 게이지
-# - 에러율 카운터
+# 구현: Prometheus 메트릭, 레이턴시 히스토그램, 정확도 게이지, 에러율 카운터
 
 /dev-check id:B6-extend
 /dev-pr head:feature/monitoring title:"Add Prometheus Metrics"
+
+# Reviewer: 리뷰 및 머지
+/rev-quick pr:110
+/rev-approve pr:110
 ```
 
-### Phase 3: 리뷰 & 회고
+### Phase 3: 회고 (PL)
 ```bash
-/rev-quick pr:110
 /pl-review week:03
 ```
 
@@ -493,39 +564,40 @@ git commit -m "plan: Week 04 계획 수립 - Intent 설계 완성"
 git push origin main
 ```
 
-### Phase 2: 개발 (Developer)
+### Phase 2: 반복 개발 사이클 (Developer ↔ Reviewer)
+
+**D1과 D2 각각 개발 → 리뷰 → 머지 사이클로 진행**
 
 #### D1 - Intent Define
 ```bash
+# Developer
 /dev-exec id:D1 impl:local
-
-# 구현 내용:
-# - seed.yaml 규격 정의
-# - 발리데이터 구현
-# - intents/importer.py 완성
+# 구현: seed.yaml 규격 정의, 발리데이터, intents/importer.py
 
 /dev-check id:D1
 /dev-pr head:feature/intent-define title:"D1: Intent Definition System"
+
+# Reviewer: 리뷰 및 머지
+/rev-quick pr:111
+/rev-approve pr:111
 ```
 
-#### D2 - Intent Test
+#### D2 - Intent Test (D1 머지 후)
 ```bash
+# Developer
 /dev-exec id:D2 impl:local
-
-# 구현 내용:
-# - 회귀테스트 프레임워크
-# - 발화 매칭 테스트
-# - CI/CD 통합
+# 구현: 회귀테스트 프레임워크, 발화 매칭 테스트, CI/CD 통합
 
 /dev-check id:D2
 /dev-pr head:feature/intent-test title:"D2: Intent Regression Tests"
+
+# Reviewer: 리뷰 및 머지
+/rev-quick pr:112
+/rev-approve pr:112
 ```
 
-### Phase 3: 리뷰 & 회고
+### Phase 3: 회고 (PL)
 ```bash
-/rev-quick pr:111  # D1
-/rev-quick pr:112  # D2
-
 /pl-review week:04
 ```
 

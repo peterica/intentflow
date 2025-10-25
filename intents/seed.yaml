@@ -1,0 +1,24 @@
+collection: intents
+items:
+  - intent_id: greet
+    utterances: ["안녕", "안녕하세요", "하이", "hi", "hello"]
+    reply_template: "안녕하세요! 무엇을 도와드릴까요?"
+    action: null
+  - intent_id: ask_time
+    utterances: ["지금 몇 시야", "현재 시간 알려줘", "time now", "몇 시인가요"]
+    reply_template: "현재 시간은 {{now_hm}} 입니다."
+    action:
+      name: "get_time"
+      params_schema: {}
+  - intent_id: ask_weather
+    utterances: ["날씨 어때", "오늘 날씨 알려줘", "비 올까", "날씨 정보"]
+    reply_template: "죄송해요, 날씨 정보는 아직 제공하지 않습니다."
+    action: null
+  - intent_id: ask_help
+    utterances: ["도움말", "뭐 할 수 있어", "기능 알려줘", "help"]
+    reply_template: "저는 음성으로 대화할 수 있습니다. 시간을 물어보거나 인사를 나눌 수 있어요!"
+    action: null
+  - intent_id: goodbye
+    utterances: ["안녕히 가세요", "bye", "잘 가", "다음에 봐"]
+    reply_template: "안녕히 가세요! 좋은 하루 되세요!"
+    action: null

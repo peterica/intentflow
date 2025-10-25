@@ -1,0 +1,32 @@
+version: "3.8"
+services:
+  weaviate:
+    image: semitechnologies/weaviate:latest
+    environment:
+      QUERY_DEFAULTS_LIMIT: 20
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      PERSISTENCE_DATA_PATH: "/var/lib/weaviate"
+      DEFAULT_VECTORIZER_MODULE: "none"
+    volumes:
+      - weav-data:/var/lib/weaviate
+    ports: ["8080:8080"]
+
+  piper:
+    image: rhasspy/piper
+    command: ["--model", "/voices/ko_KSS.onnx"]
+    volumes:
+      - ./voices:/voices
+    ports: ["8081:8081"]
+
+  orchestrator:
+    build: ./orchestrator
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes:
+      - ./models:/models
+      - ./data:/data
+      - ./intents:/intents
+    depends_on: [weaviate, piper]
+
+volumes:
+  weav-data: {}

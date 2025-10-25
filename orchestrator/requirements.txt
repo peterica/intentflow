@@ -1,0 +1,10 @@
+fastapi==0.115.*
+uvicorn[standard]==0.30.*
+pydantic==2.*
+python-dotenv==1.*
+weaviate-client==4.*
+numpy==2.*
+onnxruntime==1.*             # 임베딩 ONNX
+faster-whisper==1.*          # STT 파이썬 백엔드
+soundfile==0.12.*            # WAV 처리
+httpx==0.27.*

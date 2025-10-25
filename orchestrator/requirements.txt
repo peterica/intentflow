@@ -4,7 +4,8 @@ pydantic==2.*
 python-dotenv==1.*
 weaviate-client==4.*
 numpy==2.*
-onnxruntime==1.*             # 임베딩 ONNX
+onnxruntime==1.*             # 임베딩 ONNX (fallback)
+sentence-transformers==3.*   # 임베딩 모델
 faster-whisper==1.*          # STT 파이썬 백엔드
 soundfile==0.12.*            # WAV 처리
 gTTS==2.*                    # TTS 음성 합성

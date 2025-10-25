@@ -1,0 +1,5 @@
+project: IntentFlow
+commands:
+  - path: .claude/claude_role_commands.yaml
+    scope: local
+    description: "IntentFlow 전용 명령 세트 (PL / Dev / Reviewer)"

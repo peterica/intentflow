@@ -1,0 +1,102 @@
+# IntentFlow – Task Flow Overview
+
+## 🌟 목적
+
+IntentFlow 프로젝트의 전체 기능(Task)과 의존성을 정의하는 구조 문서입니다.
+모든 week_plan은 이 문서를 기준으로 작성됩니다.
+
+---
+
+## 🔩 Core Pipeline Tasks
+
+| ID | 이름               | 설명                     | 상태 | 의존성   |
+| -- | ---------------- | ---------------------- | -- | ----- |
+| A1 | HealthCheck API  | `/health` 구현           | ✅  | -     |
+| A2 | Config Setup     | .env/config 관리         | 🔄 | -     |
+| B1 | STT Infer        | 오디오 → 텍스트              | ⏳  | A2    |
+| B2 | Embedding        | 텍스트 → 벡터               | ⏳  | B1    |
+| B3 | Vector Search    | 벡터 → Intent 후보         | ⏳  | B2    |
+| B4 | Template Render  | reply_template 렌더링     | ⏳  | B3    |
+| B5 | TTS Synthesize   | 텍스트 → 오디오              | ⏳  | B4    |
+| B6 | Orchestrate API  | `/voice/infer` 전체 조합   | ⏳  | B1~B5 |
+| C1 | LLM Fallback     | 미매칭 시 백업 추론            | ⏳  | B3    |
+| C2 | Parameter Tuning | INTENT_THRESH, TOPK 실험 | ⏳  | C1    |
+| D1 | Intent Define    | YAML 규격, 발리데이터         | ⏳  | B3    |
+| D2 | Intent Test      | 발화 매칭 회귀테스트            | ⏳  | D1    |
+
+---
+
+## ⚙️ Week Plan 생성 규칙
+
+각 `week_plan_xx.md`는 다음 필드를 포함해야 합니다.
+
+```yaml
+week: 01
+theme: "해피패스 완성"
+objectives:
+  - "STT→TTS 전체 파이프라인 완성"
+  - "기본 `/voice/infer` 응답 성공"
+tasks:
+  - id: A1
+    desc: HealthCheck API 구현
+    owner: claude
+    deliverables:
+      - src/api/health.py
+      - test_health.sh
+    dod: |
+      /health 호출 시 {"ok": true} 반환
+      200 OK 상태코드
+  - id: B1
+    desc: STT 모듈 구현 (Whisper)
+    owner: claude
+    depends_on: [A2]
+    dod: |
+      base64 WAV 입력 → 정확한 텍스트 변환
+schedule:
+  start: 2025-10-27
+  end: 2025-10-31
+review:
+  metrics:
+    - "p95 < 1500ms"
+    - "정확도 ≥ 0.85"
+```
+
+---
+
+## 🧬 Task 상태 정의
+
+| 상태 | 의미                 |
+| -- | ------------------ |
+| ⏳  | 예정 (Not started)   |
+| 🔄 | 진행 중 (In progress) |
+| ✅  | 완료 (Done)          |
+| ⚠️ | 이슈 발생 (Blocked)    |
+
+---
+
+## 🧪 주간 보고용 요약 예시
+
+| 주차      | 주제        | 완료 Task | 누적 진행률 |
+| ------- | --------- | ------- | ------ |
+| Week 01 | 해피패스 완성   | A1~B6   | 65%    |
+| Week 02 | 백업/튜닝     | C1~C2   | 80%    |
+| Week 03 | 모니터링      | B6 확장   | 90%    |
+| Week 04 | Intent 설계 | D1~D2   | 100%   |
+
+---
+
+## 🧠 품질 기준
+
+* `/voice/infer` p95 ≤ 1500ms
+* Intent 매칭 정확도 ≥ 85%
+* LLM 폴백률 ≤ 30%
+* `/health` uptime ≥ 99.9%
+
+---
+
+## 📌 변경이력
+
+| 날짜         | 변경자          | 내용              |
+| ---------- | ------------ | --------------- |
+| 2025-10-25 | orchestrator | 초기 Task Flow 작성 |
+| TBD        | claude       | Week Plan 자동 생성 |

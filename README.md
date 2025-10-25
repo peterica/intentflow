@@ -19,6 +19,26 @@
 ```
 intentflow/
 ├─ docs/                    # 문서
+│  ├─ DEVELOPMENT_PLAN.md   # 전체 개발 계획 (메인 문서)
+│  ├─ week_plans/          # 주간 개발 계획
+│  │  ├─ week_01_happy_path.md   # 해피패스 완성 (A1~B6)
+│  │  ├─ week_02_fallback.md     # 백업/튜닝 (C1~C2)
+│  │  ├─ week_03_monitoring.md   # 모니터링 강화
+│  │  └─ week_04_intent_design.md # Intent 설계 완성 (D1~D2)
+│  ├─ milestones/          # 마일스톤 문서
+│  │  ├─ milestone_1_core_pipeline.md
+│  │  ├─ milestone_2_fallback_system.md
+│  │  └─ milestone_3_production_ready.md
+│  ├─ progress/            # 진행 상황 문서
+│  │  ├─ daily_standup_template.md
+│  │  └─ weekly_review_template.md
+│  ├─ task_master/         # 작업 관리 문서
+│  │  ├─ task_flow.md      # 전체 작업 흐름 정의
+│  │  └─ task_guide.md     # 작업 가이드
+│  ├─ ARCHITECTURE.md      # 시스템 아키텍처
+│  ├─ API_SPEC.md          # API 명세
+│  ├─ INTENT_DESIGN.md     # Intent 설계
+│  └─ TUNING_GUIDE.md      # 튜닝 가이드
 ├─ orchestrator/           # FastAPI 백엔드
 ├─ web/                    # 프론트엔드 데모
 ├─ intents/                # 의도 정의 및 임포트
@@ -27,6 +47,47 @@ intentflow/
 ├─ data/samples/           # 샘플 데이터
 └─ docker-compose.yml      # 컨테이너 설정
 ```
+
+## 개발 계획
+
+### 🎯 현재 상태
+- **완료**: HealthCheck API (A1) ✅
+- **진행 중**: Config Setup (A2) 🔄
+- **대기 중**: STT, Embedding, Vector Search, Template Render, TTS, Orchestrate API 등
+
+### 📅 개발 로드맵
+
+#### Week 01: 해피패스 완성 (A1~B6)
+- Config Setup 완료
+- STT Infer 구현 (Whisper)
+- Embedding 서비스 구현
+- Vector Search 구현 (Weaviate)
+- Template Render 구현
+- TTS Synthesize 구현 (Piper)
+- Orchestrate API 완성
+
+#### Week 02: 백업/튜닝 (C1~C2)
+- LLM Fallback 구현
+- Parameter Tuning 실험
+
+#### Week 03: 모니터링 강화
+- 성능 모니터링 구현
+- 메트릭 수집 및 대시보드
+
+#### Week 04: Intent 설계 완성 (D1~D2)
+- Intent Define (YAML 규격)
+- Intent Test (회귀테스트)
+
+### 📊 성공 지표
+- `/voice/infer` 응답 시간 p95 ≤ 1500ms
+- Intent 매칭 정확도 ≥ 85%
+- LLM 폴백률 ≤ 30%
+- `/health` uptime ≥ 99.9%
+
+### 🛠️ 개발 환경 준비사항
+1. **모델 파일**: `models/` 디렉토리에 Whisper 모델 배치
+2. **보이스 파일**: `voices/` 디렉토리에 Piper 모델 배치
+3. **환경 설정**: `.env.sample` → `.env` 복사 및 설정
 
 ## 개발 환경 설정
 
@@ -50,3 +111,12 @@ make up
 # 컨테이너 중지
 make down
 ```
+
+## 문서 가이드
+
+- **개발 사이클**: [DEVELOPMENT_CYCLE.md](docs/DEVELOPMENT_CYCLE.md) ⭐ 시작하기
+- **슬래시 명령어**: [COMMAND_README.md](.claude/commands/COMMAND_README.md)
+- **전체 개발 계획**: [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)
+- **작업 흐름**: [task_flow.md](docs/task_master/task_flow.md)
+- **시스템 아키텍처**: [ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **API 명세**: [API_SPEC.md](docs/API_SPEC.md)

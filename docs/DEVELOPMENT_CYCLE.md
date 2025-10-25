@@ -40,11 +40,17 @@ Week Planning → Development → Review → Release → Retrospective
 ```bash
 # Week 01 주간 계획 문서 생성
 /pl-plan week:01 ids:A2,B1,B2,B3,B4,B5,B6
+
+# 생성된 계획 문서를 main에 바로 커밋
+git add docs/week_plans/week_01_happy_path.md
+git commit -m "plan: Week 01 계획 수립 - 해피패스 완성"
+git push origin main
 ```
 
 **기대 결과**:
 - 파일 생성: `docs/week_plans/week_01_happy_path.md`
 - 내용: 작업 목록, 의존성, DOD, 일정 등
+- **즉시 main 브랜치에 커밋** (코드가 아닌 계획 문서이므로 PR 없이 직접 푸시)
 
 ---
 
@@ -326,6 +332,11 @@ cd worktrees/dev-week01
 # - 완료된 작업: A2, B1, B2, B3, B4, B5, B6
 # - 성공 지표 달성 여부
 # - 다음 주 우선순위
+
+# 리뷰 결과를 main에 바로 커밋
+git add docs/task_master/metrics/perf_summary.md
+git commit -m "review: Week 01 성과 리뷰 완료"
+git push origin main
 ```
 
 **기대 출력**:
@@ -364,6 +375,11 @@ cd worktrees/dev-week01
 ```bash
 /pl-pick status:⏳
 /pl-plan week:02 ids:C1,C2
+
+# 계획 문서를 main에 바로 커밋
+git add docs/week_plans/week_02_fallback.md
+git commit -m "plan: Week 02 계획 수립 - 백업/튜닝"
+git push origin main
 ```
 
 ### Phase 2: 개발 (Developer)
@@ -408,6 +424,11 @@ cd worktrees/dev-week01
 ### Phase 1: 계획 수립 (PL)
 ```bash
 /pl-plan week:03 ids:B6-extend
+
+# 계획 문서를 main에 바로 커밋
+git add docs/week_plans/week_03_monitoring.md
+git commit -m "plan: Week 03 계획 수립 - 모니터링 강화"
+git push origin main
 ```
 
 ### Phase 2: 개발 (Developer)
@@ -438,6 +459,11 @@ cd worktrees/dev-week01
 ### Phase 1: 계획 수립 (PL)
 ```bash
 /pl-plan week:04 ids:D1,D2
+
+# 계획 문서를 main에 바로 커밋
+git add docs/week_plans/week_04_intent_design.md
+git commit -m "plan: Week 04 계획 수립 - Intent 설계 완성"
+git push origin main
 ```
 
 ### Phase 2: 개발 (Developer)
@@ -494,14 +520,20 @@ cd worktrees/dev-week01
 
 ### 주간 루틴
 ```bash
-# 월요일: 주간 계획
+# 월요일: 주간 계획 (PL)
 /pl-plan week:XX ids:...
+git add docs/week_plans/week_XX_*.md
+git commit -m "plan: Week XX 계획 수립"
+git push origin main  # 계획 문서는 바로 main에 커밋
 
-# 화~목: 개발 & 리뷰
-/dev-run + /rev-quick
+# 화~목: 개발 & 리뷰 (Developer/Reviewer)
+/dev-run + /rev-quick  # 코드는 PR 프로세스 진행
 
-# 금요일: 회고
+# 금요일: 회고 (PL)
 /pl-review week:XX
+git add docs/task_master/metrics/perf_summary.md
+git commit -m "review: Week XX 성과 리뷰"
+git push origin main  # 리뷰 문서도 바로 main에 커밋
 ```
 
 ### 긴급 핫픽스
@@ -595,6 +627,57 @@ cd worktrees/dev-week01
 /dev-check id:B1
 git push origin feature/B1-stt-whisper
 # Reviewer에게 알림
+```
+
+---
+
+## 🔀 Git 워크플로우 가이드
+
+### PL (Project Lead) - 문서는 바로 main에 커밋
+```bash
+# 주간 계획 수립
+/pl-plan week:01 ids:A2,B1,B2
+git add docs/week_plans/
+git commit -m "plan: Week 01 계획 수립"
+git push origin main  ✅ PR 없이 직접 푸시
+
+# 주간 리뷰
+/pl-review week:01
+git add docs/task_master/metrics/
+git commit -m "review: Week 01 성과 리뷰"
+git push origin main  ✅ PR 없이 직접 푸시
+```
+
+**이유**:
+- 📝 계획/리뷰 문서는 실행 코드가 아님
+- 🚀 팀원들이 즉시 확인하고 작업 시작 가능
+- 👔 PL의 고유 권한과 책임
+- 📊 Git 히스토리로 계획 변경 이력 추적
+
+### Developer - 코드는 PR 프로세스 필수
+```bash
+# 피처 브랜치에서 작업
+git checkout -b feature/B1-stt-whisper
+/dev-exec id:B1
+/dev-check id:B1
+/dev-pr head:feature/B1-stt-whisper title:"B1: STT Implementation"
+# ⚠️ PR 생성 후 리뷰 대기, 직접 main 푸시 금지
+```
+
+**이유**:
+- 🔍 코드 품질 보증 (리뷰 필수)
+- ✅ DOD 검증 및 테스트 통과 확인
+- 🤝 팀원 간 지식 공유
+- 🛡️ main 브랜치 보호
+
+### Reviewer - 승인 후 머지
+```bash
+# PR 리뷰 및 승인
+/rev-quick pr:42
+# 승인 시 GitHub에서 머지 또는
+git checkout main
+git merge feature/B1-stt-whisper
+git push origin main
 ```
 
 ---

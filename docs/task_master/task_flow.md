@@ -15,7 +15,7 @@ IntentFlow 프로젝트의 전체 기능(Task)과 의존성을 정의하는 구�
 | A2 | Config Setup     | .env/config 관리         | ✅  | -     |
 | B1 | STT Infer        | 오디오 → 텍스트              | ⏳  | A2    |
 | B2 | Embedding        | 텍스트 → 벡터               | ⏳  | B1    |
-| B3 | Vector Search    | 벡터 → Intent 후보         | ⏳  | B2    |
+| B3 | Vector Search    | 벡터 → Intent 후보         | 🔄  | B2    |
 | B4 | Template Render  | reply_template 렌더링     | ⏳  | B3    |
 | B5 | TTS Synthesize   | 텍스트 → 오디오              | ⏳  | B4    |
 | B6 | Orchestrate API  | `/voice/infer` 전체 조합   | ⏳  | B1~B5 |
@@ -100,4 +100,5 @@ review:
 | ---------- | ------------ | --------------- |
 | 2025-10-25 | orchestrator | 초기 Task Flow 작성 |
 | 2025-10-25 | claude       | A2 (Config Setup) 완료 처리 |
+| 2025-10-26 | claude       | B3 (Vector Search) 구현 완료, 테스트 대기 |
 | TBD        | claude       | Week Plan 자동 생성 |

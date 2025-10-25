@@ -72,20 +72,36 @@ IntentFlow 프로젝트는 3가지 역할(PL, Developer, Reviewer)을 기반으�
 
 **사용법**:
 ```bash
-/pl-plan week:<week_num> ids:<id1,id2,...> [out:path]
+/pl-plan week:<week_num> [ids:<id1,id2,...>] [from:path] [out:path]
 ```
 
 **파라미터**:
 - `week` (required): 주차 번호 (예: "01", "02")
-- `ids` (required): 쉼표로 구분된 작업 ID (예: "A1,B1,B2")
-- `out` (optional): 출력 경로 (기본값: `docs/task_master/week_plan_${week}.md`)
+- `ids` (optional): 쉼표로 구분된 작업 ID (예: "A1,B1,B2")
+- `from` (optional): 작업 목록 JSON 파일 경로 (기본값: `tmp/pick.json`)
+- `out` (optional): 출력 경로 (기본값: `docs/week_plans/week_${week}.md`)
+
+**우선순위**:
+1. `ids`가 지정되면 해당 ID 사용
+2. `ids`가 없으면 `from` 경로의 JSON 파일에서 자동 로드
+3. JSON 파일도 없으면 에러
 
 **예시**:
 ```bash
-# 1주차 계획: A1, B1, B2 작업
-/pl-plan week:01 ids:A1,B1,B2
+# 방법 1: /pl-pick 결과를 자동으로 사용 (추천)
+/pl-pick status:⏳
+/pl-plan week:01
+# → tmp/pick.json에서 B1,B2,B3,B4,B5,B6,C1,C2,D1,D2 자동 로드
 
-# 커스텀 경로로 저장
+# 방법 2: 특정 작업만 선택하여 계획 수립
+/pl-plan week:01 ids:B1,B2,B3,B4,B5,B6
+# → Week 01에는 Core Pipeline만 포함
+
+# 방법 3: 커스텀 JSON 파일에서 로드
+/pl-pick status:⏳ out:tmp/week01_tasks.json
+/pl-plan week:01 from:tmp/week01_tasks.json
+
+# 방법 4: 커스텀 경로로 저장
 /pl-plan week:02 ids:C1,C2 out:docs/plans/sprint02.md
 ```
 
@@ -458,7 +474,7 @@ intentflow/
 ```bash
 # 1️⃣ PL: 주간 계획 수립
 /pl-pick status:⏳
-/pl-plan week:01 ids:A1,B1,B2
+/pl-plan week:01  # ids 없이 pick 결과 자동 사용 ✨
 
 # 2️⃣ Developer: B1 작업 시작
 /util-worktree-add path:worktrees/dev-A branch:feature/B1-stt-whisper
@@ -602,10 +618,13 @@ cd worktrees/dev-B
 
 ### 2. 출력 파일 활용
 ```bash
-# 작업 선택 → JSON 저장 → 주간 계획에 활용
+# 작업 선택 → JSON 저장 → 주간 계획에 자동 활용
 /pl-pick status:⏳ out:tmp/tasks.json
-# tasks.json 확인 후
-/pl-plan week:01 ids:A1,B1,B2
+/pl-plan week:01 from:tmp/tasks.json  # JSON에서 자동 로드 ✨
+
+# 또는 기본 경로(tmp/pick.json) 사용
+/pl-pick status:⏳
+/pl-plan week:01  # tmp/pick.json에서 자동 로드
 ```
 
 ### 3. 조건부 실행

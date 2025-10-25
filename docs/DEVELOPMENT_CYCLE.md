@@ -27,19 +27,38 @@ Week Planning → Development → Review → Release → Retrospective
 **기대 결과**:
 ```
 📋 선택된 작업:
-- A2: Config Setup
 - B1: STT Infer
 - B2: Embedding
 - B3: Vector Search
 - B4: Template Render
 - B5: TTS Synthesize
 - B6: Orchestrate API
+- C1: LLM Fallback
+- C2: Parameter Tuning
+- D1: Intent Define
+- D2: Intent Test
+
+Total Pending Tasks: 10
+Output: tmp/pick.json ✅
 ```
 
 #### Step 1-2: Week 01 계획 문서 생성
+
+**방법 1: 자동으로 pick 결과 사용 (추천)**
 ```bash
-# Week 01 주간 계획 문서 생성
-/pl-plan week:01 ids:A2,B1,B2,B3,B4,B5,B6
+# tmp/pick.json에서 자동으로 작업 목록 로드
+/pl-plan week:01
+
+# 생성된 계획 문서를 main에 바로 커밋
+git add docs/week_plans/week_01_happy_path.md
+git commit -m "plan: Week 01 계획 수립 - 해피패스 완성"
+git push origin main
+```
+
+**방법 2: 특정 작업만 선택 (Core Pipeline만)**
+```bash
+# Week 01에는 B1~B6만 포함 (C1,C2,D1,D2는 Week 02-04로 연기)
+/pl-plan week:01 ids:B1,B2,B3,B4,B5,B6
 
 # 생성된 계획 문서를 main에 바로 커밋
 git add docs/week_plans/week_01_happy_path.md
@@ -373,7 +392,10 @@ git push origin main
 
 ### Phase 1: 계획 수립 (PL)
 ```bash
+# 대기 중인 작업 확인 (Week 01 완료 후)
 /pl-pick status:⏳
+
+# Week 02 계획 생성 (C1, C2만 선택)
 /pl-plan week:02 ids:C1,C2
 
 # 계획 문서를 main에 바로 커밋
@@ -423,6 +445,7 @@ git push origin main
 
 ### Phase 1: 계획 수립 (PL)
 ```bash
+# Week 03 계획 생성 (B6 확장)
 /pl-plan week:03 ids:B6-extend
 
 # 계획 문서를 main에 바로 커밋
@@ -458,6 +481,10 @@ git push origin main
 
 ### Phase 1: 계획 수립 (PL)
 ```bash
+# 대기 중인 작업 확인
+/pl-pick status:⏳
+
+# Week 04 계획 생성 (D1, D2)
 /pl-plan week:04 ids:D1,D2
 
 # 계획 문서를 main에 바로 커밋
@@ -521,19 +548,23 @@ git push origin main
 ### 주간 루틴
 ```bash
 # 월요일: 주간 계획 (PL)
-/pl-plan week:XX ids:...
+/pl-pick status:⏳          # 대기 작업 확인
+/pl-plan week:XX            # ids 없이 자동으로 pick 결과 사용 ✨
 git add docs/week_plans/week_XX_*.md
 git commit -m "plan: Week XX 계획 수립"
-git push origin main  # 계획 문서는 바로 main에 커밋
+git push origin main        # 계획 문서는 바로 main에 커밋
+
+# 또는 특정 작업만 선택
+/pl-plan week:XX ids:B1,B2,B3  # 명시적으로 지정
 
 # 화~목: 개발 & 리뷰 (Developer/Reviewer)
-/dev-run + /rev-quick  # 코드는 PR 프로세스 진행
+/dev-run + /rev-quick       # 코드는 PR 프로세스 진행
 
 # 금요일: 회고 (PL)
 /pl-review week:XX
 git add docs/task_master/metrics/perf_summary.md
 git commit -m "review: Week XX 성과 리뷰"
-git push origin main  # 리뷰 문서도 바로 main에 커밋
+git push origin main        # 리뷰 문서도 바로 main에 커밋
 ```
 
 ### 긴급 핫픽스

@@ -1,0 +1,47 @@
+version: "1.0"
+
+metadata:
+  description: "Alarm and timer related intents"
+  created: "2025-10-26"
+  category: "alarm"
+
+items:
+  - intent_id: "intent_set_alarm"
+    utterances:
+      - "알람 설정해줘"
+      - "알람 맞춰줘"
+      - "알람 세팅"
+      - "알람 켜줘"
+      - "깨워줘"
+    reply_template: "알람 설정 기능은 아직 지원되지 않습니다. 알람 앱을 사용해주세요."
+    metadata:
+      category: "alarm"
+      priority: 2
+      tags: ["time", "notification"]
+      enabled: true
+
+  - intent_id: "intent_cancel_alarm"
+    utterances:
+      - "알람 취소"
+      - "알람 꺼줘"
+      - "알람 해제"
+      - "알람 끄기"
+    reply_template: "알람 취소 기능은 아직 지원되지 않습니다."
+    metadata:
+      category: "alarm"
+      priority: 2
+      tags: ["time", "notification"]
+      enabled: true
+
+  - intent_id: "intent_set_timer"
+    utterances:
+      - "타이머 맞춰줘"
+      - "타이머 설정"
+      - "타이머 켜줘"
+      - "시간 재줘"
+    reply_template: "타이머 설정 기능은 아직 지원되지 않습니다."
+    metadata:
+      category: "alarm"
+      priority: 2
+      tags: ["time", "notification"]
+      enabled: true

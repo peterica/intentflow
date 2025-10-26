@@ -1,0 +1,62 @@
+version: "1.0"
+
+metadata:
+  description: "Media playback and control intents"
+  created: "2025-10-26"
+  category: "media"
+
+items:
+  - intent_id: "intent_play_music"
+    utterances:
+      - "음악 틀어줘"
+      - "노래 재생"
+      - "뮤직 플레이"
+      - "음악 들려줘"
+      - "노래 틀어"
+    reply_template: "음악을 재생합니다."
+    metadata:
+      category: "media"
+      priority: 1
+      tags: ["music", "playback"]
+      enabled: true
+
+  - intent_id: "intent_stop_music"
+    utterances:
+      - "음악 꺼줘"
+      - "노래 정지"
+      - "뮤직 스톱"
+      - "재생 중지"
+      - "멈춰"
+    reply_template: "음악을 중지합니다."
+    metadata:
+      category: "media"
+      priority: 1
+      tags: ["music", "playback"]
+      enabled: true
+
+  - intent_id: "intent_next_song"
+    utterances:
+      - "다음 곡"
+      - "다음 노래"
+      - "넥스트"
+      - "스킵"
+      - "다음으로"
+    reply_template: "다음 곡으로 넘어갑니다."
+    metadata:
+      category: "media"
+      priority: 1
+      tags: ["music", "playback"]
+      enabled: true
+
+  - intent_id: "intent_previous_song"
+    utterances:
+      - "이전 곡"
+      - "이전 노래"
+      - "뒤로"
+      - "전 곡"
+    reply_template: "이전 곡으로 돌아갑니다."
+    metadata:
+      category: "media"
+      priority: 1
+      tags: ["music", "playback"]
+      enabled: true

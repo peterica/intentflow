@@ -27,7 +27,7 @@ IntentFlow 프로젝트의 전체 기능(Task)과 의존성을 정의하는 구�
 | E2 | Logging System   | 구조화된 로깅 및 추적          | ✅  | E1    |
 | F1 | Intent Library   | 실제 Intent 20+ 구축       | ✅  | D1    |
 | F2 | Production Ready | 프로덕션 배포 준비            | ✅  | E2, F1|
-| G1 | Docker Setup     | Docker 환경 구성 및 컨테이너화 | ⏳  | F2    |
+| G1 | Docker Setup     | Docker 환경 구성 및 컨테이너화 | ✅  | F2    |
 | G2 | Web Test Page    | 웹 기반 테스트 인터페이스      | ⏳  | G1    |
 
 ---

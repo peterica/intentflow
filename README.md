@@ -104,18 +104,45 @@ make web
 
 ## Docker 환경
 
+IntentFlow는 완전한 Docker 환경을 지원합니다. 상세한 가이드는 [DOCKER_SETUP.md](docs/DOCKER_SETUP.md)를 참고하세요.
+
 ```bash
-# 컨테이너 기동
+# 모든 서비스 시작 (Weaviate, Piper, Orchestrator)
 make up
+
+# 서비스 상태 확인
+docker compose ps
+
+# 로그 확인
+docker compose logs -f orchestrator
+
+# Health check
+curl http://localhost:8000/health
 
 # 컨테이너 중지
 make down
+```
+
+**주요 서비스**:
+- **Weaviate**: 벡터 데이터베이스 (port 8080)
+- **Piper**: TTS 서비스 (port 8081)
+- **Orchestrator**: 메인 애플리케이션 (port 8000)
+
+**개발 워크플로우**:
+```bash
+# 옵션 1: 하이브리드 (권장)
+make up    # 의존 서비스만 Docker로
+make run   # Orchestrator는 로컬에서 (빠른 개발)
+
+# 옵션 2: 완전 컨테이너
+docker compose up -d  # 모든 서비스 컨테이너로
 ```
 
 ## 문서 가이드
 
 - **개발 사이클**: [DEVELOPMENT_CYCLE.md](docs/DEVELOPMENT_CYCLE.md) ⭐ 시작하기
 - **슬래시 명령어**: [COMMAND_README.md](.claude/commands/COMMAND_README.md)
+- **Docker 환경**: [DOCKER_SETUP.md](docs/DOCKER_SETUP.md) 🐳 컨테이너 가이드
 - **전체 개발 계획**: [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)
 - **작업 흐름**: [task_flow.md](docs/task_master/task_flow.md)
 - **시스템 아키텍처**: [ARCHITECTURE.md](docs/ARCHITECTURE.md)

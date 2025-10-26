@@ -1,0 +1,22 @@
+"""Logging module for IntentFlow structured logging and distributed tracing."""
+
+from .structured_logger import setup_logging, get_logger
+from .trace_context import (
+    TraceContext,
+    get_trace_id,
+    set_trace_id,
+    generate_trace_id,
+    init_request,
+    clear_context
+)
+
+__all__ = [
+    "setup_logging",
+    "get_logger",
+    "TraceContext",
+    "get_trace_id",
+    "set_trace_id",
+    "generate_trace_id",
+    "init_request",
+    "clear_context",
+]

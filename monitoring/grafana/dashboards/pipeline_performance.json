@@ -1,0 +1,139 @@
+{
+  "dashboard": {
+    "title": "IntentFlow - Pipeline Performance",
+    "tags": ["intentflow", "pipeline", "performance"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "5s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "title": "STT Processing Duration (P95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(stt_duration_seconds_bucket[5m]))",
+            "legendFormat": "STT P95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(stt_duration_seconds_bucket[5m]))",
+            "legendFormat": "STT P50"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "Embedding Generation Duration (P95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(embedding_duration_seconds_bucket[5m]))",
+            "legendFormat": "Embedding P95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(embedding_duration_seconds_bucket[5m]))",
+            "legendFormat": "Embedding P50"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "Vector Search Duration (P95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(vector_search_duration_seconds_bucket[5m]))",
+            "legendFormat": "Vector Search P95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(vector_search_duration_seconds_bucket[5m]))",
+            "legendFormat": "Vector Search P50"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "TTS Synthesis Duration (P95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(tts_duration_seconds_bucket[5m]))",
+            "legendFormat": "TTS P95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(tts_duration_seconds_bucket[5m]))",
+            "legendFormat": "TTS P50"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "LLM Fallback Duration (P95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(llm_fallback_duration_seconds_bucket[5m]))",
+            "legendFormat": "LLM Fallback P95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(llm_fallback_duration_seconds_bucket[5m]))",
+            "legendFormat": "LLM Fallback P50"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "Pipeline Breakdown (Stacked)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(stt_duration_seconds_bucket[5m]))",
+            "legendFormat": "STT"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(embedding_duration_seconds_bucket[5m]))",
+            "legendFormat": "Embedding"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(vector_search_duration_seconds_bucket[5m]))",
+            "legendFormat": "Vector Search"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(tts_duration_seconds_bucket[5m]))",
+            "legendFormat": "TTS"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ],
+        "stack": true
+      }
+    ]
+  }
+}

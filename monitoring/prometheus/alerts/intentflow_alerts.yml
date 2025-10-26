@@ -1,0 +1,152 @@
+groups:
+  - name: intentflow_system_health
+    interval: 30s
+    rules:
+      - alert: HighErrorRate
+        expr: rate(api_errors_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "High API error rate detected"
+          description: "API error rate is {{ $value | humanizePercentage }} (threshold: 5%)"
+
+      - alert: CriticalErrorRate
+        expr: rate(api_errors_total[5m]) > 0.10
+        for: 2m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "Critical API error rate detected"
+          description: "API error rate is {{ $value | humanizePercentage }} (threshold: 10%)"
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(api_request_duration_seconds_bucket[5m])) > 2.0
+        for: 10m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "High API latency detected"
+          description: "P95 latency is {{ $value }}s (threshold: 2.0s)"
+
+      - alert: CriticalLatency
+        expr: histogram_quantile(0.95, rate(api_request_duration_seconds_bucket[5m])) > 5.0
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "Critical API latency detected"
+          description: "P95 latency is {{ $value }}s (threshold: 5.0s)"
+
+  - name: intentflow_business_metrics
+    interval: 60s
+    rules:
+      - alert: HighFallbackRate
+        expr: llm_fallback_rate > 0.35
+        for: 15m
+        labels:
+          severity: warning
+          component: llm
+        annotations:
+          summary: "High LLM fallback rate detected"
+          description: "LLM fallback rate is {{ $value | humanizePercentage }} (threshold: 35%)"
+
+      - alert: CriticalFallbackRate
+        expr: llm_fallback_rate > 0.50
+        for: 10m
+        labels:
+          severity: critical
+          component: llm
+        annotations:
+          summary: "Critical LLM fallback rate detected"
+          description: "LLM fallback rate is {{ $value | humanizePercentage }} (threshold: 50%)"
+
+      - alert: LowIntentConfidence
+        expr: histogram_quantile(0.50, rate(intent_confidence_score_bucket[10m])) < 0.60
+        for: 15m
+        labels:
+          severity: warning
+          component: intent_matching
+        annotations:
+          summary: "Low median intent confidence detected"
+          description: "Median confidence score is {{ $value }} (threshold: 0.60)"
+
+  - name: intentflow_pipeline_performance
+    interval: 30s
+    rules:
+      - alert: SlowSTTProcessing
+        expr: histogram_quantile(0.95, rate(stt_duration_seconds_bucket[5m])) > 3.0
+        for: 10m
+        labels:
+          severity: warning
+          component: stt
+        annotations:
+          summary: "Slow STT processing detected"
+          description: "P95 STT duration is {{ $value }}s (threshold: 3.0s)"
+
+      - alert: SlowLLMFallback
+        expr: histogram_quantile(0.95, rate(llm_fallback_duration_seconds_bucket[5m])) > 5.0
+        for: 10m
+        labels:
+          severity: warning
+          component: llm
+        annotations:
+          summary: "Slow LLM fallback processing detected"
+          description: "P95 LLM duration is {{ $value }}s (threshold: 5.0s)"
+
+      - alert: SlowEmbeddingGeneration
+        expr: histogram_quantile(0.95, rate(embedding_duration_seconds_bucket[5m])) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          component: embedding
+        annotations:
+          summary: "Slow embedding generation detected"
+          description: "P95 embedding duration is {{ $value }}s (threshold: 0.5s)"
+
+  - name: intentflow_resource_usage
+    interval: 60s
+    rules:
+      - alert: HighCPUUsage
+        expr: cpu_usage_percent > 80
+        for: 10m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is {{ $value }}% (threshold: 80%)"
+
+      - alert: CriticalCPUUsage
+        expr: cpu_usage_percent > 95
+        for: 5m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "Critical CPU usage detected"
+          description: "CPU usage is {{ $value }}% (threshold: 95%)"
+
+      - alert: HighMemoryUsage
+        expr: memory_usage_bytes / (1024 * 1024 * 1024) > 6
+        for: 10m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value | humanize }}GB (threshold: 6GB)"
+
+      - alert: HighDiskUsage
+        expr: disk_usage_bytes / (1024 * 1024 * 1024 * 1024) > 0.8
+        for: 30m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High disk usage detected"
+          description: "Disk usage is {{ $value | humanize }}TB (threshold: 80% of 1TB)"

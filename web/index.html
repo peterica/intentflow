@@ -3,110 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IntentFlow - 음성 AI 데모</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #f5f5f5;
-        }
-        .container {
-            background: white;
-            border-radius: 10px;
-            padding: 30px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        h1 {
-            color: #333;
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        .controls {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            justify-content: center;
-        }
-        button {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: all 0.3s;
-        }
-        .record-btn {
-            background-color: #4CAF50;
-            color: white;
-        }
-        .record-btn:hover {
-            background-color: #45a049;
-        }
-        .record-btn.recording {
-            background-color: #f44336;
-            animation: pulse 1s infinite;
-        }
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
-        }
-        .status {
-            text-align: center;
-            margin: 20px 0;
-            padding: 10px;
-            border-radius: 5px;
-            background-color: #e7f3ff;
-            color: #0066cc;
-        }
-        .result {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 5px;
-            background-color: #f9f9f9;
-            border-left: 4px solid #4CAF50;
-        }
-        .transcript {
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 10px;
-        }
-        .reply {
-            color: #666;
-            line-height: 1.5;
-        }
-        audio {
-            width: 100%;
-            margin-top: 10px;
-        }
-        .error {
-            background-color: #ffebee;
-            border-left-color: #f44336;
-            color: #c62828;
-        }
-    </style>
+    <title>IntentFlow - 음성 AI 테스트</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <h1>🎤 IntentFlow 음성 AI 데모</h1>
-        
-        <div class="controls">
-            <button id="recordBtn" class="record-btn">🎤 녹음 시작</button>
-        </div>
-        
-        <div id="status" class="status" style="display: none;">
-            상태 메시지가 여기에 표시됩니다.
-        </div>
-        
-        <div id="result" style="display: none;">
-            <div class="transcript" id="transcript"></div>
-            <div class="reply" id="reply"></div>
-            <audio id="audioPlayer" controls></audio>
-        </div>
+    <div class="theme-toggle">
+        <button id="themeToggle" class="theme-btn" title="테마 전환">
+            <span class="theme-icon">🌙</span>
+        </button>
     </div>
 
+    <div class="container">
+        <header>
+            <h1>🎤 IntentFlow</h1>
+            <p class="subtitle">음성 기반 Intent 인식 및 응답 시스템</p>
+        </header>
+
+        <div class="main-content">
+            <!-- 녹음 컨트롤 -->
+            <section class="recording-section">
+                <div class="controls">
+                    <button id="recordBtn" class="record-btn">
+                        <span class="btn-icon">🎤</span>
+                        <span class="btn-text">녹음 시작</span>
+                    </button>
+                    <button id="uploadBtn" class="upload-btn">
+                        <span class="btn-icon">📁</span>
+                        <span class="btn-text">파일 업로드</span>
+                    </button>
+                </div>
+                <input type="file" id="fileInput" accept="audio/*" style="display: none;">
+
+                <div id="recordingIndicator" class="recording-indicator" style="display: none;">
+                    <span class="pulse-dot"></span>
+                    <span class="recording-time">00:00</span>
+                </div>
+            </section>
+
+            <!-- 상태 메시지 -->
+            <div id="status" class="status" style="display: none;">
+                <span class="status-icon">ℹ️</span>
+                <span class="status-text">상태 메시지가 여기에 표시됩니다.</span>
+            </div>
+
+            <!-- 결과 표시 -->
+            <div id="result" class="result-container" style="display: none;">
+                <div class="result-header">
+                    <h3>응답 결과</h3>
+                    <button id="clearBtn" class="clear-btn" title="결과 지우기">✕</button>
+                </div>
+
+                <!-- 사용자 입력 -->
+                <div class="transcript-section">
+                    <div class="label">사용자 음성:</div>
+                    <div id="transcript" class="transcript"></div>
+                </div>
+
+                <!-- Intent 후보 -->
+                <div id="candidatesSection" class="candidates-section" style="display: none;">
+                    <div class="label">Intent 후보:</div>
+                    <div id="candidates" class="candidates"></div>
+                </div>
+
+                <!-- AI 응답 -->
+                <div class="reply-section">
+                    <div class="label">AI 응답:</div>
+                    <div id="reply" class="reply"></div>
+                </div>
+
+                <!-- TTS 오디오 -->
+                <div class="audio-section">
+                    <div class="label">응답 음성:</div>
+                    <audio id="audioPlayer" controls></audio>
+                </div>
+
+                <!-- 메타 정보 -->
+                <div id="metaSection" class="meta-section" style="display: none;">
+                    <details>
+                        <summary>상세 정보</summary>
+                        <div id="metaInfo" class="meta-info"></div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- 설정 -->
+            <section class="settings-section">
+                <details>
+                    <summary>⚙️ 설정</summary>
+                    <div class="settings-content">
+                        <div class="setting-item">
+                            <label for="apiUrl">API URL:</label>
+                            <input type="text" id="apiUrl" value="http://localhost:8000" />
+                        </div>
+                        <div class="setting-item">
+                            <label for="topK">Top K:</label>
+                            <input type="number" id="topK" value="5" min="1" max="10" />
+                        </div>
+                        <div class="setting-item">
+                            <label for="showCandidates">Intent 후보 표시:</label>
+                            <input type="checkbox" id="showCandidates" checked />
+                        </div>
+                        <div class="setting-item">
+                            <label for="showMeta">상세 정보 표시:</label>
+                            <input type="checkbox" id="showMeta" />
+                        </div>
+                        <div class="setting-item">
+                            <label for="autoPlay">응답 자동 재생:</label>
+                            <input type="checkbox" id="autoPlay" checked />
+                        </div>
+                    </div>
+                </details>
+            </section>
+
+            <!-- 테스트 히스토리 -->
+            <section class="history-section">
+                <details>
+                    <summary>📝 테스트 히스토리</summary>
+                    <div class="history-controls">
+                        <button id="clearHistory" class="btn-secondary">전체 삭제</button>
+                        <button id="exportHistory" class="btn-secondary">내보내기</button>
+                    </div>
+                    <div id="historyList" class="history-list">
+                        <p class="empty-message">테스트 이력이 없습니다.</p>
+                    </div>
+                </details>
+            </section>
+        </div>
+
+        <footer>
+            <div class="footer-info">
+                <span>IntentFlow v0.1.0</span>
+                <span class="separator">•</span>
+                <a href="https://github.com/peterica/intentflow" target="_blank">GitHub</a>
+                <span class="separator">•</span>
+                <a href="/health" target="_blank" id="healthCheck">Health Check</a>
+            </div>
+        </footer>
+    </div>
+
+    <script src="config.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

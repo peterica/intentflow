@@ -98,8 +98,19 @@ make venv && make deps
 # 로컬 개발 서버 실행
 make run
 
-# 웹 데모 실행
+# 웹 테스트 인터페이스 실행
 make web
+# 브라우저에서 http://localhost:5500 접속
+```
+
+**웹 인터페이스 주요 기능**:
+- 🎤 브라우저에서 직접 음성 녹음
+- 📁 오디오 파일 업로드 테스트
+- 📊 Intent 후보 및 스코어 확인
+- 🔊 TTS 응답 즉시 재생
+- 📝 테스트 히스토리 관리
+- 🌓 다크 모드 지원
+
 ```
 
 ## Docker 환경
@@ -143,6 +154,7 @@ docker compose up -d  # 모든 서비스 컨테이너로
 - **개발 사이클**: [DEVELOPMENT_CYCLE.md](docs/DEVELOPMENT_CYCLE.md) ⭐ 시작하기
 - **슬래시 명령어**: [COMMAND_README.md](.claude/commands/COMMAND_README.md)
 - **Docker 환경**: [DOCKER_SETUP.md](docs/DOCKER_SETUP.md) 🐳 컨테이너 가이드
+- **웹 테스트 인터페이스**: [web/README.md](web/README.md) 🌐 웹 UI 가이드
 - **전체 개발 계획**: [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)
 - **작업 흐름**: [task_flow.md](docs/task_master/task_flow.md)
 - **시스템 아키텍처**: [ARCHITECTURE.md](docs/ARCHITECTURE.md)

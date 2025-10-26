@@ -1,0 +1,49 @@
+version: "1.0"
+
+metadata:
+  description: "Help and information intents"
+  created: "2025-10-26"
+  category: "help"
+
+items:
+  - intent_id: "intent_help"
+    utterances:
+      - "도움말"
+      - "도와줘"
+      - "헬프"
+      - "뭐 할 수 있어"
+      - "기능 알려줘"
+      - "어떻게 써"
+    reply_template: "저는 시간 확인, 인사, 디바이스 제어, 음악 재생 등을 도와드릴 수 있습니다. 무엇을 도와드릴까요?"
+    metadata:
+      category: "help"
+      priority: 1
+      tags: ["basic", "info"]
+      enabled: true
+
+  - intent_id: "intent_capabilities"
+    utterances:
+      - "뭐 할 줄 알아"
+      - "기능이 뭐야"
+      - "무엇을 할 수 있니"
+      - "가능한 기능"
+    reply_template: "시간/날짜 확인, 인사, 조명 제어, 볼륨 조절, 음악 재생 등의 기능을 제공합니다."
+    metadata:
+      category: "help"
+      priority: 1
+      tags: ["basic", "info"]
+      enabled: true
+
+  - intent_id: "intent_repeat"
+    utterances:
+      - "다시 말해줘"
+      - "뭐라고"
+      - "못 들었어"
+      - "반복"
+      - "다시"
+    reply_template: "죄송합니다. 다시 한 번 말씀해주세요."
+    metadata:
+      category: "help"
+      priority: 1
+      tags: ["basic", "conversation"]
+      enabled: true

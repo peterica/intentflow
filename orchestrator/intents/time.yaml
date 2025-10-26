@@ -1,0 +1,38 @@
+version: "1.0"
+
+metadata:
+  description: "Time and date related intents"
+  created: "2025-10-26"
+  category: "time"
+
+items:
+  - intent_id: "intent_time_now"
+    utterances:
+      - "지금 몇 시야"
+      - "현재 시간 알려줘"
+      - "시간 좀"
+      - "타임"
+      - "지금 시각이 어떻게 돼"
+      - "몇 시지"
+      - "시"
+    reply_template: "현재 시간은 {time_now}입니다."
+    metadata:
+      category: "time"
+      priority: 1
+      tags: ["basic", "info"]
+      enabled: true
+
+  - intent_id: "intent_date_now"
+    utterances:
+      - "오늘 날짜 알려줘"
+      - "오늘 며칠이야"
+      - "날짜"
+      - "오늘이 몇 월 며칠이지"
+      - "요일"
+      - "무슨 요일이야"
+    reply_template: "오늘은 {date_now}, {day_of_week}입니다."
+    metadata:
+      category: "time"
+      priority: 1
+      tags: ["basic", "info"]
+      enabled: true

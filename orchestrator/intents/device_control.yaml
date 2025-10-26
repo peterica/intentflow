@@ -1,0 +1,91 @@
+version: "1.0"
+
+metadata:
+  description: "Device control and smart home intents"
+  created: "2025-10-26"
+  category: "device_control"
+
+items:
+  - intent_id: "intent_light_on"
+    utterances:
+      - "불 켜줘"
+      - "조명 켜"
+      - "라이트 온"
+      - "전등 켜줘"
+      - "불 켜"
+    reply_template: "조명을 켭니다."
+    metadata:
+      category: "device_control"
+      priority: 1
+      tags: ["smart_home", "control"]
+      enabled: true
+
+  - intent_id: "intent_light_off"
+    utterances:
+      - "불 꺼줘"
+      - "조명 꺼"
+      - "라이트 오프"
+      - "전등 꺼줘"
+      - "불 꺼"
+    reply_template: "조명을 끕니다."
+    metadata:
+      category: "device_control"
+      priority: 1
+      tags: ["smart_home", "control"]
+      enabled: true
+
+  - intent_id: "intent_volume_up"
+    utterances:
+      - "볼륨 올려"
+      - "소리 키워"
+      - "음량 올려줘"
+      - "더 크게"
+      - "볼륨업"
+    reply_template: "볼륨을 올립니다."
+    metadata:
+      category: "device_control"
+      priority: 1
+      tags: ["media", "control"]
+      enabled: true
+
+  - intent_id: "intent_volume_down"
+    utterances:
+      - "볼륨 내려"
+      - "소리 줄여"
+      - "음량 낮춰줘"
+      - "더 작게"
+      - "볼륨다운"
+    reply_template: "볼륨을 내립니다."
+    metadata:
+      category: "device_control"
+      priority: 1
+      tags: ["media", "control"]
+      enabled: true
+
+  - intent_id: "intent_temperature_up"
+    utterances:
+      - "온도 올려"
+      - "더워"
+      - "따뜻하게"
+      - "난방 강하게"
+      - "온도 높여줘"
+    reply_template: "온도를 올립니다."
+    metadata:
+      category: "device_control"
+      priority: 1
+      tags: ["smart_home", "climate"]
+      enabled: true
+
+  - intent_id: "intent_temperature_down"
+    utterances:
+      - "온도 내려"
+      - "시원하게"
+      - "냉방 강하게"
+      - "온도 낮춰줘"
+      - "춥게"
+    reply_template: "온도를 내립니다."
+    metadata:
+      category: "device_control"
+      priority: 1
+      tags: ["smart_home", "climate"]
+      enabled: true

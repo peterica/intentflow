@@ -1,0 +1,65 @@
+version: "1.0"
+
+metadata:
+  description: "Greeting and basic conversation intents"
+  created: "2025-10-26"
+  category: "greetings"
+
+items:
+  - intent_id: "intent_hello"
+    utterances:
+      - "안녕"
+      - "안녕하세요"
+      - "하이"
+      - "헬로"
+      - "반갑습니다"
+      - "하이루"
+    reply_template: "안녕하세요! 무엇을 도와드릴까요?"
+    metadata:
+      category: "greetings"
+      priority: 1
+      tags: ["basic", "conversation"]
+      enabled: true
+
+  - intent_id: "intent_goodbye"
+    utterances:
+      - "잘가"
+      - "안녕히 가세요"
+      - "바이"
+      - "나중에 봐"
+      - "그럼 이만"
+      - "끝"
+    reply_template: "안녕히 가세요. 좋은 하루 되세요!"
+    metadata:
+      category: "greetings"
+      priority: 1
+      tags: ["basic", "conversation"]
+      enabled: true
+
+  - intent_id: "intent_thanks"
+    utterances:
+      - "고마워"
+      - "감사합니다"
+      - "땡큐"
+      - "고맙습니다"
+      - "감사해요"
+    reply_template: "천만에요. 또 도와드릴 일이 있으면 말씀해주세요!"
+    metadata:
+      category: "greetings"
+      priority: 1
+      tags: ["basic", "conversation"]
+      enabled: true
+
+  - intent_id: "intent_how_are_you"
+    utterances:
+      - "어때"
+      - "잘 지내"
+      - "어떻게 지내"
+      - "잘 있었어"
+      - "요즘 어때"
+    reply_template: "저는 잘 지내고 있어요. 무엇을 도와드릴까요?"
+    metadata:
+      category: "greetings"
+      priority: 1
+      tags: ["basic", "conversation"]
+      enabled: true

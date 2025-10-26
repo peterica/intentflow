@@ -1,0 +1,49 @@
+version: "1.0"
+
+metadata:
+  description: "Weather related intents"
+  created: "2025-10-26"
+  category: "weather"
+
+items:
+  - intent_id: "intent_weather_now"
+    utterances:
+      - "날씨 어때"
+      - "지금 날씨"
+      - "오늘 날씨 알려줘"
+      - "밖에 날씨"
+      - "기상 정보"
+      - "날씨"
+    reply_template: "죄송합니다. 실시간 날씨 정보는 아직 제공되지 않습니다. 날씨 앱을 확인해주세요."
+    metadata:
+      category: "weather"
+      priority: 2
+      tags: ["info", "external"]
+      enabled: true
+
+  - intent_id: "intent_weather_tomorrow"
+    utterances:
+      - "내일 날씨"
+      - "내일 날씨 어때"
+      - "내일 비 와"
+      - "내일 기상"
+    reply_template: "죄송합니다. 내일 날씨 예보는 아직 제공되지 않습니다. 기상청 앱을 확인해주세요."
+    metadata:
+      category: "weather"
+      priority: 2
+      tags: ["info", "external"]
+      enabled: true
+
+  - intent_id: "intent_temperature"
+    utterances:
+      - "온도"
+      - "기온"
+      - "몇 도야"
+      - "지금 온도"
+      - "현재 기온"
+    reply_template: "죄송합니다. 실시간 온도 정보는 아직 제공되지 않습니다."
+    metadata:
+      category: "weather"
+      priority: 2
+      tags: ["info", "external"]
+      enabled: true

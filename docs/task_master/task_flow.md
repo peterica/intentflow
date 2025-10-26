@@ -19,10 +19,14 @@ IntentFlow 프로젝트의 전체 기능(Task)과 의존성을 정의하는 구�
 | B4 | Template Render  | reply_template 렌더링     | ✅  | B3    |
 | B5 | TTS Synthesize   | 텍스트 → 오디오              | ✅  | B4    |
 | B6 | Orchestrate API  | `/voice/infer` 전체 조합   | ✅  | B1~B5 |
-| C1 | LLM Fallback     | 미매칭 시 백업 추론            | ⏳  | B3    |
-| C2 | Parameter Tuning | INTENT_THRESH, TOPK 실험 | ⏳  | C1    |
-| D1 | Intent Define    | YAML 규격, 발리데이터         | ⏳  | B3    |
-| D2 | Intent Test      | 발화 매칭 회귀테스트            | ⏳  | D1    |
+| C1 | LLM Fallback     | 미매칭 시 백업 추론            | ✅  | B3    |
+| C2 | Parameter Tuning | INTENT_THRESH, TOPK 실험 | ✅  | C1    |
+| D1 | Intent Define    | YAML 규격, 발리데이터         | ✅  | B3    |
+| D2 | Intent Test      | 발화 매칭 회귀테스트            | ✅  | D1    |
+| E1 | Monitoring Setup | 메트릭 수집 및 대시보드         | ✅  | B6    |
+| E2 | Logging System   | 구조화된 로깅 및 추적          | ✅  | E1    |
+| F1 | Intent Library   | 실제 Intent 20+ 구축       | ⏳  | D1    |
+| F2 | Production Ready | 프로덕션 배포 준비            | ⏳  | E2, F1|
 
 ---
 
@@ -108,4 +112,10 @@ review:
 | 2025-10-26 | claude       | B1 (STT Infer) 완료 처리 (Whisper 기반) |
 | 2025-10-26 | claude       | B4 (Template Render) 완료 처리 (97% 커버리지) |
 | 2025-10-26 | claude       | B6 (Orchestrate API) 완료 - Week 01 Happy Path 완성 |
+| 2025-10-26 | claude       | C1 (LLM Fallback) 완료 - OpenAI 통합 및 폴백 핸들러 구현 |
+| 2025-10-26 | claude       | C2 (Parameter Tuning) 완료 - 그리드 서치 및 최적 파라미터 도출 |
+| 2025-10-26 | claude       | D1 (Intent Define) 완료 - YAML 스키마 및 검증기 구현 |
+| 2025-10-26 | claude       | D2 (Intent Test) 완료 - 회귀 및 통합 테스트 구현 |
+| 2025-10-26 | claude       | E1 (Monitoring Setup) 완료 - Prometheus 메트릭, Grafana 대시보드, Alert 규칙, PR #7 병합 |
+| 2025-10-26 | claude       | E2 (Logging System) 완료 - 구조화된 로깅, 분산 추적, 95% 커버리지, PR #6 병합 |
 | TBD        | claude       | Week Plan 자동 생성 |

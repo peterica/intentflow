@@ -22,9 +22,9 @@ from schema import VoiceInferRequest, VoiceInferResponse, Candidate
 from svc_stt import STTService
 from svc_embed import EmbedService
 from svc_vector import VectorService
-from svc_llm import LLMService
 from svc_tts import TTSService
 from template_renderer import TemplateRenderer
+from fallback_handler import get_fallback_handler
 
 logger = logging.getLogger(__name__)
 
@@ -35,9 +35,9 @@ try:
     stt = STTService()
     embed = EmbedService()
     vdb = VectorService()
-    llm = LLMService()
     tts = TTSService()
     template_renderer = TemplateRenderer()
+    fallback_handler = get_fallback_handler()
     logger.info("All services initialized successfully")
 except Exception as e:
     logger.error(f"Service initialization failed: {e}")
@@ -102,27 +102,32 @@ async def voice_infer(req: VoiceInferRequest):
             for hit in hits
         ]
 
-        # Step 4: Template Render - Intent → Reply text
-        logger.info("Step 4/5: Template rendering")
-        reply_text = ""
+        # Step 4: Fallback Handling - Intent → Reply text
+        logger.info("Step 4/5: Fallback handling")
+
+        # Extract matched intent information
+        matched_intent_id = candidates[0].id if candidates else None
+        matched_confidence = candidates[0].score if candidates else 0.0
+        matched_template = None
 
         if candidates and candidates[0].score >= INTENT_THRESH:
-            # High confidence match - use template
-            top_hit = candidates[0]
-            template = top_hit.meta.get("reply_template", "")
-
-            if template:
+            matched_template = candidates[0].meta.get("reply_template", "")
+            if matched_template:
                 # Render template with current time variables
-                reply_text = template_renderer.render(template)
-                logger.info(f"Template rendered: '{reply_text[:50]}...'")
-            else:
-                # Fallback to LLM if no template
-                logger.warning(f"No template for intent {top_hit.id}, using LLM fallback")
-                reply_text = llm.backoff(text)
-        else:
-            # Low confidence - use LLM fallback
-            logger.info("Low confidence match, using LLM fallback")
-            reply_text = llm.backoff(text)
+                matched_template = template_renderer.render(matched_template)
+
+        # Use fallback handler to determine response
+        fallback_result = fallback_handler.handle_fallback(
+            user_text=text,
+            matched_intent_id=matched_intent_id,
+            matched_confidence=matched_confidence,
+            matched_template=matched_template,
+            conversation_history=None,  # TODO: Add conversation history support
+            context=None
+        )
+
+        reply_text = fallback_result.response_text
+        logger.info(f"Fallback decision: source={fallback_result.source.value}, text='{reply_text[:50]}...'")
 
         if not reply_text:
             reply_text = "죄송합니다. 응답을 생성할 수 없습니다."
@@ -138,10 +143,16 @@ async def voice_infer(req: VoiceInferRequest):
             final_transcript=text,
             candidates=candidates,
             final_reply_text=reply_text,
-            tts_audio_b64=audio_b64
+            tts_audio_b64=audio_b64,
+            fallback_source=fallback_result.source.value,
+            fallback_metadata=fallback_result.metadata
         )
 
-        logger.info(f"Pipeline completed successfully: {len(candidates)} candidates, threshold={INTENT_THRESH}")
+        logger.info(
+            f"Pipeline completed: {len(candidates)} candidates, "
+            f"source={fallback_result.source.value}, "
+            f"confidence={matched_confidence:.3f}"
+        )
         return response
 
     except HTTPException:

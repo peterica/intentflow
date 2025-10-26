@@ -15,3 +15,5 @@ pyyaml==6.*                  # YAML 파싱
 pytest==8.*                  # 테스팅
 pytest-asyncio==0.23.*       # 비동기 테스트
 pytest-cov==7.*              # 커버리지
+openai>=1.0.0                # OpenAI API (C1: LLM Fallback)
+anthropic>=0.18.0            # Anthropic API (C1: LLM Fallback alternative)

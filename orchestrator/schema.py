@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 
 class VoiceInferRequest(BaseModel):
     audio_format: str = "wav"
@@ -17,3 +17,5 @@ class VoiceInferResponse(BaseModel):
     candidates: List[Candidate] | list = []
     final_reply_text: str
     tts_audio_b64: str
+    fallback_source: Optional[str] = None  # "intent", "llm", or "default"
+    fallback_metadata: Optional[Dict[str, Any]] = None  # LLM metadata if applicable

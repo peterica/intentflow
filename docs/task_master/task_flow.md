@@ -13,12 +13,12 @@ IntentFlow 프로젝트의 전체 기능(Task)과 의존성을 정의하는 구�
 | -- | ---------------- | ---------------------- | -- | ----- |
 | A1 | HealthCheck API  | `/health` 구현           | ✅  | -     |
 | A2 | Config Setup     | .env/config 관리         | ✅  | -     |
-| B1 | STT Infer        | 오디오 → 텍스트              | ⏳  | A2    |
-| B2 | Embedding        | 텍스트 → 벡터               | ⏳  | B1    |
-| B3 | Vector Search    | 벡터 → Intent 후보         | 🔄  | B2    |
-| B4 | Template Render  | reply_template 렌더링     | ⏳  | B3    |
-| B5 | TTS Synthesize   | 텍스트 → 오디오              | ⏳  | B4    |
-| B6 | Orchestrate API  | `/voice/infer` 전체 조합   | ⏳  | B1~B5 |
+| B1 | STT Infer        | 오디오 → 텍스트              | ✅  | A2    |
+| B2 | Embedding        | 텍스트 → 벡터               | ✅  | B1    |
+| B3 | Vector Search    | 벡터 → Intent 후보         | ✅  | B2    |
+| B4 | Template Render  | reply_template 렌더링     | ✅  | B3    |
+| B5 | TTS Synthesize   | 텍스트 → 오디오              | ✅  | B4    |
+| B6 | Orchestrate API  | `/voice/infer` 전체 조합   | ✅  | B1~B5 |
 | C1 | LLM Fallback     | 미매칭 시 백업 추론            | ⏳  | B3    |
 | C2 | Parameter Tuning | INTENT_THRESH, TOPK 실험 | ⏳  | C1    |
 | D1 | Intent Define    | YAML 규격, 발리데이터         | ⏳  | B3    |
@@ -101,4 +101,11 @@ review:
 | 2025-10-25 | orchestrator | 초기 Task Flow 작성 |
 | 2025-10-25 | claude       | A2 (Config Setup) 완료 처리 |
 | 2025-10-26 | claude       | B3 (Vector Search) 구현 완료, 테스트 대기 |
+| 2025-10-26 | claude       | B5 (TTS Synthesize) 구현 완료 (gTTS 기반) |
+| 2025-10-26 | claude       | B2 (Embedding) 구현 완료 (sentence-transformers 기반) |
+| 2025-10-26 | claude       | B3 (Vector Search) 완료 처리, PR #2 병합 |
+| 2025-10-26 | claude       | B2 (Embedding) 완료 처리, PR #4 병합 |
+| 2025-10-26 | claude       | B1 (STT Infer) 완료 처리 (Whisper 기반) |
+| 2025-10-26 | claude       | B4 (Template Render) 완료 처리 (97% 커버리지) |
+| 2025-10-26 | claude       | B6 (Orchestrate API) 완료 - Week 01 Happy Path 완성 |
 | TBD        | claude       | Week Plan 자동 생성 |

@@ -159,6 +159,7 @@ async def voice_infer(req: VoiceInferRequest):
             "matched_confidence": matched_confidence
         })
 
+
         if candidates and candidates[0].score >= INTENT_THRESH:
             matched_template = candidates[0].meta.get("reply_template", "")
             if matched_template:

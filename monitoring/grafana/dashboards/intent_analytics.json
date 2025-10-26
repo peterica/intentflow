@@ -1,0 +1,133 @@
+{
+  "dashboard": {
+    "title": "IntentFlow - Intent Analytics",
+    "tags": ["intentflow", "intent", "business"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "10s",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "title": "Intent Match Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(intent_matches_total{source=\"vector_search\"}[5m])",
+            "legendFormat": "Vector Search Matches"
+          },
+          {
+            "expr": "rate(intent_matches_total{source=\"llm_fallback\"}[5m])",
+            "legendFormat": "LLM Fallback Matches"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Matches/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "LLM Fallback Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "llm_fallback_rate",
+            "legendFormat": "Fallback Rate"
+          }
+        ],
+        "yaxes": [
+          {"format": "percentunit", "label": "Fallback Rate", "max": 1},
+          {"format": "short"}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [0.35], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "15m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "name": "High Fallback Rate"
+        }
+      },
+      {
+        "title": "Intent Confidence Distribution",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(intent_confidence_score_bucket[10m]))",
+            "legendFormat": "P95"
+          },
+          {
+            "expr": "histogram_quantile(0.75, rate(intent_confidence_score_bucket[10m]))",
+            "legendFormat": "P75"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(intent_confidence_score_bucket[10m]))",
+            "legendFormat": "P50"
+          }
+        ],
+        "yaxes": [
+          {"format": "percentunit", "label": "Confidence Score", "max": 1},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "Top Intents (Last Hour)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "topk(10, sum by (intent_id) (rate(intent_matches_total[1h])))",
+            "legendFormat": "{{ intent_id }}"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Matches/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "LLM Token Usage",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(llm_token_usage_total{token_type=\"prompt\"}[5m])",
+            "legendFormat": "{{ model }} - Prompt Tokens"
+          },
+          {
+            "expr": "rate(llm_token_usage_total{token_type=\"completion\"}[5m])",
+            "legendFormat": "{{ model }} - Completion Tokens"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Tokens/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "title": "Intent Match Success Rate",
+        "type": "singlestat",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "targets": [
+          {
+            "expr": "sum(rate(intent_matches_total{source=\"vector_search\"}[1h])) / sum(rate(intent_matches_total[1h]))",
+            "legendFormat": ""
+          }
+        ],
+        "format": "percentunit",
+        "valueName": "current",
+        "thresholds": "0.5,0.7,0.9"
+      }
+    ]
+  }
+}

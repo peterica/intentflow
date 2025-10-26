@@ -27,6 +27,8 @@ IntentFlow 프로젝트의 전체 기능(Task)과 의존성을 정의하는 구�
 | E2 | Logging System   | 구조화된 로깅 및 추적          | ✅  | E1    |
 | F1 | Intent Library   | 실제 Intent 20+ 구축       | ✅  | D1    |
 | F2 | Production Ready | 프로덕션 배포 준비            | ✅  | E2, F1|
+| G1 | Docker Setup     | Docker 환경 구성 및 컨테이너화 | ⏳  | F2    |
+| G2 | Web Test Page    | 웹 기반 테스트 인터페이스      | ⏳  | G1    |
 
 ---
 
@@ -121,3 +123,5 @@ review:
 | 2025-10-26 | claude       | F1 (Intent Library) 완료 - 25개 Intent (7 카테고리, 127 발화), PR #8 병합 |
 | 2025-10-26 | claude       | F2 (Production Ready) 완료 - 프로덕션 체크리스트, 배포 가이드, 운영 런북, 보안 평가, PR #8 병합 |
 | 2025-10-26 | claude       | 🎉 IntentFlow 프로젝트 완료 - 16/16 작업 100% 달성, 프로덕션 준비 완료 |
+| 2025-10-26 | claude       | G1 (Docker Setup) 추가 - Docker 환경 구성 및 컨테이너화 작업 시작 |
+| 2025-10-26 | claude       | G2 (Web Test Page) 추가 - 웹 기반 테스트 인터페이스 구현 예정 |

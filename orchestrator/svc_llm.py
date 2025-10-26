@@ -1,10 +1,395 @@
+"""
+LLM Service for Intent Fallback
+
+Provides LLM-based response generation when intent matching confidence is low.
+Supports multiple providers: OpenAI, Anthropic, Ollama.
+"""
+
 import os
+import logging
+from typing import Optional, Dict, Any, List
+from dataclasses import dataclass
+import time
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class LLMResponse:
+    """LLM response with metadata"""
+    text: str
+    model: str
+    tokens_used: int
+    latency_ms: float
+    provider: str
+    cached: bool = False
+
+
+class LLMProviderError(Exception):
+    """LLM provider-specific errors"""
+    pass
+
+
+class LLMTimeoutError(LLMProviderError):
+    """LLM request timeout"""
+    pass
+
+
+class LLMRateLimitError(LLMProviderError):
+    """LLM rate limit exceeded"""
+    pass
+
 
 class LLMService:
-    def __init__(self):
-        self.backend = os.getenv("LLM_BACKEND","ollama")
-        self.model = os.getenv("LLM_MODEL","qwen2.5:7b-instruct")
+    """
+    LLM service with multi-provider support and fallback logic.
 
-    def backoff(self, user_text: str) -> str:
-        # TODO: 실제 LLM 호출(ollama/httpx) 구현
-        return f"(LLM) 요청을 이해했어요: {user_text}"
+    Supports:
+    - OpenAI GPT-4-turbo (primary)
+    - Anthropic Claude (alternative)
+    - Ollama (local)
+
+    Configuration via environment variables:
+    - LLM_PROVIDER: openai|anthropic|ollama (default: openai)
+    - LLM_MODEL: Model name (default: gpt-4-turbo)
+    - LLM_API_KEY: API key for cloud providers
+    - LLM_MAX_TOKENS: Max response tokens (default: 200)
+    - LLM_TEMPERATURE: Temperature 0.0-1.0 (default: 0.7)
+    - LLM_TIMEOUT: Request timeout seconds (default: 5.0)
+    - LLM_BASE_URL: Base URL for Ollama (default: http://localhost:11434)
+    """
+
+    def __init__(self):
+        """Initialize LLM service with environment configuration"""
+        self.provider = os.getenv("LLM_PROVIDER", "openai").lower()
+        self.model = os.getenv("LLM_MODEL", self._default_model())
+        self.api_key = os.getenv("LLM_API_KEY", "")
+        self.max_tokens = int(os.getenv("LLM_MAX_TOKENS", "200"))
+        self.temperature = float(os.getenv("LLM_TEMPERATURE", "0.7"))
+        self.timeout = float(os.getenv("LLM_TIMEOUT", "5.0"))
+        self.base_url = os.getenv("LLM_BASE_URL", "http://localhost:11434")
+
+        # Response cache for common queries
+        self._cache: Dict[str, LLMResponse] = {}
+        self._cache_enabled = os.getenv("LLM_CACHE_ENABLED", "true").lower() == "true"
+
+        # System prompt for voice assistant context
+        self.system_prompt = os.getenv(
+            "LLM_SYSTEM_PROMPT",
+            "You are a helpful voice assistant. Provide concise, natural responses suitable for text-to-speech. "
+            "Keep responses under 2 sentences unless more detail is explicitly requested."
+        )
+
+        # Validate configuration
+        self._validate_config()
+
+        logger.info(f"LLM Service initialized: provider={self.provider}, model={self.model}")
+
+    def _default_model(self) -> str:
+        """Get default model for provider"""
+        defaults = {
+            "openai": "gpt-4-turbo",
+            "anthropic": "claude-3-sonnet-20240229",
+            "ollama": "qwen2.5:7b-instruct"
+        }
+        return defaults.get(self.provider, "gpt-4-turbo")
+
+    def _validate_config(self):
+        """Validate LLM configuration"""
+        if self.provider not in ["openai", "anthropic", "ollama"]:
+            raise ValueError(f"Invalid LLM_PROVIDER: {self.provider}. Must be openai, anthropic, or ollama")
+
+        if self.provider in ["openai", "anthropic"] and not self.api_key:
+            logger.warning(f"{self.provider} provider requires LLM_API_KEY environment variable")
+
+        if self.temperature < 0.0 or self.temperature > 1.0:
+            raise ValueError(f"LLM_TEMPERATURE must be 0.0-1.0, got {self.temperature}")
+
+        if self.max_tokens < 1 or self.max_tokens > 4096:
+            raise ValueError(f"LLM_MAX_TOKENS must be 1-4096, got {self.max_tokens}")
+
+    def backoff(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        context: Optional[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Generate LLM fallback response for unmatched intent.
+
+        Args:
+            user_text: User's query text
+            conversation_history: Optional conversation history
+            context: Optional additional context (user profile, metadata)
+
+        Returns:
+            Generated response text
+
+        Raises:
+            LLMProviderError: Provider-specific errors
+            LLMTimeoutError: Request timeout
+            LLMRateLimitError: Rate limit exceeded
+        """
+        try:
+            response = self.generate_response(user_text, conversation_history, context)
+            return response.text
+        except Exception as e:
+            logger.error(f"LLM backoff failed: {e}")
+            # Graceful degradation
+            return self._default_fallback_message(user_text)
+
+    def generate_response(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        context: Optional[Dict[str, Any]] = None
+    ) -> LLMResponse:
+        """
+        Generate LLM response with full metadata.
+
+        Args:
+            user_text: User's query text
+            conversation_history: Optional list of {"role": "user/assistant", "content": "..."}
+            context: Optional context dict
+
+        Returns:
+            LLMResponse with text and metadata
+        """
+        # Check cache
+        cache_key = self._cache_key(user_text, conversation_history)
+        if self._cache_enabled and cache_key in self._cache:
+            logger.info(f"LLM cache hit for: {user_text[:50]}")
+            cached_response = self._cache[cache_key]
+            cached_response.cached = True
+            return cached_response
+
+        # Generate response based on provider
+        start_time = time.time()
+
+        try:
+            if self.provider == "openai":
+                response = self._call_openai(user_text, conversation_history, context)
+            elif self.provider == "anthropic":
+                response = self._call_anthropic(user_text, conversation_history, context)
+            elif self.provider == "ollama":
+                response = self._call_ollama(user_text, conversation_history, context)
+            else:
+                raise ValueError(f"Unsupported provider: {self.provider}")
+
+            latency_ms = (time.time() - start_time) * 1000
+            response.latency_ms = latency_ms
+
+            # Validate response
+            self._validate_response(response)
+
+            # Cache response
+            if self._cache_enabled:
+                self._cache[cache_key] = response
+
+            logger.info(f"LLM response generated: {latency_ms:.0f}ms, {response.tokens_used} tokens")
+            return response
+
+        except Exception as e:
+            latency_ms = (time.time() - start_time) * 1000
+            logger.error(f"LLM generation failed after {latency_ms:.0f}ms: {e}")
+            raise
+
+    def _call_openai(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]],
+        context: Optional[Dict[str, Any]]
+    ) -> LLMResponse:
+        """Call OpenAI API"""
+        try:
+            import openai
+        except ImportError:
+            raise ImportError("openai package required. Install with: pip install openai")
+
+        if not self.api_key:
+            raise LLMProviderError("OpenAI API key not configured")
+
+        client = openai.OpenAI(api_key=self.api_key, timeout=self.timeout)
+
+        # Build messages
+        messages = [{"role": "system", "content": self.system_prompt}]
+
+        if conversation_history:
+            messages.extend(conversation_history)
+
+        messages.append({"role": "user", "content": user_text})
+
+        try:
+            response = client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                max_tokens=self.max_tokens,
+                temperature=self.temperature
+            )
+
+            return LLMResponse(
+                text=response.choices[0].message.content.strip(),
+                model=self.model,
+                tokens_used=response.usage.total_tokens,
+                latency_ms=0.0,  # Set by caller
+                provider="openai"
+            )
+
+        except openai.APITimeoutError as e:
+            raise LLMTimeoutError(f"OpenAI request timeout: {e}")
+        except openai.RateLimitError as e:
+            raise LLMRateLimitError(f"OpenAI rate limit: {e}")
+        except Exception as e:
+            raise LLMProviderError(f"OpenAI API error: {e}")
+
+    def _call_anthropic(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]],
+        context: Optional[Dict[str, Any]]
+    ) -> LLMResponse:
+        """Call Anthropic API"""
+        try:
+            import anthropic
+        except ImportError:
+            raise ImportError("anthropic package required. Install with: pip install anthropic")
+
+        if not self.api_key:
+            raise LLMProviderError("Anthropic API key not configured")
+
+        client = anthropic.Anthropic(api_key=self.api_key, timeout=self.timeout)
+
+        # Build messages (Anthropic format)
+        messages = []
+        if conversation_history:
+            messages.extend(conversation_history)
+        messages.append({"role": "user", "content": user_text})
+
+        try:
+            response = client.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                temperature=self.temperature,
+                system=self.system_prompt,
+                messages=messages
+            )
+
+            return LLMResponse(
+                text=response.content[0].text.strip(),
+                model=self.model,
+                tokens_used=response.usage.input_tokens + response.usage.output_tokens,
+                latency_ms=0.0,  # Set by caller
+                provider="anthropic"
+            )
+
+        except anthropic.APITimeoutError as e:
+            raise LLMTimeoutError(f"Anthropic request timeout: {e}")
+        except anthropic.RateLimitError as e:
+            raise LLMRateLimitError(f"Anthropic rate limit: {e}")
+        except Exception as e:
+            raise LLMProviderError(f"Anthropic API error: {e}")
+
+    def _call_ollama(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]],
+        context: Optional[Dict[str, Any]]
+    ) -> LLMResponse:
+        """Call Ollama local API"""
+        try:
+            import httpx
+        except ImportError:
+            raise ImportError("httpx package required. Install with: pip install httpx")
+
+        # Build messages
+        messages = [{"role": "system", "content": self.system_prompt}]
+
+        if conversation_history:
+            messages.extend(conversation_history)
+
+        messages.append({"role": "user", "content": user_text})
+
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "options": {
+                "temperature": self.temperature,
+                "num_predict": self.max_tokens
+            },
+            "stream": False
+        }
+
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                response = client.post(
+                    f"{self.base_url}/api/chat",
+                    json=payload
+                )
+                response.raise_for_status()
+
+                data = response.json()
+
+                return LLMResponse(
+                    text=data["message"]["content"].strip(),
+                    model=self.model,
+                    tokens_used=data.get("eval_count", 0) + data.get("prompt_eval_count", 0),
+                    latency_ms=0.0,  # Set by caller
+                    provider="ollama"
+                )
+
+        except httpx.TimeoutException as e:
+            raise LLMTimeoutError(f"Ollama request timeout: {e}")
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 429:
+                raise LLMRateLimitError(f"Ollama rate limit: {e}")
+            raise LLMProviderError(f"Ollama HTTP error: {e}")
+        except Exception as e:
+            raise LLMProviderError(f"Ollama API error: {e}")
+
+    def _validate_response(self, response: LLMResponse):
+        """Validate LLM response"""
+        if not response.text:
+            raise LLMProviderError("Empty response from LLM")
+
+        # Max length check (for TTS compatibility)
+        max_length = int(os.getenv("LLM_MAX_RESPONSE_LENGTH", "500"))
+        if len(response.text) > max_length:
+            logger.warning(f"LLM response too long ({len(response.text)} chars), truncating to {max_length}")
+            response.text = response.text[:max_length] + "..."
+
+        # Content filtering (basic)
+        forbidden_patterns = ["error", "exception", "traceback", "stack trace"]
+        if any(pattern in response.text.lower() for pattern in forbidden_patterns):
+            logger.warning(f"LLM response contains forbidden pattern: {response.text[:100]}")
+
+    def _cache_key(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]]
+    ) -> str:
+        """Generate cache key"""
+        history_key = ""
+        if conversation_history:
+            history_key = "|".join([f"{m['role']}:{m['content'][:50]}" for m in conversation_history[-3:]])
+        return f"{self.provider}:{self.model}:{user_text}:{history_key}"
+
+    def _default_fallback_message(self, user_text: str) -> str:
+        """Default fallback message when LLM fails"""
+        return "죄송합니다. 요청을 처리하는 중 문제가 발생했습니다. 다시 시도해주세요."
+
+    def clear_cache(self):
+        """Clear response cache"""
+        self._cache.clear()
+        logger.info("LLM cache cleared")
+
+
+# Global service instance
+_llm_service: Optional[LLMService] = None
+
+
+def get_llm_service() -> LLMService:
+    """Get or create global LLM service instance"""
+    global _llm_service
+    if _llm_service is None:
+        _llm_service = LLMService()
+    return _llm_service

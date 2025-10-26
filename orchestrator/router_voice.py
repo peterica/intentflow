@@ -15,18 +15,19 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 import base64
 import os
-import logging
 from typing import List, Dict
+import time
 
 from schema import VoiceInferRequest, VoiceInferResponse, Candidate
 from svc_stt import STTService
 from svc_embed import EmbedService
 from svc_vector import VectorService
-from svc_llm import LLMService
 from svc_tts import TTSService
 from template_renderer import TemplateRenderer
+from fallback_handler import get_fallback_handler
+from log_system import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 router = APIRouter()
 
@@ -35,9 +36,9 @@ try:
     stt = STTService()
     embed = EmbedService()
     vdb = VectorService()
-    llm = LLMService()
     tts = TTSService()
     template_renderer = TemplateRenderer()
+    fallback_handler = get_fallback_handler()
     logger.info("All services initialized successfully")
 except Exception as e:
     logger.error(f"Service initialization failed: {e}")
@@ -68,29 +69,70 @@ async def voice_infer(req: VoiceInferRequest):
     Returns:
         VoiceInferResponse with transcript, candidates, reply text, and TTS audio
     """
+    pipeline_start = time.time()
+    step_timings = {}
+
     try:
         # Step 1: STT - Audio → Text
-        logger.info("Step 1/5: STT processing")
+        step_start = time.time()
+        logger.info("Pipeline step started", extra={
+            "step": "1/5",
+            "component": "stt",
+            "audio_format": req.audio_format
+        })
+
         audio_bytes = base64.b64decode(req.bytes)
         text = stt.transcribe(audio_bytes, fmt=req.audio_format)
-        logger.info(f"STT result: '{text}'")
+        step_timings["stt_ms"] = round((time.time() - step_start) * 1000, 2)
+
+        logger.info("STT completed", extra={
+            "step": "1/5",
+            "transcript": text[:100],  # First 100 chars
+            "transcript_length": len(text),
+            "duration_ms": step_timings["stt_ms"]
+        })
 
         if not text or not text.strip():
+            logger.warning("No speech detected in audio")
             raise HTTPException(
                 status_code=400,
                 detail="No speech detected in audio"
             )
 
         # Step 2: Embedding - Text → Vector
-        logger.info("Step 2/5: Embedding generation")
+        step_start = time.time()
+        logger.info("Pipeline step started", extra={
+            "step": "2/5",
+            "component": "embedding"
+        })
+
         vec = embed.encode(text)
-        logger.debug(f"Embedding shape: {vec.shape}")
+        step_timings["embedding_ms"] = round((time.time() - step_start) * 1000, 2)
+
+        logger.info("Embedding completed", extra={
+            "step": "2/5",
+            "embedding_dim": vec.shape[0] if hasattr(vec, 'shape') else len(vec),
+            "duration_ms": step_timings["embedding_ms"]
+        })
 
         # Step 3: Vector Search - Vector → Intent candidates
-        logger.info("Step 3/5: Vector search")
+        step_start = time.time()
         top_k = req.top_k if req.top_k else INTENT_TOPK
+
+        logger.info("Pipeline step started", extra={
+            "step": "3/5",
+            "component": "vector_search",
+            "top_k": top_k
+        })
+
         hits = vdb.search(vec, top_k=top_k)
-        logger.info(f"Vector search returned {len(hits)} candidates")
+        step_timings["vector_search_ms"] = round((time.time() - step_start) * 1000, 2)
+
+        logger.info("Vector search completed", extra={
+            "step": "3/5",
+            "candidates_found": len(hits),
+            "duration_ms": step_timings["vector_search_ms"]
+        })
 
         # Convert hits to Candidate format
         candidates = [
@@ -102,52 +144,104 @@ async def voice_infer(req: VoiceInferRequest):
             for hit in hits
         ]
 
-        # Step 4: Template Render - Intent → Reply text
-        logger.info("Step 4/5: Template rendering")
-        reply_text = ""
+        # Step 4: Fallback Handling - Intent → Reply text
+        step_start = time.time()
+
+        # Extract matched intent information
+        matched_intent_id = candidates[0].id if candidates else None
+        matched_confidence = candidates[0].score if candidates else 0.0
+        matched_template = None
+
+        logger.info("Pipeline step started", extra={
+            "step": "4/5",
+            "component": "fallback",
+            "matched_intent_id": matched_intent_id,
+            "matched_confidence": matched_confidence
+        })
 
         if candidates and candidates[0].score >= INTENT_THRESH:
-            # High confidence match - use template
-            top_hit = candidates[0]
-            template = top_hit.meta.get("reply_template", "")
-
-            if template:
+            matched_template = candidates[0].meta.get("reply_template", "")
+            if matched_template:
                 # Render template with current time variables
-                reply_text = template_renderer.render(template)
-                logger.info(f"Template rendered: '{reply_text[:50]}...'")
-            else:
-                # Fallback to LLM if no template
-                logger.warning(f"No template for intent {top_hit.id}, using LLM fallback")
-                reply_text = llm.backoff(text)
-        else:
-            # Low confidence - use LLM fallback
-            logger.info("Low confidence match, using LLM fallback")
-            reply_text = llm.backoff(text)
+                matched_template = template_renderer.render(matched_template)
+
+        # Use fallback handler to determine response
+        fallback_result = fallback_handler.handle_fallback(
+            user_text=text,
+            matched_intent_id=matched_intent_id,
+            matched_confidence=matched_confidence,
+            matched_template=matched_template,
+            conversation_history=None,  # TODO: Add conversation history support
+            context=None
+        )
+
+        reply_text = fallback_result.response_text
+        step_timings["fallback_ms"] = round((time.time() - step_start) * 1000, 2)
+
+        logger.info("Fallback completed", extra={
+            "step": "4/5",
+            "source": fallback_result.source.value,
+            "reply_length": len(reply_text),
+            "duration_ms": step_timings["fallback_ms"]
+        })
 
         if not reply_text:
             reply_text = "죄송합니다. 응답을 생성할 수 없습니다."
+            logger.warning("Empty reply text, using default fallback")
 
         # Step 5: TTS - Reply text → Audio
-        logger.info("Step 5/5: TTS synthesis")
+        step_start = time.time()
+        logger.info("Pipeline step started", extra={
+            "step": "5/5",
+            "component": "tts",
+            "text_length": len(reply_text)
+        })
+
         audio_output = tts.speak(reply_text)
         audio_b64 = base64.b64encode(audio_output).decode()
-        logger.info(f"TTS output size: {len(audio_output)} bytes")
+        step_timings["tts_ms"] = round((time.time() - step_start) * 1000, 2)
+
+        logger.info("TTS completed", extra={
+            "step": "5/5",
+            "audio_size_bytes": len(audio_output),
+            "duration_ms": step_timings["tts_ms"]
+        })
 
         # Build response
         response = VoiceInferResponse(
             final_transcript=text,
             candidates=candidates,
             final_reply_text=reply_text,
-            tts_audio_b64=audio_b64
+            tts_audio_b64=audio_b64,
+            fallback_source=fallback_result.source.value,
+            fallback_metadata=fallback_result.metadata
         )
 
-        logger.info(f"Pipeline completed successfully: {len(candidates)} candidates, threshold={INTENT_THRESH}")
+        # Log pipeline completion with comprehensive metrics
+        total_duration_ms = round((time.time() - pipeline_start) * 1000, 2)
+        step_timings["total_ms"] = total_duration_ms
+
+        logger.info("Pipeline completed successfully", extra={
+            "candidates_count": len(candidates),
+            "fallback_source": fallback_result.source.value,
+            "matched_confidence": matched_confidence,
+            "timings": step_timings,
+            "total_duration_ms": total_duration_ms
+        })
+
         return response
 
-    except HTTPException:
+    except HTTPException as e:
+        logger.warning("HTTP exception in pipeline", extra={
+            "status_code": e.status_code,
+            "detail": e.detail
+        })
         raise
     except Exception as e:
-        logger.error(f"Voice inference pipeline failed: {e}", exc_info=True)
+        logger.error("Pipeline failed with exception", extra={
+            "error_type": type(e).__name__,
+            "error_message": str(e)
+        }, exc_info=True)
         raise HTTPException(
             status_code=500,
             detail=f"Voice inference failed: {str(e)}"

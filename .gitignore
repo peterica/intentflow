@@ -76,3 +76,17 @@ data/samples/*.m4a
 # Temporary files
 *.tmp
 *.temp
+
+# Test files
+*_test.wav
+test_*.wav
+debug_*.wav
+latest_recording.wav
+
+# Temporary documentation
+DOCKER_TESTING_RESULTS.md
+FINAL_TESTING_SUMMARY.md
+
+# Model metadata files
+models/*.json
+voices/**/*.json

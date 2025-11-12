@@ -1,0 +1,29 @@
+items:
+  - intent_id: "greeting"
+    utterances:
+      - "안녕하세요"
+      - "안녕"
+      - "반갑습니다"
+      - "좋은 아침입니다"
+      - "하이"
+      - "헬로"
+    reply_template: "안녕하세요! 무엇을 도와드릴까요?"
+    action: null
+
+  - intent_id: "weather"
+    utterances:
+      - "오늘 날씨 어때"
+      - "날씨 알려줘"
+      - "비 와요"
+      - "날씨 정보"
+      - "기온이 어때"
+    reply_template: "죄송합니다. 날씨 정보는 아직 제공하지 않습니다."
+    action: null
+
+  - intent_id: "time"
+    utterances:
+      - "지금 몇 시야"
+      - "시간 알려줘"
+      - "몇 시인지"
+    reply_template: "죄송합니다. 시간 정보는 아직 제공하지 않습니다."
+    action: null

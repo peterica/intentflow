@@ -2,7 +2,7 @@ fastapi==0.115.*
 uvicorn[standard]==0.30.*
 pydantic==2.*
 python-dotenv==1.*
-weaviate-client==4.*
+weaviate-client>=3.26.7,<4.0.0
 numpy==2.*
 onnxruntime==1.*             # 임베딩 ONNX (fallback)
 sentence-transformers==3.*   # 임베딩 모델

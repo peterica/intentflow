@@ -69,13 +69,36 @@ class IntentFlowApp {
 
     async startRecording() {
         try {
+            // List available audio devices
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const audioInputs = devices.filter(d => d.kind === 'audioinput');
+            console.log('Available audio inputs:', audioInputs);
+
+            // Select MacBook Pro built-in microphone (avoid BlackHole virtual device)
+            let selectedDevice = audioInputs.find(d => d.label.includes('MacBook Pro') || d.label.includes('Built-in'));
+            if (!selectedDevice) {
+                selectedDevice = audioInputs.find(d => d.deviceId === 'default');
+            }
+            if (!selectedDevice && audioInputs.length > 0) {
+                selectedDevice = audioInputs[audioInputs.length - 1]; // Use last device as fallback
+            }
+
+            console.log('Selected device:', selectedDevice?.label || 'default');
+
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
-                    sampleRate: 16000,
+                    deviceId: selectedDevice ? { exact: selectedDevice.deviceId } : undefined,
+                    sampleRate: 48000,  // Use native sample rate
                     channelCount: 1,
-                    echoCancellation: true,
-                    noiseSuppression: true
+                    echoCancellation: false,  // Disable echo cancellation
+                    noiseSuppression: false,  // Disable noise suppression
+                    autoGainControl: false    // Disable auto gain
                 }
+            });
+
+            console.log('MediaStream tracks:', stream.getTracks());
+            stream.getTracks().forEach(track => {
+                console.log('Track:', track.label, 'enabled:', track.enabled, 'muted:', track.muted);
             });
 
             this.mediaRecorder = new MediaRecorder(stream, {
@@ -190,6 +213,17 @@ class IntentFlowApp {
 
         try {
             const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+
+            // DEBUG: Download original recording
+            const url = URL.createObjectURL(audioBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `recording_${Date.now()}.webm`;
+            a.textContent = '원본 녹음 파일 다운로드';
+            a.style.cssText = 'display: block; margin: 10px; padding: 10px; background: #4CAF50; color: white; text-decoration: none; border-radius: 4px; text-align: center;';
+            document.getElementById('result').prepend(a);
+            console.log('Audio blob size:', audioBlob.size, 'bytes');
+
             const base64Audio = await this.blobToBase64(audioBlob);
             await this.sendToAPI(base64Audio, 'webm');
         } catch (error) {

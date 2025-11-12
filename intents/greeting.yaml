@@ -1,0 +1,10 @@
+intent_id: greeting
+description: 인사 관련 질문
+examples:
+  - "안녕하세요"
+  - "안녕"
+  - "반갑습니다"
+  - "좋은 아침입니다"
+  - "하이"
+  - "헬로"
+response: "안녕하세요! 무엇을 도와드릴까요?"

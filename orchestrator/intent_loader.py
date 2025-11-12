@@ -106,8 +106,8 @@ class IntentLoader:
                     },
                     {
                         "name": "action",
-                        "dataType": ["object"],
-                        "description": "Optional action configuration"
+                        "dataType": ["text"],
+                        "description": "Optional action configuration (JSON string)"
                     }
                 ]
             }
@@ -169,11 +169,12 @@ class IntentLoader:
                 embedding = embedder.encode(utterances[0]).tolist()
 
             # Prepare data object
+            import json
             data_object = {
                 "intent_id": intent_id,
                 "utterances": utterances,
                 "reply_template": reply_template,
-                "action": action
+                "action": json.dumps(action) if action is not None else None
             }
 
             # Add to Weaviate with vector

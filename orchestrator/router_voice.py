@@ -23,7 +23,7 @@ from svc_stt import STTService
 from svc_embed import EmbedService
 from svc_vector import VectorService
 from svc_tts import TTSService
-from template_renderer import TemplateRenderer
+from template_renderer import render_template
 from fallback_handler import get_fallback_handler
 from log_system import get_logger
 
@@ -37,7 +37,6 @@ try:
     embed = EmbedService()
     vdb = VectorService()
     tts = TTSService()
-    template_renderer = TemplateRenderer()
     fallback_handler = get_fallback_handler()
     logger.info("All services initialized successfully")
 except Exception as e:
@@ -164,7 +163,7 @@ async def voice_infer(req: VoiceInferRequest):
             matched_template = candidates[0].meta.get("reply_template", "")
             if matched_template:
                 # Render template with current time variables
-                matched_template = template_renderer.render(matched_template)
+                matched_template = render_template(matched_template)
 
         # Use fallback handler to determine response
         fallback_result = fallback_handler.handle_fallback(

@@ -1,4 +1,4 @@
-.PHONY: up down seed run web venv deps build logs ps health clean rebuild
+.PHONY: up down seed run web venv deps build logs ps health clean rebuild models models-dummy
 
 # Python 환경
 venv:
@@ -45,3 +45,12 @@ run:
 
 web:
 	python -m http.server -d web 5500
+
+# 모델 다운로드
+models:
+	@echo "📦 모델 다운로드 중..."
+	@bash scripts/download_models.sh
+
+models-dummy:
+	@echo "🧪 테스트용 더미 모델 생성 중..."
+	@bash scripts/create_dummy_models.sh

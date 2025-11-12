@@ -11,7 +11,7 @@ from typing import Optional, Dict, Any, List
 from dataclasses import dataclass
 from enum import Enum
 
-from orchestrator.svc_llm import get_llm_service, LLMResponse, LLMProviderError
+from svc_llm import get_llm_service, LLMResponse, LLMProviderError
 
 logger = logging.getLogger(__name__)
 

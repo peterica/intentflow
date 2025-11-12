@@ -1,4 +1,5 @@
 from fastapi import FastAPI, UploadFile, WebSocket, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import time
 
@@ -29,6 +30,15 @@ app = FastAPI(
     title="IntentFlow Orchestrator",
     description="Voice-based intent recognition and response system",
     version="0.1.0"
+)
+
+# CORS middleware for web interface
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allow all origins for development
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Logging middleware with trace context

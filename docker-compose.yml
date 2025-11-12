@@ -4,37 +4,44 @@ services:
   weaviate:
     image: semitechnologies/weaviate:latest
     container_name: intentflow-weaviate
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - '8080'
+      - --scheme
+      - http
     environment:
       QUERY_DEFAULTS_LIMIT: 20
       AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
       PERSISTENCE_DATA_PATH: "/var/lib/weaviate"
       DEFAULT_VECTORIZER_MODULE: "none"
+      CLUSTER_HOSTNAME: "node1"
+      RAFT_JOIN: ""
     volumes:
       - weav-data:/var/lib/weaviate
     ports:
       - "8080:8080"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/.well-known/ready"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/v1/.well-known/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
 
   piper:
-    image: rhasspy/piper
+    image: rhasspy/wyoming-piper:latest
     container_name: intentflow-piper
-    command: ["--model", "/voices/ko_KSS.onnx"]
+    command:
+      - --voice
+      - en_GB-alan-low
+      - --download-dir
+      - /data
     volumes:
-      - ./voices:/voices
+      - piper-data:/data
     ports:
-      - "8081:8081"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
+      - "8081:10200"
     restart: unless-stopped
 
   orchestrator:
@@ -65,3 +72,4 @@ services:
 
 volumes:
   weav-data:
+  piper-data:

@@ -4,11 +4,32 @@
 
 ## Quickstart
 
-1) 모델/보이스 파일을 `models/`, `voices/`에 배치  
-2) `.env.sample` → `.env` 복사 후 파라미터 조정  
-3) `make up`  # Weaviate, Piper, Orchestrator 컨테이너 기동  
-4) `make seed`  # seed.yaml → VDB 업서트(추후 구현)  
-5) `curl http://localhost:8000/health`  
+1) 모델/보이스 파일 다운로드:
+   ```bash
+   make models         # 실제 모델 다운로드 (권장)
+   # 또는
+   make models-dummy   # 테스트용 더미 모델 (구조 확인용)
+   ```
+
+2) `.env.sample` → `.env` 복사 후 파라미터 조정:
+   ```bash
+   cp .env.sample .env
+   ```
+
+3) Docker 환경 시작:
+   ```bash
+   make up   # Weaviate, Piper, Orchestrator 컨테이너 기동
+   ```
+
+4) Health check:
+   ```bash
+   curl http://localhost:8000/health
+   ```
+
+5) 웹 인터페이스 접속:
+   ```bash
+   make web  # http://localhost:5500
+   ```  
 
 ## API
 

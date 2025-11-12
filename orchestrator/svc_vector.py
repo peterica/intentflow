@@ -9,8 +9,8 @@ import os
 import numpy as np
 from typing import List, Dict, Optional
 import logging
-from .vector_search import VectorSearchEngine
-from .config import get_config
+from vector_search import VectorSearchEngine
+from config import get_config
 
 logger = logging.getLogger(__name__)
 

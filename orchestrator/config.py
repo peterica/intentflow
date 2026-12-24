@@ -4,10 +4,34 @@ IntentFlow Configuration Management
 Handles environment variable loading and configuration validation.
 """
 
+import logging
 import os
 from typing import Dict, Any, Optional
 from dataclasses import dataclass
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
+
+# Single source of the LLM provider and model defaults.
+DEFAULT_LLM_PROVIDER = "ollama"
+DEFAULT_LLM_MODELS = {
+    "openai": "gpt-4-turbo",
+    "anthropic": "claude-3-sonnet-20240229",
+    "ollama": "qwen2.5:7b-instruct",
+}
+
+
+def get_llm_provider() -> str:
+    """Return the provider selected by LLM_PROVIDER."""
+    return os.getenv("LLM_PROVIDER", DEFAULT_LLM_PROVIDER).lower()
+
+
+def get_llm_model(provider: str) -> str:
+    """Return LLM_MODEL, or the default model for the given provider."""
+    return os.getenv(
+        "LLM_MODEL",
+        DEFAULT_LLM_MODELS.get(provider, DEFAULT_LLM_MODELS[DEFAULT_LLM_PROVIDER])
+    )
 
 
 @dataclass
@@ -145,9 +169,12 @@ def load_config(env_file: Optional[str] = None) -> Config:
     )
 
     # LLM Configuration
+    if "LLM_BACKEND" in os.environ and "LLM_PROVIDER" not in os.environ:
+        logger.warning("LLM_BACKEND is no longer read; set LLM_PROVIDER instead")
+    llm_provider = get_llm_provider()
     llm = LLMConfig(
-        backend=os.getenv("LLM_BACKEND", "ollama"),
-        model=os.getenv("LLM_MODEL", "qwen2.5:7b-instruct"),
+        backend=llm_provider,
+        model=get_llm_model(llm_provider),
         max_tokens=int(os.getenv("LLM_MAX_TOKENS", "512")),
         temperature=float(os.getenv("LLM_TEMPERATURE", "0.2")),
     )

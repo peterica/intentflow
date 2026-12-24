@@ -26,7 +26,7 @@ pip install sentence-transformers==3.* numpy==2.*
 The service will automatically download the specified model on first use:
 
 ```python
-from svc_embed import EmbedService
+from orchestrator.svc_embed import EmbedService
 
 # First initialization downloads the model (one-time)
 service = EmbedService()
@@ -63,7 +63,7 @@ export EMB_DEVICE="cpu"  # or "cuda" for GPU
 ### Basic Usage
 
 ```python
-from svc_embed import EmbedService
+from orchestrator.svc_embed import EmbedService
 
 # Initialize service
 service = EmbedService()
@@ -216,7 +216,7 @@ Legacy method for backward compatibility. Alias for `encode()`.
 ### 1. Semantic Search
 
 ```python
-from svc_embed import EmbedService
+from orchestrator.svc_embed import EmbedService
 import numpy as np
 
 service = EmbedService()
@@ -397,7 +397,7 @@ export EMB_DEVICE="cpu"
 
 ```python
 from fastapi import FastAPI
-from svc_embed import EmbedService
+from orchestrator.svc_embed import EmbedService
 
 app = FastAPI()
 service = EmbedService()
@@ -420,7 +420,7 @@ async def calculate_similarity(text1: str, text2: str):
 
 ```python
 import weaviate
-from svc_embed import EmbedService
+from orchestrator.svc_embed import EmbedService
 
 client = weaviate.Client("http://localhost:8080")
 embed_service = EmbedService()

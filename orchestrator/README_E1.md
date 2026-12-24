@@ -53,7 +53,7 @@ pip install prometheus-client psutil
 ### 2. Initialize Metrics in Application
 
 ```python
-from monitoring import setup_prometheus_exporter
+from orchestrator.monitoring import setup_prometheus_exporter
 
 # Start Prometheus exporter
 setup_prometheus_exporter(port=8001)
@@ -76,7 +76,7 @@ docker-compose -f docker-compose.monitoring.yml up -d
 ### System Health Metrics
 
 ```python
-from monitoring import get_metrics_collector
+from orchestrator.monitoring import get_metrics_collector
 
 metrics = get_metrics_collector()
 
@@ -139,7 +139,7 @@ metrics.update_resource_metrics()
 ## Request Timing with Context Manager
 
 ```python
-from monitoring import get_metrics_collector
+from orchestrator.monitoring import get_metrics_collector
 
 metrics = get_metrics_collector()
 
@@ -404,7 +404,7 @@ pytest tests/test_monitoring.py -v --cov=monitoring --cov-report=term
 
 ```python
 from fastapi import FastAPI, Request
-from monitoring import get_metrics_collector
+from orchestrator.monitoring import get_metrics_collector
 import time
 
 app = FastAPI()
@@ -422,7 +422,7 @@ async def metrics_middleware(request: Request, call_next):
 
 ```python
 from fastapi import HTTPException
-from monitoring import get_metrics_collector
+from orchestrator.monitoring import get_metrics_collector
 
 metrics = get_metrics_collector()
 

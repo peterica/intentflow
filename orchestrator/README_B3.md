@@ -276,7 +276,7 @@ pytest orchestrator/tests/test_integration_b3.py -v
 ## Dependencies
 
 Required packages (in `requirements.txt`):
-- `weaviate-client==4.*` - Vector database client
+- `weaviate-client==3.26.*` - Vector database client
 - `numpy==2.*` - Array operations
 - `pyyaml==6.*` - YAML parsing
 - `pytest==8.*` - Testing framework

@@ -15,8 +15,8 @@ COPY requirements.txt .
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
-COPY . .
+# Copy application code as the `orchestrator` package
+COPY . ./orchestrator
 
 # Create necessary directories
 RUN mkdir -p /models /data /intents /app/logs
@@ -25,4 +25,4 @@ RUN mkdir -p /models /data /intents /app/logs
 EXPOSE 8000
 
 # Run the application
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "orchestrator.app:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -66,7 +66,7 @@ Automatic redaction of:
 ## Quick Start
 
 ```python
-from log_system import setup_logging, init_request, get_logger
+from orchestrator.log_system import setup_logging, init_request, get_logger
 
 # Setup logging
 setup_logging(level="INFO", log_format="json", log_file="logs/app.log")
@@ -212,7 +212,7 @@ export LOG_FILE=/var/log/intentflow.log
 ### API Request Logging
 
 ```python
-from log_system import init_request, get_api_logger
+from orchestrator.log_system import init_request, get_api_logger
 
 @app.route("/api/endpoint")
 def endpoint():
@@ -238,7 +238,7 @@ def endpoint():
 ### Pipeline Component Logging
 
 ```python
-from log_system import get_pipeline_logger
+from orchestrator.log_system import get_pipeline_logger
 
 logger = get_pipeline_logger("stt")  # Component: stt, embedding, vector_search, tts, llm
 
@@ -252,7 +252,7 @@ logger.info("STT processing", extra={
 ### Error Logging
 
 ```python
-from log_system import get_error_logger
+from orchestrator.log_system import get_error_logger
 
 logger = get_error_logger()
 
@@ -267,7 +267,7 @@ except Exception:
 ### FastAPI Middleware
 
 ```python
-from log_system import init_request, clear_context, get_logger
+from orchestrator.log_system import init_request, clear_context, get_logger
 
 @app.middleware("http")
 async def logging_middleware(request: Request, call_next):

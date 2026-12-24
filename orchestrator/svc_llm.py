@@ -11,6 +11,8 @@ from typing import Optional, Dict, Any, List
 from dataclasses import dataclass
 import time
 
+from orchestrator.config import get_llm_model, get_llm_provider
+
 logger = logging.getLogger(__name__)
 
 
@@ -45,13 +47,13 @@ class LLMService:
     LLM service with multi-provider support and fallback logic.
 
     Supports:
-    - OpenAI GPT-4-turbo (primary)
-    - Anthropic Claude (alternative)
-    - Ollama (local)
+    - Ollama (local, default)
+    - OpenAI GPT-4-turbo
+    - Anthropic Claude
 
     Configuration via environment variables:
-    - LLM_PROVIDER: openai|anthropic|ollama (default: openai)
-    - LLM_MODEL: Model name (default: gpt-4-turbo)
+    - LLM_PROVIDER: openai|anthropic|ollama (default: ollama)
+    - LLM_MODEL: Model name (default: per provider, see config.py)
     - LLM_API_KEY: API key for cloud providers
     - LLM_MAX_TOKENS: Max response tokens (default: 200)
     - LLM_TEMPERATURE: Temperature 0.0-1.0 (default: 0.7)
@@ -61,8 +63,8 @@ class LLMService:
 
     def __init__(self):
         """Initialize LLM service with environment configuration"""
-        self.provider = os.getenv("LLM_PROVIDER", "openai").lower()
-        self.model = os.getenv("LLM_MODEL", self._default_model())
+        self.provider = get_llm_provider()
+        self.model = get_llm_model(self.provider)
         self.api_key = os.getenv("LLM_API_KEY", "")
         self.max_tokens = int(os.getenv("LLM_MAX_TOKENS", "200"))
         self.temperature = float(os.getenv("LLM_TEMPERATURE", "0.7"))
@@ -84,15 +86,6 @@ class LLMService:
         self._validate_config()
 
         logger.info(f"LLM Service initialized: provider={self.provider}, model={self.model}")
-
-    def _default_model(self) -> str:
-        """Get default model for provider"""
-        defaults = {
-            "openai": "gpt-4-turbo",
-            "anthropic": "claude-3-sonnet-20240229",
-            "ollama": "qwen2.5:7b-instruct"
-        }
-        return defaults.get(self.provider, "gpt-4-turbo")
 
     def _validate_config(self):
         """Validate LLM configuration"""

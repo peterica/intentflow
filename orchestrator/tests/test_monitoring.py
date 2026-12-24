@@ -15,11 +15,8 @@ import time
 import sys
 from pathlib import Path
 
-# Add parent directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
 from prometheus_client import REGISTRY
-from monitoring import MetricsCollector, setup_prometheus_exporter
+from orchestrator.monitoring import MetricsCollector, setup_prometheus_exporter
 
 
 class TestMetricsCollector:
@@ -28,7 +25,7 @@ class TestMetricsCollector:
     def setup_method(self):
         """Setup test fixtures."""
         # Clear Prometheus registry to avoid conflicts
-        import monitoring.metrics_collector as mc
+        import orchestrator.monitoring.metrics_collector as mc
         mc._metrics_collector = None
 
         collectors = list(REGISTRY._collector_to_names.keys())

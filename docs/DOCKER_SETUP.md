@@ -162,13 +162,13 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 애플리케이션 코드 복사
-COPY . .
+COPY . ./orchestrator
 
 # 필요한 디렉토리 생성
 RUN mkdir -p /models /data /intents /app/logs
 
 # 서버 실행
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "orchestrator.app:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 ## 환경 변수
@@ -193,7 +193,7 @@ EMB_MODEL_PATH=/models/bge-small-ko.onnx
 EMB_DIM=384
 
 # LLM
-LLM_BACKEND=ollama
+LLM_PROVIDER=ollama
 LLM_MODEL=qwen2.5:7b-instruct
 LLM_MAX_TOKENS=512
 LLM_TEMPERATURE=0.2

@@ -47,7 +47,7 @@ EMBEDDING_DIM=384
 EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 
 # LLM (Large Language Model)
-LLM_BACKEND=openai
+LLM_PROVIDER=openai
 LLM_MODEL=gpt-4o-mini
 OPENAI_API_KEY=sk-your-api-key-here
 

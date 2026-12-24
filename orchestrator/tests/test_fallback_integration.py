@@ -12,12 +12,8 @@ import os
 import base64
 from unittest.mock import Mock, patch, MagicMock
 
-# Import modules under test
-import sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-
-from schema import VoiceInferRequest, VoiceInferResponse
-from fallback_handler import FallbackSource
+from orchestrator.schema import VoiceInferRequest, VoiceInferResponse
+from orchestrator.fallback_handler import FallbackSource
 
 
 class TestVoiceInferFallbackIntegration:
@@ -33,12 +29,12 @@ class TestVoiceInferFallbackIntegration:
     @pytest.fixture
     def mock_services(self):
         """Mock all services for isolated testing"""
-        with patch('router_voice.stt') as mock_stt, \
-             patch('router_voice.embed') as mock_embed, \
-             patch('router_voice.vdb') as mock_vdb, \
-             patch('router_voice.tts') as mock_tts, \
-             patch('router_voice.template_renderer') as mock_renderer, \
-             patch('router_voice.fallback_handler') as mock_fallback:
+        with patch('orchestrator.router_voice.stt') as mock_stt, \
+             patch('orchestrator.router_voice.embed') as mock_embed, \
+             patch('orchestrator.router_voice.vdb') as mock_vdb, \
+             patch('orchestrator.router_voice.tts') as mock_tts, \
+             patch('orchestrator.router_voice.template_renderer') as mock_renderer, \
+             patch('orchestrator.router_voice.fallback_handler') as mock_fallback:
 
             # Configure STT mock
             mock_stt.transcribe.return_value = "지금 몇 시야"
@@ -67,8 +63,8 @@ class TestVoiceInferFallbackIntegration:
 
     def test_high_confidence_intent_match(self, mock_audio_base64, mock_services):
         """Test high confidence intent match uses template"""
-        from router_voice import voice_infer
-        from fallback_handler import FallbackResult
+        from orchestrator.router_voice import voice_infer
+        from orchestrator.fallback_handler import FallbackResult
 
         # Configure vector search to return high confidence match
         mock_services['vdb'].search.return_value = [{
@@ -107,8 +103,8 @@ class TestVoiceInferFallbackIntegration:
 
     def test_low_confidence_llm_fallback(self, mock_audio_base64, mock_services):
         """Test low confidence triggers LLM fallback"""
-        from router_voice import voice_infer
-        from fallback_handler import FallbackResult
+        from orchestrator.router_voice import voice_infer
+        from orchestrator.fallback_handler import FallbackResult
 
         # Configure vector search to return low confidence match
         mock_services['vdb'].search.return_value = [{
@@ -150,8 +146,8 @@ class TestVoiceInferFallbackIntegration:
 
     def test_very_low_confidence_default_message(self, mock_audio_base64, mock_services):
         """Test very low confidence uses default message"""
-        from router_voice import voice_infer
-        from fallback_handler import FallbackResult
+        from orchestrator.router_voice import voice_infer
+        from orchestrator.fallback_handler import FallbackResult
 
         # Configure vector search to return very low confidence
         mock_services['vdb'].search.return_value = [{
@@ -185,8 +181,8 @@ class TestVoiceInferFallbackIntegration:
 
     def test_no_candidates_fallback(self, mock_audio_base64, mock_services):
         """Test no vector search candidates triggers fallback"""
-        from router_voice import voice_infer
-        from fallback_handler import FallbackResult
+        from orchestrator.router_voice import voice_infer
+        from orchestrator.fallback_handler import FallbackResult
 
         # Configure vector search to return no candidates
         mock_services['vdb'].search.return_value = []
@@ -225,12 +221,12 @@ class TestFallbackPerformance:
         wav_data = b'RIFF' + b'\x00' * 36
         return base64.b64encode(wav_data).decode()
 
-    @patch('router_voice.stt')
-    @patch('router_voice.embed')
-    @patch('router_voice.vdb')
-    @patch('router_voice.tts')
-    @patch('router_voice.template_renderer')
-    @patch('router_voice.fallback_handler')
+    @patch('orchestrator.router_voice.stt')
+    @patch('orchestrator.router_voice.embed')
+    @patch('orchestrator.router_voice.vdb')
+    @patch('orchestrator.router_voice.tts')
+    @patch('orchestrator.router_voice.template_renderer')
+    @patch('orchestrator.router_voice.fallback_handler')
     def test_fallback_latency_target(
         self,
         mock_fallback,
@@ -242,8 +238,8 @@ class TestFallbackPerformance:
         mock_audio_base64
     ):
         """Test fallback meets latency target (≤2000ms for p95)"""
-        from router_voice import voice_infer
-        from fallback_handler import FallbackResult
+        from orchestrator.router_voice import voice_infer
+        from orchestrator.fallback_handler import FallbackResult
         import time
 
         # Configure mocks
@@ -296,12 +292,12 @@ class TestFallbackErrorRecovery:
         wav_data = b'RIFF' + b'\x00' * 36
         return base64.b64encode(wav_data).decode()
 
-    @patch('router_voice.stt')
-    @patch('router_voice.embed')
-    @patch('router_voice.vdb')
-    @patch('router_voice.tts')
-    @patch('router_voice.template_renderer')
-    @patch('router_voice.fallback_handler')
+    @patch('orchestrator.router_voice.stt')
+    @patch('orchestrator.router_voice.embed')
+    @patch('orchestrator.router_voice.vdb')
+    @patch('orchestrator.router_voice.tts')
+    @patch('orchestrator.router_voice.template_renderer')
+    @patch('orchestrator.router_voice.fallback_handler')
     def test_llm_error_graceful_degradation(
         self,
         mock_fallback,
@@ -313,9 +309,9 @@ class TestFallbackErrorRecovery:
         mock_audio_base64
     ):
         """Test LLM error triggers graceful degradation"""
-        from router_voice import voice_infer
-        from fallback_handler import FallbackResult
-        from svc_llm import LLMProviderError
+        from orchestrator.router_voice import voice_infer
+        from orchestrator.fallback_handler import FallbackResult
+        from orchestrator.svc_llm import LLMProviderError
 
         # Configure mocks
         mock_stt.transcribe.return_value = "Test query"
@@ -361,21 +357,21 @@ class TestFallbackConfiguration:
     def test_custom_intent_threshold(self, mock_audio_base64):
         """Test custom INTENT_THRESH configuration"""
         with patch.dict(os.environ, {"INTENT_THRESH": "0.85"}):
-            from router_voice import INTENT_THRESH
+            from orchestrator.router_voice import INTENT_THRESH
             assert INTENT_THRESH == 0.85
 
     def test_custom_fallback_threshold(self):
         """Test custom FALLBACK_THRESH configuration"""
         with patch.dict(os.environ, {"FALLBACK_THRESH": "0.60"}):
-            with patch('fallback_handler.get_llm_service'):
-                from fallback_handler import FallbackHandler
+            with patch('orchestrator.fallback_handler.get_llm_service'):
+                from orchestrator.fallback_handler import FallbackHandler
                 handler = FallbackHandler()
                 assert handler.fallback_thresh == 0.60
 
     def test_fallback_disabled(self):
         """Test fallback can be disabled"""
         with patch.dict(os.environ, {"FALLBACK_ENABLED": "false"}):
-            from fallback_handler import FallbackHandler
+            from orchestrator.fallback_handler import FallbackHandler
             handler = FallbackHandler()
             assert handler.fallback_enabled is False
             assert handler.llm_service is None
@@ -390,7 +386,7 @@ class TestFallbackStatisticsIntegration:
         wav_data = b'RIFF' + b'\x00' * 36
         return base64.b64encode(wav_data).decode()
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('orchestrator.svc_llm.openai.OpenAI')
     def test_fallback_statistics_tracking(self, mock_openai, mock_audio_base64):
         """Test statistics are tracked across requests"""
         # Mock OpenAI
@@ -407,7 +403,7 @@ class TestFallbackStatisticsIntegration:
             "INTENT_THRESH": "0.75",
             "FALLBACK_THRESH": "0.50"
         }):
-            from fallback_handler import get_fallback_handler
+            from orchestrator.fallback_handler import get_fallback_handler
 
             handler = get_fallback_handler()
             handler.reset_stats()  # Start fresh

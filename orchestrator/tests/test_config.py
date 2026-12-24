@@ -66,7 +66,7 @@ class TestConfigLoading:
             "STT_COMPUTE": "int8",
             "EMB_MODEL_PATH": "/custom/model.onnx",
             "EMB_DIM": "512",
-            "LLM_BACKEND": "openai",
+            "LLM_PROVIDER": "openai",
             "LLM_MODEL": "gpt-4",
             "LLM_MAX_TOKENS": "1024",
             "LLM_TEMPERATURE": "0.7",

@@ -20,7 +20,7 @@ Successfully integrated the E2 structured logging system into the IntentFlow orc
 
 **Code Added** (~40 lines):
 ```python
-from log_system import setup_logging, init_request, clear_context, get_logger
+from orchestrator.log_system import setup_logging, init_request, clear_context, get_logger
 
 # Setup structured logging
 setup_logging(
@@ -68,7 +68,7 @@ async def logging_middleware(request: Request, call_next):
 
 **Code Modified** (~100 lines):
 ```python
-from log_system import get_logger
+from orchestrator.log_system import get_logger
 
 logger = get_logger(__name__)
 
@@ -425,7 +425,7 @@ export LOG_FILE=/var/log/intentflow/orchestrator.log
 **Test Command**:
 ```bash
 python -c "
-from log_system import setup_logging, init_request, get_logger
+from orchestrator.log_system import setup_logging, init_request, get_logger
 setup_logging(level='INFO', log_format='json')
 trace_id, request_id = init_request()
 logger = get_logger('test.integration')
@@ -568,7 +568,7 @@ logger.error(f"Voice inference pipeline failed: {e}", exc_info=True)
 
 ```python
 # New structured logging
-from log_system import get_logger
+from orchestrator.log_system import get_logger
 
 logger = get_logger(__name__)
 
@@ -640,7 +640,7 @@ mkdir -p logs
 **Solution**:
 ```python
 # Ensure init_request() is called
-from log_system import init_request
+from orchestrator.log_system import init_request
 trace_id, request_id = init_request()
 
 # Verify in middleware

@@ -94,7 +94,7 @@ intents = validator.load_intents_from_directory("intents/")
 Intents are automatically loaded and embedded during system initialization:
 
 ```python
-from svc_vector import VectorService
+from orchestrator.svc_vector import VectorService
 
 vdb = VectorService()
 # Intents are loaded from orchestrator/intents/ directory

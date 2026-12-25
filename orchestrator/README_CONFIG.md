@@ -67,7 +67,7 @@ EMB_DIM=384                                # Embedding dimension
 Configuration for the LLM fallback system.
 
 ```bash
-LLM_BACKEND=ollama            # Backend: ollama, openai
+LLM_PROVIDER=ollama           # Provider: ollama, openai, anthropic (default: ollama)
 LLM_MODEL=qwen2.5:7b-instruct # Model name
 LLM_MAX_TOKENS=512            # Maximum tokens to generate
 LLM_TEMPERATURE=0.2           # Temperature (0.0-2.0)

@@ -2,6 +2,8 @@ import os
 import json
 from typing import Dict, Any
 
+from orchestrator.config import get_llm_model, get_llm_provider
+
 def load_config() -> Dict[str, Any]:
     """환경변수에서 설정 로드"""
     return {
@@ -20,8 +22,8 @@ def load_config() -> Dict[str, Any]:
             "dim": int(os.getenv("EMB_DIM", "384"))
         },
         "llm": {
-            "backend": os.getenv("LLM_BACKEND", "ollama"),
-            "model": os.getenv("LLM_MODEL", "qwen2.5:7b-instruct"),
+            "backend": get_llm_provider(),
+            "model": get_llm_model(get_llm_provider()),
             "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "512")),
             "temperature": float(os.getenv("LLM_TEMPERATURE", "0.2"))
         },

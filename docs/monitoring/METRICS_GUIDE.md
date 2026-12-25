@@ -261,7 +261,7 @@ sum(rate(intent_matches_total[1h])) * 100
 ### Recording Metrics in Application Code
 
 ```python
-from monitoring import get_metrics_collector
+from orchestrator.monitoring import get_metrics_collector
 
 metrics = get_metrics_collector()
 

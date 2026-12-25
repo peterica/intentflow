@@ -20,8 +20,8 @@ import os
 from unittest.mock import Mock, patch, MagicMock
 import numpy as np
 
-from router_voice import voice_infer
-from schema import VoiceInferRequest, VoiceInferResponse
+from orchestrator.router_voice import voice_infer
+from orchestrator.schema import VoiceInferRequest, VoiceInferResponse
 
 
 @pytest.fixture
@@ -35,12 +35,12 @@ def mock_audio_base64():
 @pytest.fixture
 def mock_services():
     """Mock all services for isolated testing"""
-    with patch('router_voice.stt') as mock_stt, \
-         patch('router_voice.embed') as mock_embed, \
-         patch('router_voice.vdb') as mock_vdb, \
-         patch('router_voice.llm') as mock_llm, \
-         patch('router_voice.tts') as mock_tts, \
-         patch('router_voice.template_renderer') as mock_template:
+    with patch('orchestrator.router_voice.stt') as mock_stt, \
+         patch('orchestrator.router_voice.embed') as mock_embed, \
+         patch('orchestrator.router_voice.vdb') as mock_vdb, \
+         patch('orchestrator.router_voice.llm') as mock_llm, \
+         patch('orchestrator.router_voice.tts') as mock_tts, \
+         patch('orchestrator.router_voice.template_renderer') as mock_template:
 
         # Configure STT mock
         mock_stt.transcribe.return_value = "지금 몇 시야"

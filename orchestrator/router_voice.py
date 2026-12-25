@@ -15,34 +15,57 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 import base64
 import os
+from importlib import import_module
 from typing import List, Dict
 import time
 
-from schema import VoiceInferRequest, VoiceInferResponse, Candidate
-from svc_stt import STTService
-from svc_embed import EmbedService
-from svc_vector import VectorService
-from svc_tts import TTSService
-from template_renderer import TemplateRenderer
-from fallback_handler import get_fallback_handler
-from log_system import get_logger
+from orchestrator import template_renderer
+from orchestrator.config import get_config
+from orchestrator.schema import VoiceInferRequest, VoiceInferResponse, Candidate
+from orchestrator.fallback_handler import get_fallback_handler
+from orchestrator.log_system import get_logger
 
 logger = get_logger(__name__)
 
 router = APIRouter()
 
-# Initialize services
-try:
-    stt = STTService()
-    embed = EmbedService()
-    vdb = VectorService()
-    tts = TTSService()
-    template_renderer = TemplateRenderer()
-    fallback_handler = get_fallback_handler()
-    logger.info("All services initialized successfully")
-except Exception as e:
-    logger.error(f"Service initialization failed: {e}")
-    raise
+
+class _LazyService:
+    """
+    Creates the wrapped service on first use.
+
+    STT, embedding, vector DB and TTS need model files, optional packages or a
+    reachable server, so building them at import time would keep the whole app
+    (including /health) from starting. A failed creation is retried on next use.
+    """
+
+    def __init__(self, module: str, class_name: str):
+        self._module = module
+        self._class_name = class_name
+        self._instance = None
+
+    def __getattr__(self, name: str):
+        # Only called for attributes missing on the wrapper itself. Private and
+        # special names are probed by inspection and mocking, not by callers.
+        if name.startswith("_"):
+            raise AttributeError(name)
+        if self._instance is None:
+            service_class = getattr(import_module(self._module), self._class_name)
+            self._instance = service_class()
+            logger.info(f"{self._class_name} initialized")
+        return getattr(self._instance, name)
+
+
+# Loads .env into the environment; must run before the settings below are read.
+get_config()
+
+stt = _LazyService("orchestrator.svc_stt", "STTService")
+embed = _LazyService("orchestrator.svc_embed", "EmbedService")
+vdb = _LazyService("orchestrator.svc_vector", "VectorService")
+tts = _LazyService("orchestrator.svc_tts", "TTSService")
+
+# Needs no model or connection; creating it here surfaces bad LLM settings at startup.
+fallback_handler = get_fallback_handler()
 
 # Configuration
 INTENT_THRESH = float(os.getenv("INTENT_THRESH", "0.75"))

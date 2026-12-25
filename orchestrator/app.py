@@ -2,9 +2,9 @@ from fastapi import FastAPI, UploadFile, WebSocket, Request
 from fastapi.responses import JSONResponse
 import time
 
-from router_voice import router as voice_router
-from config import get_config
-from log_system import setup_logging, init_request, clear_context, get_logger
+from orchestrator.router_voice import router as voice_router
+from orchestrator.config import get_config
+from orchestrator.log_system import setup_logging, init_request, clear_context, get_logger
 
 # Setup structured logging
 setup_logging(

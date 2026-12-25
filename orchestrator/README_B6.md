@@ -392,7 +392,7 @@ async def parallel_pipeline():
 ### FastAPI Application
 ```python
 from fastapi import FastAPI
-from router_voice import router as voice_router
+from orchestrator.router_voice import router as voice_router
 
 app = FastAPI()
 app.include_router(voice_router, prefix="/voice", tags=["voice"])

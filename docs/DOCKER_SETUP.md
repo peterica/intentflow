@@ -196,7 +196,7 @@ EMB_MODEL_PATH=/models/bge-small-ko.onnx
 EMB_DIM=384
 
 # LLM
-LLM_PROVIDER=ollama
+LLM_PROVIDER=ollama          # claude-cli는 컨테이너에서 쓸 수 없음 (docs/LLM_SUBSCRIPTION_CLI.md)
 LLM_MODEL=qwen2.5:7b-instruct
 LLM_MAX_TOKENS=512
 LLM_TEMPERATURE=0.2

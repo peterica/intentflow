@@ -2,7 +2,7 @@
 LLM Service for Intent Fallback
 
 Provides LLM-based response generation when intent matching confidence is low.
-Supports multiple providers: OpenAI, Anthropic, Ollama.
+Supports multiple providers: OpenAI, Anthropic, Ollama, Claude Code CLI.
 """
 
 import os
@@ -12,6 +12,9 @@ from dataclasses import dataclass
 import time
 
 from orchestrator.config import get_llm_model, get_llm_provider
+from orchestrator.svc_claude_cli import (
+    ClaudeCLI, ClaudeCLIBusy, ClaudeCLIError, ClaudeCLITimeout
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,20 +53,26 @@ class LLMService:
     - Ollama (local, default)
     - OpenAI GPT-4-turbo
     - Anthropic Claude
+    - Claude Code CLI with a subscription login (docs/LLM_SUBSCRIPTION_CLI.md)
 
     Configuration via environment variables:
-    - LLM_PROVIDER: openai|anthropic|ollama (default: ollama)
+    - LLM_PROVIDER: openai|anthropic|ollama|claude-cli (default: ollama)
     - LLM_MODEL: Model name (default: per provider, see config.py)
     - LLM_API_KEY: API key for cloud providers
     - LLM_MAX_TOKENS: Max response tokens (default: 200)
     - LLM_TEMPERATURE: Temperature 0.0-1.0 (default: 0.7)
     - LLM_TIMEOUT: Request timeout seconds (default: 5.0)
     - LLM_BASE_URL: Base URL for Ollama (default: http://localhost:11434)
+
+    Only for claude-cli, which ignores LLM_MODEL, LLM_MAX_TOKENS and LLM_TEMPERATURE:
+    - LLM_CLI_PERSONAL_USE: must be "true"; confirms that only the subscriber uses the app
+    - LLM_CLI_MODEL: Model name or alias (default: haiku)
+    - LLM_CLI_MAX_CONCURRENCY: Concurrent CLI processes (default: 1)
     """
 
-    def __init__(self):
-        """Initialize LLM service with environment configuration"""
-        self.provider = get_llm_provider()
+    def __init__(self, provider: Optional[str] = None):
+        """Initialize from the environment; `provider` overrides LLM_PROVIDER"""
+        self.provider = provider or get_llm_provider()
         self.model = get_llm_model(self.provider)
         self.api_key = os.getenv("LLM_API_KEY", "")
         self.max_tokens = int(os.getenv("LLM_MAX_TOKENS", "200"))
@@ -85,12 +94,26 @@ class LLMService:
         # Validate configuration
         self._validate_config()
 
+        if self.provider == "claude-cli":
+            self._cli = ClaudeCLI(self.model, int(os.getenv("LLM_CLI_MAX_CONCURRENCY", "1")))
+
         logger.info(f"LLM Service initialized: provider={self.provider}, model={self.model}")
 
     def _validate_config(self):
         """Validate LLM configuration"""
-        if self.provider not in ["openai", "anthropic", "ollama"]:
-            raise ValueError(f"Invalid LLM_PROVIDER: {self.provider}. Must be openai, anthropic, or ollama")
+        if self.provider not in ["openai", "anthropic", "ollama", "claude-cli"]:
+            raise ValueError(
+                f"Invalid LLM_PROVIDER: {self.provider}. Must be openai, anthropic, ollama, or claude-cli"
+            )
+
+        if self.provider == "claude-cli":
+            if os.getenv("LLM_CLI_PERSONAL_USE", "").lower() != "true":
+                raise ValueError(
+                    "LLM_PROVIDER=claude-cli requires LLM_CLI_PERSONAL_USE=true. "
+                    "Read docs/LLM_SUBSCRIPTION_CLI.md first"
+                )
+            if int(os.getenv("LLM_CLI_MAX_CONCURRENCY", "1")) < 1:
+                raise ValueError("LLM_CLI_MAX_CONCURRENCY must be at least 1")
 
         if self.provider in ["openai", "anthropic"] and not self.api_key:
             logger.warning(f"{self.provider} provider requires LLM_API_KEY environment variable")
@@ -178,6 +201,8 @@ class LLMService:
                 response = self._call_anthropic(user_text, conversation_history, system_prompt, timeout)
             elif self.provider == "ollama":
                 response = self._call_ollama(user_text, conversation_history, system_prompt, timeout)
+            elif self.provider == "claude-cli":
+                response = self._call_claude_cli(user_text, conversation_history, system_prompt, timeout)
             else:
                 raise ValueError(f"Unsupported provider: {self.provider}")
 
@@ -355,6 +380,31 @@ class LLMService:
             raise LLMProviderError(f"Ollama HTTP error: {e}")
         except Exception as e:
             raise LLMProviderError(f"Ollama API error: {e}")
+
+    def _call_claude_cli(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]],
+        system_prompt: str,
+        timeout: float
+    ) -> LLMResponse:
+        """Call the Claude Code CLI with the subscription login"""
+        try:
+            text, tokens = self._cli.generate(user_text, conversation_history, system_prompt, timeout)
+        except ClaudeCLITimeout as e:
+            raise LLMTimeoutError(str(e))
+        except ClaudeCLIBusy as e:
+            raise LLMRateLimitError(str(e))
+        except ClaudeCLIError as e:
+            raise LLMProviderError(str(e))
+
+        return LLMResponse(
+            text=text,
+            model=self.model,
+            tokens_used=tokens,
+            latency_ms=0.0,  # Set by caller
+            provider="claude-cli"
+        )
 
     def _validate_response(self, response: LLMResponse):
         """Validate LLM response"""

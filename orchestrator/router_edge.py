@@ -8,6 +8,7 @@ the edge executes.
 
 import asyncio
 import contextvars
+import functools
 import hashlib
 import hmac
 import os
@@ -27,6 +28,7 @@ from orchestrator.edge_contract import (
 )
 from orchestrator.log_system import get_logger
 from orchestrator.router_voice import embed, fallback_handler, vdb
+from orchestrator.svc_llm import LLMService
 
 logger = get_logger(__name__)
 
@@ -94,6 +96,20 @@ async def _parse(request: Request) -> EdgeQueryRequest:
         return EdgeQueryRequest.model_validate_json(body)
     except ValidationError:
         raise EdgeError("INVALID_REQUEST") from None
+
+
+@functools.lru_cache(maxsize=1)
+def _ollama() -> LLMService:
+    return LLMService(provider="ollama")
+
+
+def _llm_service() -> Optional[LLMService]:
+    """The configured LLM, or None if FALLBACK_ENABLED=false."""
+    llm = fallback_handler.llm_service
+    if llm is not None and llm.provider == "claude-cli":
+        # Measured at 1.7-4.0 s with this prompt, so it cannot meet LLM_LIMIT_S.
+        return _ollama()
+    return llm
 
 
 async def _call(function: Callable[[], Any], timeout: float) -> Any:
@@ -165,7 +181,7 @@ class _Query:
         return edge_policy.read(template_renderer.render(template))
 
     async def _ask_llm(self) -> edge_policy.Decision:
-        llm = fallback_handler.llm_service  # None if FALLBACK_ENABLED=false
+        llm = _llm_service()
         timeout = min(
             LLM_LIMIT_S[self.body.network_state], self.remaining() - RESPONSE_RESERVE_S
         )

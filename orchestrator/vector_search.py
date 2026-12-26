@@ -6,6 +6,7 @@ Implements cosine similarity-based nearest neighbor search with configurable
 thresholds and top-k filtering.
 """
 
+import json
 import weaviate
 import numpy as np
 from typing import List, Dict, Optional, Tuple
@@ -13,6 +14,27 @@ from dataclasses import dataclass
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def stored_class_name(name: str) -> str:
+    """
+    Return the name Weaviate stores and reports for a collection.
+
+    The server upper-cases the first letter ("intents" -> "Intents") and the
+    client does the same for requests, but responses carry the stored name.
+    """
+    return name[:1].upper() + name[1:]
+
+
+def decode_action(action):
+    """Restore an action that IntentLoader stored as JSON text."""
+    if not isinstance(action, str):
+        return action
+    try:
+        return json.loads(action)
+    except ValueError:
+        logger.warning(f"Ignoring action that is not valid JSON: {action!r}")
+        return None
 
 
 @dataclass
@@ -121,7 +143,11 @@ class VectorSearchEngine:
             # Parse results
             results = []
             if "data" in response and "Get" in response["data"]:
-                items = response["data"]["Get"].get(self.collection, [])
+                by_class = {
+                    stored_class_name(name): objects
+                    for name, objects in response["data"]["Get"].items()
+                }
+                items = by_class.get(stored_class_name(self.collection), [])
 
                 for item in items:
                     # Extract score (certainty = 1 - distance/2 for cosine)
@@ -137,7 +163,7 @@ class VectorSearchEngine:
                     metadata = {
                         "utterances": item.get("utterances", []),
                         "reply_template": item.get("reply_template", ""),
-                        "action": item.get("action")
+                        "action": decode_action(item.get("action"))
                     }
 
                     result = SearchResult(
@@ -227,9 +253,9 @@ class VectorSearchEngine:
 
             # Try to get schema to verify collection exists
             schema = self.client.schema.get()
-            classes = [c["class"] for c in schema.get("classes", [])]
+            classes = [stored_class_name(c["class"]) for c in schema.get("classes", [])]
 
-            if self.collection not in classes:
+            if stored_class_name(self.collection) not in classes:
                 return False, f"Collection '{self.collection}' not found"
 
             return True, "OK"

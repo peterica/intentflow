@@ -79,6 +79,10 @@ index_all(intents, embedder, batch_size=100) -> (int, int)
 get_stats() -> Dict
 ```
 
+**Storage notes:**
+- Weaviate stores class names with an upper-case first letter (`intents` -> `Intents`). Either spelling works for `VDB_COLLECTION`.
+- `action` is free-form, so it is stored as JSON text and restored to a dict in search results.
+
 ## Configuration
 
 Environment variables (from `.env`):

@@ -157,8 +157,9 @@ RUN apt-get update && apt-get install -y \
     ffmpeg \
     libsndfile1
 
-# Python 의존성 설치
+# Python 의존성 설치 (torch는 CPU 전용 빌드를 먼저 설치)
 COPY requirements.txt .
+RUN pip install --no-cache-dir "torch==2.*" --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 애플리케이션 코드 복사
@@ -170,6 +171,8 @@ RUN mkdir -p /models /data /intents /app/logs
 # 서버 실행
 CMD ["uvicorn", "orchestrator.app:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
+
+이미지에는 CPU 전용 torch가 들어 있어 컨테이너에서 `EMB_DEVICE=cuda`를 쓸 수 없습니다. `requirements.txt`로 직접 설치하는 로컬 개발 환경은 영향을 받지 않습니다.
 
 ## 환경 변수
 

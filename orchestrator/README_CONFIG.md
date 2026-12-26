@@ -67,11 +67,13 @@ EMB_DIM=384                                # Embedding dimension
 Configuration for the LLM fallback system.
 
 ```bash
-LLM_PROVIDER=ollama           # Provider: ollama, openai, anthropic (default: ollama)
+LLM_PROVIDER=ollama           # Provider: ollama, openai, anthropic, claude-cli (default: ollama)
 LLM_MODEL=qwen2.5:7b-instruct # Model name
 LLM_MAX_TOKENS=512            # Maximum tokens to generate
 LLM_TEMPERATURE=0.2           # Temperature (0.0-2.0)
 ```
+
+`claude-cli` uses its own variables; see [docs/LLM_SUBSCRIPTION_CLI.md](../docs/LLM_SUBSCRIPTION_CLI.md).
 
 ### Text-to-Speech (TTS)
 

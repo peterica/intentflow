@@ -18,6 +18,7 @@ DEFAULT_LLM_MODELS = {
     "openai": "gpt-4-turbo",
     "anthropic": "claude-3-sonnet-20240229",
     "ollama": "qwen2.5:7b-instruct",
+    "claude-cli": "haiku",
 }
 
 
@@ -27,9 +28,14 @@ def get_llm_provider() -> str:
 
 
 def get_llm_model(provider: str) -> str:
-    """Return LLM_MODEL, or the default model for the given provider."""
+    """
+    Return LLM_MODEL, or the default model for the given provider.
+
+    claude-cli reads LLM_CLI_MODEL instead: /v1/edge/query keeps using Ollama next
+    to it, and LLM_MODEL stays the Ollama model.
+    """
     return os.getenv(
-        "LLM_MODEL",
+        "LLM_CLI_MODEL" if provider == "claude-cli" else "LLM_MODEL",
         DEFAULT_LLM_MODELS.get(provider, DEFAULT_LLM_MODELS[DEFAULT_LLM_PROVIDER])
     )
 

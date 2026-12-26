@@ -70,7 +70,7 @@ User Query → STT → Embedding → Vector Search → Intent Matching
 
 ```bash
 # LLM Provider Configuration
-LLM_PROVIDER=openai              # openai|anthropic|ollama (default: ollama)
+LLM_PROVIDER=openai              # openai|anthropic|ollama|claude-cli (default: ollama)
 LLM_MODEL=gpt-4-turbo            # Model name (provider-specific defaults)
 LLM_API_KEY=sk-...               # API key for cloud providers
 LLM_MAX_TOKENS=200               # Max response tokens (default: 200)
@@ -113,6 +113,9 @@ LLM_MODEL=qwen2.5:7b-instruct
 LLM_BASE_URL=http://localhost:11434
 # No API key required
 ```
+
+#### Claude subscription CLI
+See [docs/LLM_SUBSCRIPTION_CLI.md](../docs/LLM_SUBSCRIPTION_CLI.md).
 
 ---
 

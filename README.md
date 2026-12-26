@@ -13,6 +13,7 @@
 ## API
 
 - `POST /voice/infer` : 오디오(Base64) → 텍스트/의도/응답/오디오(b64)
+- `POST /v1/edge/query` : 차량 Edge 전용 텍스트 질의, Bearer 인증 필요 ([계약](docs/EDGE_CLOUD_CONTRACT.md))
 
 ## 프로젝트 구조
 

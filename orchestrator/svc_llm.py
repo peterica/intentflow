@@ -135,7 +135,11 @@ class LLMService:
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        context: Optional[Dict[str, Any]] = None
+        context: Optional[Dict[str, Any]] = None,
+        *,
+        timeout: Optional[float] = None,
+        system_prompt: Optional[str] = None,
+        use_cache: bool = True
     ) -> LLMResponse:
         """
         Generate LLM response with full metadata.
@@ -144,13 +148,21 @@ class LLMService:
             user_text: User's query text
             conversation_history: Optional list of {"role": "user/assistant", "content": "..."}
             context: Optional context dict
+            timeout: Timeout in seconds for this request (default: LLM_TIMEOUT)
+            system_prompt: System prompt for this request (default: LLM_SYSTEM_PROMPT)
+            use_cache: Read and store the response cache. The cache key does not
+                include the system prompt and keeps the user text in memory.
 
         Returns:
             LLMResponse with text and metadata
         """
+        timeout = self.timeout if timeout is None else timeout
+        system_prompt = self.system_prompt if system_prompt is None else system_prompt
+        use_cache = use_cache and self._cache_enabled
+
         # Check cache
         cache_key = self._cache_key(user_text, conversation_history)
-        if self._cache_enabled and cache_key in self._cache:
+        if use_cache and cache_key in self._cache:
             logger.info(f"LLM cache hit for: {user_text[:50]}")
             cached_response = self._cache[cache_key]
             cached_response.cached = True
@@ -161,11 +173,11 @@ class LLMService:
 
         try:
             if self.provider == "openai":
-                response = self._call_openai(user_text, conversation_history, context)
+                response = self._call_openai(user_text, conversation_history, system_prompt, timeout)
             elif self.provider == "anthropic":
-                response = self._call_anthropic(user_text, conversation_history, context)
+                response = self._call_anthropic(user_text, conversation_history, system_prompt, timeout)
             elif self.provider == "ollama":
-                response = self._call_ollama(user_text, conversation_history, context)
+                response = self._call_ollama(user_text, conversation_history, system_prompt, timeout)
             else:
                 raise ValueError(f"Unsupported provider: {self.provider}")
 
@@ -176,7 +188,7 @@ class LLMService:
             self._validate_response(response)
 
             # Cache response
-            if self._cache_enabled:
+            if use_cache:
                 self._cache[cache_key] = response
 
             logger.info(f"LLM response generated: {latency_ms:.0f}ms, {response.tokens_used} tokens")
@@ -191,7 +203,8 @@ class LLMService:
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]],
-        context: Optional[Dict[str, Any]]
+        system_prompt: str,
+        timeout: float
     ) -> LLMResponse:
         """Call OpenAI API"""
         try:
@@ -202,10 +215,11 @@ class LLMService:
         if not self.api_key:
             raise LLMProviderError("OpenAI API key not configured")
 
-        client = openai.OpenAI(api_key=self.api_key, timeout=self.timeout)
+        # SDK retries would each get the full timeout again (contract 7.2).
+        client = openai.OpenAI(api_key=self.api_key, timeout=timeout, max_retries=0)
 
         # Build messages
-        messages = [{"role": "system", "content": self.system_prompt}]
+        messages = [{"role": "system", "content": system_prompt}]
 
         if conversation_history:
             messages.extend(conversation_history)
@@ -239,7 +253,8 @@ class LLMService:
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]],
-        context: Optional[Dict[str, Any]]
+        system_prompt: str,
+        timeout: float
     ) -> LLMResponse:
         """Call Anthropic API"""
         try:
@@ -250,7 +265,8 @@ class LLMService:
         if not self.api_key:
             raise LLMProviderError("Anthropic API key not configured")
 
-        client = anthropic.Anthropic(api_key=self.api_key, timeout=self.timeout)
+        # SDK retries would each get the full timeout again (contract 7.2).
+        client = anthropic.Anthropic(api_key=self.api_key, timeout=timeout, max_retries=0)
 
         # Build messages (Anthropic format)
         messages = []
@@ -263,7 +279,7 @@ class LLMService:
                 model=self.model,
                 max_tokens=self.max_tokens,
                 temperature=self.temperature,
-                system=self.system_prompt,
+                system=system_prompt,
                 messages=messages
             )
 
@@ -286,7 +302,8 @@ class LLMService:
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]],
-        context: Optional[Dict[str, Any]]
+        system_prompt: str,
+        timeout: float
     ) -> LLMResponse:
         """Call Ollama local API"""
         try:
@@ -295,7 +312,7 @@ class LLMService:
             raise ImportError("httpx package required. Install with: pip install httpx")
 
         # Build messages
-        messages = [{"role": "system", "content": self.system_prompt}]
+        messages = [{"role": "system", "content": system_prompt}]
 
         if conversation_history:
             messages.extend(conversation_history)
@@ -313,7 +330,7 @@ class LLMService:
         }
 
         try:
-            with httpx.Client(timeout=self.timeout) as client:
+            with httpx.Client(timeout=timeout) as client:
                 response = client.post(
                     f"{self.base_url}/api/chat",
                     json=payload
@@ -353,7 +370,7 @@ class LLMService:
         # Content filtering (basic)
         forbidden_patterns = ["error", "exception", "traceback", "stack trace"]
         if any(pattern in response.text.lower() for pattern in forbidden_patterns):
-            logger.warning(f"LLM response contains forbidden pattern: {response.text[:100]}")
+            logger.warning(f"LLM response contains forbidden pattern ({len(response.text)} chars)")
 
     def _cache_key(
         self,

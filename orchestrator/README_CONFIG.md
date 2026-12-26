@@ -96,6 +96,16 @@ API_HOST=0.0.0.0              # Host address (0.0.0.0 for all interfaces)
 API_PORT=8000                 # Server port
 ```
 
+### Edge API Keys
+
+```bash
+EDGE_API_KEYS=                # Comma separated, one key per device
+```
+
+`POST /v1/edge/query` accepts `Authorization: Bearer <key>` for any key in the list.
+Remove a key and restart to revoke that device. If the list is empty, every request
+is rejected with 401. `/health`, `/config` and `/voice/infer` do not use these keys.
+
 ## Usage Examples
 
 ### Loading Configuration

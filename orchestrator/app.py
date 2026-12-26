@@ -1,8 +1,9 @@
 from fastapi import FastAPI, UploadFile, WebSocket, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 import time
 
 from orchestrator.router_voice import router as voice_router
+from orchestrator.router_edge import router as edge_router, warn_if_no_api_keys
 from orchestrator.config import get_config
 from orchestrator.log_system import setup_logging, init_request, clear_context, get_logger
 
@@ -24,6 +25,7 @@ logger.info("Configuration loaded", extra={
     "llm_backend": config.llm.backend,
     "tts_backend": config.tts.backend
 })
+warn_if_no_api_keys()
 
 app = FastAPI(
     title="IntentFlow Orchestrator",
@@ -35,7 +37,10 @@ app = FastAPI(
 @app.middleware("http")
 async def logging_middleware(request: Request, call_next):
     """Add trace context and request/response logging."""
-    trace_id, request_id = init_request()
+    # The edge deadline counts from here, before authentication and body parsing.
+    request.state.received_at = time.monotonic()
+    trace_id, request_id = init_request(request.headers.get("X-Trace-Id"))
+    request.state.trace_id = trace_id
     start_time = time.time()
 
     logger.info("Request started", extra={
@@ -55,6 +60,7 @@ async def logging_middleware(request: Request, call_next):
             "duration_ms": round(duration_ms, 2)
         })
 
+        response.headers["X-Trace-Id"] = trace_id
         return response
     except Exception as e:
         duration_ms = (time.time() - start_time) * 1000
@@ -67,6 +73,15 @@ async def logging_middleware(request: Request, call_next):
         raise
     finally:
         clear_context()
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Starlette's default 500 response, which bypasses the middleware, plus the trace ID."""
+    return PlainTextResponse(
+        "Internal Server Error",
+        status_code=500,
+        headers={"X-Trace-Id": request.state.trace_id}
+    )
 
 @app.get("/health")
 def health():
@@ -108,3 +123,4 @@ def get_config_info():
     }
 
 app.include_router(voice_router, prefix="/voice")
+app.include_router(edge_router, prefix="/v1/edge")

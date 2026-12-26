@@ -6,6 +6,7 @@
 > - **[현재]** 기준 커밋의 코드에서 확인한 동작. 근거를 `파일:줄`로 남긴다.
 > - **[제안]** 아직 구현되지 않은 계약. 이 문서의 새 엔드포인트, 필드, 리스크 등급, SLO는 모두 제안이다.
 > - **[목표]** 달성하려는 값이며 측정 결과가 아니다.
+> - **[Phase 1-B]** 이슈 #9에서 확정했거나 Cloud에 구현한 내용. 같은 항목의 [현재]·[제안]보다 우선한다.
 >
 > 현재 코드의 상세 진단은 [PHASE0_DIAGNOSIS.md](PHASE0_DIAGNOSIS.md)에 있다.
 
@@ -40,7 +41,7 @@ Edge의 기존 측정(`metrics/noise_robustness.json`, 6개 intent 발화 180개
 
 - 새 엔드포인트는 추가만 한다. `/voice/infer`의 요청·응답은 바꾸지 않는다.
 - 오디오는 차량 밖으로 보내지 않는다. 발화 텍스트에는 이름이나 목적지가 들어갈 수 있으므로 로그 정책(3.4)을 적용한다.
-- Phase 0에서는 엔드포인트를 구현하지 않는다.
+- Phase 0에서는 엔드포인트를 구현하지 않는다. [Phase 1-B] `orchestrator/router_edge.py`에 구현했다.
 
 ## 3. 요청 [제안]
 
@@ -62,9 +63,11 @@ Edge의 기존 측정(`metrics/noise_robustness.json`, 6개 intent 발화 180개
 |---|---|---|
 | `X-Trace-Id` | 예 | 소문자 UUID v4. Edge가 발화마다 만든다. Cloud는 응답 헤더와 본문에 같은 값을 돌려준다. 없거나 형식이 틀리면 Cloud가 새로 만들고 요청은 거절하지 않는다 |
 | `Content-Type` | 예 | `application/json` |
-| `Authorization` | 예 | 방식 미정(9절). 인증 없이 외부에 공개하지 않는다 |
+| `Authorization` | 예 | [Phase 1-B] `Bearer <기기별 API 키>`. 헤더가 없거나 틀리면 401 `UNAUTHORIZED`. 본문 검증보다 먼저 확인한다. 인증 없이 외부에 공개하지 않는다 |
 
-[현재] 앱은 들어오는 `X-Trace-Id`를 읽지 않고 항상 새 UUID를 만든다(`orchestrator/app.py:38`, `orchestrator/log_system/trace_context.py:100-104`).
+[현재] 앱은 들어오는 `X-Trace-Id`를 읽지 않고 항상 새 UUID를 만든다(`orchestrator/app.py:38`, `orchestrator/log_system/trace_context.py:100-104`). [Phase 1-B] 형식이 맞으면 그 값을 쓰고, 모든 엔드포인트의 응답 헤더에 돌려준다.
+
+[Phase 1-B] Cloud는 허용할 키를 환경변수 `EDGE_API_KEYS`(쉼표 구분)에서 읽는다. 비어 있으면 모든 요청을 401로 거절한다.
 
 ### 3.3 본문 필드
 
@@ -558,7 +561,7 @@ LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오
 
 - Edge가 느끼는 Cloud 왕복 시간 목표: p95 ≤ 2000ms (`ONLINE`).
 - LLM에 실제로 줄 시간은 `min(LLM 상한, 남은 마감 - 응답 검증 100ms)`이다. 200ms보다 적게 남으면 LLM을 부르지 않는다.
-- **LLM 상한은 재시도를 포함한 총시간이다.** [현재] OpenAI·Anthropic 클라이언트를 `timeout`만 주고 만들어(`orchestrator/svc_llm.py:212,260`) SDK 기본 재시도 2회가 붙는다. 재현 시험에서 `LLM_TIMEOUT=0.5`가 연결 3번, 총 2.95초가 되었다. timeout 숫자만 줄여서는 예산을 지킬 수 없다.
+- **LLM 상한은 재시도를 포함한 총시간이다.** [현재] OpenAI·Anthropic 클라이언트를 `timeout`만 주고 만들어(`orchestrator/svc_llm.py:212,260`) SDK 기본 재시도 2회가 붙는다. 재현 시험에서 `LLM_TIMEOUT=0.5`가 연결 3번, 총 2.95초가 되었다. timeout 숫자만 줄여서는 예산을 지킬 수 없다. [Phase 1-B] 두 클라이언트를 `max_retries=0`으로 만들고 요청마다 남은 시간을 `timeout`으로 넘긴다.
 
 ### 7.3 안전·신뢰성
 
@@ -584,14 +587,21 @@ LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오
 - 횟수와 간격은 초안이며 실제 주행 환경에서 검증하지 않았다.
 - [현재] `GET /health`는 고정값을 돌려주며 벡터 DB나 LLM 상태를 확인하지 않는다(`orchestrator/app.py:71-78`). 연결 확인에는 쓸 수 있지만 Cloud 정상 여부는 알 수 없다.
 
-## 9. 결정이 필요한 항목
+## 9. 결정 항목
+
+[Phase 1-B] 확정(이슈 #9):
+
+| 항목 | 결정 |
+|---|---|
+| Edge 제품 범위 | `unknown`·저신뢰·복합 발화만 Cloud가 해석한다. 차량 제어 실행은 Edge에 둔다 |
+| 엔드포인트 | `POST /v1/edge/query` |
+| 인증 | Phase 1은 기기별 토큰(`Authorization: Bearer`). mTLS 등은 이후 단계 |
+| 내비게이션·전화 등급 | 항상 `CONFIRM_ACTION`. `expires_in_s`는 10이며 그 안의 짧은 긍정("응"/"네")만 실행, 나머지는 취소 |
+
+아직 결정이 필요한 항목:
 
 | 항목 | 이 문서의 가정 | 필요한 결정 |
 |---|---|---|
-| Edge 제품 범위 | Cloud 연결을 추가한다 | Edge PRD의 "클라우드 호출 없음" 조항을 바꿀지 |
-| 엔드포인트 | `POST /v1/edge/query` | 경로 확정 |
-| 인증 | 필수, 방식 미정 | 기기별 토큰, mTLS 등 |
-| 내비게이션 등급 | `CONFIRM_ACTION` | 매번 재확인하는 불편을 받아들일지 |
 | `T_accept` | 미정 | 점수 분포 측정 후 결정 |
 | 주행 상태 신호 | 요청에 없음. 제어 명령은 정차 중에도 막는다 | 차량 속도·기어 신호를 쓸 수 있는지 |
 | 발화·세션 보관 | 원문 로그 없음, 세션은 메모리에만 | 만료 시간 |
@@ -689,4 +699,4 @@ PASS reject 정의되지 않은 오류 코드
 RESULT PASS failed=0
 ```
 
-이 검증은 스키마와 예시가 서로 맞는지만 확인한다. 엔드포인트가 없으므로 실제 요청·응답은 검증하지 않았다.
+이 검증은 스키마와 예시가 서로 맞는지만 확인한다. 엔드포인트가 실제로 내는 응답·오류는 `orchestrator/tests/test_edge_query.py`가 같은 스키마로 검증한다.

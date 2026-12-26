@@ -5,9 +5,14 @@ Provides trace ID management for correlating logs across components and requests
 Uses contextvars for async-safe thread-local storage.
 """
 
+import re
 import uuid
 from contextvars import ContextVar
 from typing import Optional
+
+
+# The X-Trace-Id format of docs/EDGE_CLOUD_CONTRACT.md: lowercase UUID v4.
+UUID4_PATTERN = r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
 
 
 # Context variable for storing trace ID (async-safe)
@@ -90,14 +95,21 @@ class TraceContext:
         _request_id_var.set(None)
 
     @staticmethod
-    def init_request() -> tuple[str, str]:
+    def init_request(external_trace_id: Optional[str] = None) -> tuple[str, str]:
         """
         Initialize a new request context with trace and request IDs.
+
+        Args:
+            external_trace_id: Trace ID sent by the caller. It is used only if it
+                is a lowercase UUID v4; otherwise a new one is generated.
 
         Returns:
             tuple[str, str]: (trace_id, request_id)
         """
-        trace_id = TraceContext.generate_trace_id()
+        if external_trace_id and re.fullmatch(UUID4_PATTERN, external_trace_id):
+            trace_id = external_trace_id
+        else:
+            trace_id = TraceContext.generate_trace_id()
         request_id = TraceContext.generate_request_id()
 
         TraceContext.set_trace_id(trace_id)
@@ -143,6 +155,6 @@ def clear_context() -> None:
     TraceContext.clear()
 
 
-def init_request() -> tuple[str, str]:
-    """Initialize a new request context."""
-    return TraceContext.init_request()
+def init_request(external_trace_id: Optional[str] = None) -> tuple[str, str]:
+    """Initialize a new request context, keeping a valid caller trace ID."""
+    return TraceContext.init_request(external_trace_id)

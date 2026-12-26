@@ -17,6 +17,7 @@ import base64
 import os
 from importlib import import_module
 from typing import List, Dict
+import threading
 import time
 
 from orchestrator import template_renderer
@@ -37,22 +38,25 @@ class _LazyService:
     STT, embedding, vector DB and TTS need model files, optional packages or a
     reachable server, so building them at import time would keep the whole app
     (including /health) from starting. A failed creation is retried on next use.
+    The edge router uses the services from worker threads, hence the lock.
     """
 
     def __init__(self, module: str, class_name: str):
         self._module = module
         self._class_name = class_name
         self._instance = None
+        self._lock = threading.Lock()
 
     def __getattr__(self, name: str):
         # Only called for attributes missing on the wrapper itself. Private and
         # special names are probed by inspection and mocking, not by callers.
         if name.startswith("_"):
             raise AttributeError(name)
-        if self._instance is None:
-            service_class = getattr(import_module(self._module), self._class_name)
-            self._instance = service_class()
-            logger.info(f"{self._class_name} initialized")
+        with self._lock:
+            if self._instance is None:
+                service_class = getattr(import_module(self._module), self._class_name)
+                self._instance = service_class()
+                logger.info(f"{self._class_name} initialized")
         return getattr(self._instance, name)
 
 

@@ -12,6 +12,10 @@ WORKDIR /app
 # Copy requirements first for better caching
 COPY requirements.txt .
 
+# Install CPU-only torch first. The default PyPI wheel for Linux pulls in several GB of
+# CUDA packages; the requirement from sentence-transformers is already satisfied after this.
+RUN pip install --no-cache-dir "torch==2.*" --index-url https://download.pytorch.org/whl/cpu
+
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 

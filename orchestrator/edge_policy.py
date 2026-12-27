@@ -114,8 +114,11 @@ _AMBIGUOUS_UTTERANCES = [
 ]
 
 # A claim that a control was already carried out. The cloud never executes one.
+# The lookbehinds let through other verbs that end the same way: 일으켰, 가리켰, 삼켰,
+# "을 지켰", "을 비켰", "을 비틀었". 지 and 비 need the object particle, because
+# "에어컨까지켰습니다" and "내비켰습니다" are claims without a space. "작동시켰" stays a claim.
 _COMPLETED = re.compile(
-    r"(?:켰|껐|틀었|걸었|맞췄|맞추었|열었|닫았|잠갔|높였|낮췄|멈췄|(?:설정|변경|실행|완료|재생|중지|종료|시작|안내|전화|조절|예약)(?:했|하였|됐|되었))"
+    r"(?:(?<!일으)(?<!가리)(?<!삼)(?<![을를]\s지)(?<![을를]\s비)켰|껐|(?<![을를]\s비)틀었|걸었|맞췄|맞추었|열었|닫았|잠갔|높였|낮췄|멈췄|(?:설정|변경|실행|완료|재생|중지|종료|시작|안내|전화|조절|예약)(?:했|하였|됐|되었))"
     r"(?:습니다|어요|죠|다(?=\s|$|[.!]))"
 )
 

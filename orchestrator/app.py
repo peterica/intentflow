@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, WebSocket, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 import time
 
 from orchestrator.router_voice import router as voice_router
@@ -92,6 +93,11 @@ def health():
         "service": "IntentFlow Orchestrator",
         "version": "0.1.0"
     }
+
+@app.get("/metrics")
+def metrics():
+    """Prometheus metrics. Public like /health; labels hold no personal data."""
+    return Response(generate_latest(), headers={"Content-Type": CONTENT_TYPE_LATEST})
 
 @app.get("/config")
 def get_config_info():

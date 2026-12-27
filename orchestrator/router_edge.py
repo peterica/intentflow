@@ -7,6 +7,7 @@ the edge executes.
 """
 
 import asyncio
+import contextlib
 import contextvars
 import functools
 import hashlib
@@ -20,13 +21,15 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from orchestrator import edge_policy, template_renderer
+from orchestrator import edge_disambiguation, edge_policy, template_renderer
 from orchestrator.config import get_config
 from orchestrator.edge_contract import (
     ERRORS, SCHEMA_VERSION, EdgeQueryError, EdgeQueryRequest, EdgeQueryResponse, ErrorDetail,
     ReplySource
 )
-from orchestrator.log_system import audit_event, get_logger
+from orchestrator.log_system import audit_event, get_logger, start_span
+from orchestrator.log_system.trace_context import Span
+from orchestrator.monitoring import edge_metrics
 from orchestrator.router_voice import embed, fallback_handler, vdb
 from orchestrator.svc_llm import LLMService
 
@@ -49,6 +52,29 @@ LLM_MIN_S = 0.200
 _executor = ThreadPoolExecutor(max_workers=16, thread_name_prefix="edge-query")
 
 _clock = time.monotonic
+
+# Off only in the "before" run of orchestrator/eval.
+DISAMBIGUATION_ENABLED = True
+
+_STAGE_SPANS = {
+    "guard": "guardrail.input",
+    "embed": "retrieval.embed",
+    "search": "retrieval.search",
+    "llm": "llm.generate",
+    "decide": "policy.decide",
+    "validate": "response.validate",
+}
+
+
+@contextlib.contextmanager
+def _stage(stage: str, **attributes: Any):
+    """A child span of the request whose duration is also a Prometheus sample."""
+    span = None
+    try:
+        with start_span(_STAGE_SPANS[stage], attributes) as span:
+            yield span
+    finally:
+        edge_metrics.observe_stage(stage, span.duration_ms / 1000)
 
 
 class EdgeError(Exception):
@@ -139,6 +165,21 @@ class _Query:
         return self.deadline - _clock()
 
     async def decide(self) -> edge_policy.Decision:
+        with _stage("guard") as span:
+            decision = self._guard()
+            span.set_attributes(reason_code=decision.reason_code if decision else None)
+        if decision:
+            return decision
+
+        # A stored intent stands for a single command, so matching a complex
+        # utterance would silently drop the rest of it.
+        if self.body.escalation_reason != "complex":
+            decision = await self._match_intent()
+            if decision:
+                return decision
+        return await self._ask_llm()
+
+    def _guard(self) -> Optional[edge_policy.Decision]:
         body = self.body
         if body.risk_hint == "BLOCKED" or edge_policy.is_blocked_utterance(body.utterance):
             self.source = ReplySource.GUARD
@@ -148,25 +189,37 @@ class _Query:
         question = edge_policy.clarify_ambiguous(body.utterance)
         if question:
             self.source = ReplySource.GUARD
-            return question
+        return question
 
-        # A stored intent stands for a single command, so matching a complex
-        # utterance would silently drop the rest of it.
-        if body.escalation_reason != "complex":
-            decision = await self._match_intent()
-            if decision:
-                return decision
-        return await self._ask_llm()
+    def _decide(self, proposals: list[dict[str, Any]]) -> edge_policy.Decision:
+        """Correct a mistaken navigation proposal, then apply the permission rules."""
+        with _stage("decide", proposal_count=len(proposals)) as span:
+            decision = None
+            if DISAMBIGUATION_ENABLED:
+                proposals, decision, change = edge_disambiguation.correct(
+                    self.body.utterance, proposals
+                )
+                span.set_attributes(disambiguation=change)
+            decision = decision or edge_policy.decide(proposals, self.body.risk_hint)
+            span.set_attributes(
+                risk_grade=decision.risk_grade, reason_code=decision.reason_code,
+                slot_names=sorted(decision.action.slots) if decision.action else [],
+            )
+            return decision
 
     async def _match_intent(self) -> Optional[edge_policy.Decision]:
         vdb_config = get_config().vdb
 
         def search():
             # The engine, not VectorService.search(), which turns errors into [].
-            vector = embed.encode(self.body.utterance)
-            return vdb.engine.search(
-                query_vector=vector, top_k=vdb_config.topk, threshold=vdb_config.threshold
-            )
+            with _stage("embed"):
+                vector = embed.encode(self.body.utterance)
+            with _stage("search") as span:
+                hits = vdb.engine.search(
+                    query_vector=vector, top_k=vdb_config.topk, threshold=vdb_config.threshold
+                )
+                span.set_attributes(hit_count=len(hits))
+                return hits
 
         # May use the spare time, but leaves the LLM its limit if the deadline allows.
         spare = self.remaining() - RESPONSE_RESERVE_S
@@ -187,7 +240,7 @@ class _Query:
             return None
         self.source, self.intent_id = ReplySource.INTENT, hit.intent_id
         if proposal:
-            return edge_policy.decide([proposal], self.body.risk_hint)
+            return self._decide([proposal])
         return edge_policy.read(template_renderer.render(template))
 
     async def _ask_llm(self) -> edge_policy.Decision:
@@ -197,16 +250,18 @@ class _Query:
         )
         if llm is None or self.remaining() < LLM_MIN_S:
             return self._fallback()
-        try:
-            response = await _call(
-                lambda: llm.generate_response(
+
+        def generate():
+            with _stage("llm", timeout_ms=int(timeout * 1000)):
+                return llm.generate_response(
                     self.body.utterance,
                     timeout=timeout,
                     system_prompt=edge_policy.LLM_SYSTEM_PROMPT,
                     use_cache=False,  # the cache would keep utterances without expiry
-                ),
-                timeout,
-            )
+                )
+
+        try:
+            response = await _call(generate, timeout)
             reply_text, proposals = edge_policy.parse_llm_output(response.text)
         except Exception as e:
             logger.warning("Edge LLM call failed", extra={"error_type": type(e).__name__})
@@ -222,7 +277,7 @@ class _Query:
             return self._fallback()
         self.source = ReplySource.LLM
         if proposals:
-            return edge_policy.decide(proposals, self.body.risk_hint)
+            return self._decide(proposals)
         return edge_policy.read(reply_text)
 
     def _fallback(self) -> edge_policy.Decision:
@@ -235,6 +290,7 @@ def _audit(query: _Query, decision: edge_policy.Decision) -> None:
     if decision.reason_code is None:
         return
     if decision.risk_grade == "BLOCKED":
+        edge_metrics.count_blocked(decision.reason_code)
         event, outcome = "guardrail_blocked", "blocked"
     elif decision.reason_code == "ambiguous_utterance":
         event, outcome = "ambiguous_clarify", "clarified"
@@ -247,25 +303,37 @@ def _audit(query: _Query, decision: edge_policy.Decision) -> None:
     )
 
 
-async def _answer(request: Request) -> EdgeQueryResponse:
+async def _answer(request: Request, root: Span) -> EdgeQueryResponse:
     _authenticate(request)
     body = await _parse(request)
+    root.set_attributes(
+        session_id=body.session_id,
+        escalation_reason=body.escalation_reason,
+        network_state=body.network_state,
+    )
     query = _Query(body, request.state.received_at)
     decision = await query.decide()
     _audit(query, decision)
-    response = EdgeQueryResponse(
-        schema_version=SCHEMA_VERSION,
-        trace_id=request.state.trace_id,
-        request_id=body.request_id,
-        reply_text=decision.reply_text,
-        intent_id=query.intent_id,
-        action=decision.action,
-        risk_grade=decision.risk_grade,
-        needs_confirmation=decision.risk_grade == "CONFIRM_ACTION",
-        follow_up=decision.follow_up,
-        source=query.source,
-        degraded=query.degraded,
-        latency_ms=int((_clock() - request.state.received_at) * 1000),
+    with _stage("validate", reply_length=len(decision.reply_text)):
+        response = EdgeQueryResponse(
+            schema_version=SCHEMA_VERSION,
+            trace_id=request.state.trace_id,
+            request_id=body.request_id,
+            reply_text=decision.reply_text,
+            intent_id=query.intent_id,
+            action=decision.action,
+            risk_grade=decision.risk_grade,
+            needs_confirmation=decision.risk_grade == "CONFIRM_ACTION",
+            follow_up=decision.follow_up,
+            source=query.source,
+            degraded=query.degraded,
+            latency_ms=int((_clock() - request.state.received_at) * 1000),
+        )
+    root.set_attributes(
+        risk_grade=response.risk_grade,
+        source=response.source.value,
+        degraded=response.degraded,
+        latency_ms=response.latency_ms,
     )
     if query.remaining() <= 0:
         raise EdgeError("DEADLINE_EXCEEDED")
@@ -317,14 +385,24 @@ async def edge_query(request: Request):
     The body is parsed here instead of by FastAPI so that authentication comes
     first and every failure has the contract's error body.
     """
-    try:
-        response = await _answer(request)
-        return JSONResponse(response.model_dump(mode="json"))
-    except EdgeError as e:
-        code = e.code
-    except Exception as e:
-        # The type only: exception text can contain the utterance.
-        logger.error("Edge query failed", extra={"error_type": type(e).__name__})
-        code = "INTERNAL"
-    logger.warning("Edge query rejected", extra={"error_code": code})
-    return _error_response(code, request.state.trace_id)
+    with start_span("edge.query") as root:
+        try:
+            response = await _answer(request, root)
+            result, code = JSONResponse(response.model_dump(mode="json")), None
+        except EdgeError as e:
+            code = e.code
+        except Exception as e:
+            # The type only: exception text can contain the utterance.
+            logger.error("Edge query failed", extra={"error_type": type(e).__name__})
+            code = "INTERNAL"
+        if code:
+            root.set_attributes(error_code=code)
+            logger.warning("Edge query rejected", extra={"error_code": code})
+            result = _error_response(code, request.state.trace_id)
+    if code:
+        edge_metrics.count_error()
+    else:
+        edge_metrics.count_answer(response.risk_grade, response.source.value, response.degraded)
+    if code not in ("UNAUTHORIZED", "INVALID_REQUEST"):
+        edge_metrics.observe_query(_clock() - request.state.received_at)
+    return result

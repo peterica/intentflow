@@ -18,10 +18,10 @@ rule_files:
 
 # Scrape configurations
 scrape_configs:
-  # IntentFlow application metrics
+  # IntentFlow application metrics (GET /metrics of the API itself)
   - job_name: 'intentflow'
     static_configs:
-      - targets: ['host.docker.internal:8001']
+      - targets: ['host.docker.internal:8000']
         labels:
           service: 'intentflow-api'
           component: 'orchestrator'

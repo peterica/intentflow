@@ -17,3 +17,5 @@ pytest-asyncio==0.23.*       # 비동기 테스트
 pytest-cov==7.*              # 커버리지
 openai>=1.0.0                # OpenAI API (C1: LLM Fallback)
 anthropic>=0.18.0            # Anthropic API (C1: LLM Fallback alternative)
+prometheus-client>=0.20,<1   # GET /metrics
+psutil>=5.9,<8               # monitoring/metrics_collector.py

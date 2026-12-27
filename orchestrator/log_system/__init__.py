@@ -7,7 +7,10 @@ from .trace_context import (
     set_trace_id,
     generate_trace_id,
     init_request,
-    clear_context
+    clear_context,
+    start_span,
+    get_current_span,
+    get_span_id
 )
 
 __all__ = [
@@ -20,4 +23,7 @@ __all__ = [
     "generate_trace_id",
     "init_request",
     "clear_context",
+    "start_span",
+    "get_current_span",
+    "get_span_id",
 ]

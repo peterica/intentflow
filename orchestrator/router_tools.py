@@ -16,7 +16,9 @@ from orchestrator.edge_contract import REPLY_TEXT_MAX_LENGTH, SCHEMA_VERSION, Ri
 from orchestrator.idempotency import (
     IdempotencyConflict, IdempotencyStore, fingerprint, is_valid_key
 )
-from orchestrator.log_system import audit_event, get_logger
+from orchestrator.log_system import audit_event, get_logger, start_span
+from orchestrator.log_system.trace_context import Span
+from orchestrator.monitoring import edge_metrics
 from orchestrator.router_edge import EdgeError, _authenticate, _require_json
 from orchestrator.vehicle_tools import VehicleSessions, authorize
 
@@ -88,7 +90,7 @@ class ToolExecuteError(_ToolModel):
     error: ToolErrorDetail
 
 
-async def _execute(request: Request) -> ToolExecuteResponse:
+async def _execute(request: Request, root: Span) -> ToolExecuteResponse:
     _authenticate(request)
     try:
         _require_json(request)
@@ -102,6 +104,11 @@ async def _execute(request: Request) -> ToolExecuteResponse:
         body.action.name, body.action.slots, body.risk_hint, body.confirmed, allow_read=True
     )
     tool = check.tool
+    root.set_attributes(
+        session_id=body.session_id,
+        tool_name=tool.name if tool else None,
+        risk_grade=check.risk_grade,
+    )
 
     def audit(event: str, outcome: str, reason_code: Optional[str] = None) -> None:
         audit_event(
@@ -112,6 +119,7 @@ async def _execute(request: Request) -> ToolExecuteResponse:
 
     if check.outcome == "blocked":
         audit("guardrail_blocked", "blocked", check.reason_code)
+        edge_metrics.count_blocked(check.reason_code)
         raise EdgeError("BLOCKED")
     if check.outcome == "invalid_slots":
         audit("tool_rejected", "rejected", check.reason_code)
@@ -138,6 +146,9 @@ async def _execute(request: Request) -> ToolExecuteResponse:
         applied = not replayed
         audit(*(("tool_replayed", "replayed") if replayed else ("tool_applied", "applied")))
 
+    root.set_attributes(
+        outcome="applied" if applied else "replayed" if replayed else "read", replayed=replayed
+    )
     return ToolExecuteResponse(
         schema_version=SCHEMA_VERSION,
         trace_id=request.state.trace_id,
@@ -191,14 +202,21 @@ def _error_response(code: str, trace_id: str) -> JSONResponse:
 )
 async def execute_tool(request: Request):
     """Run a mock vehicle tool. Authentication comes before body parsing."""
-    try:
-        response = await _execute(request)
-        return JSONResponse(response.model_dump(mode="json"))
-    except EdgeError as e:
-        code = e.code
-    except Exception as e:
-        # The type only: exception text can contain slot values.
-        logger.error("Tool execution failed", extra={"error_type": type(e).__name__})
-        code = "INTERNAL"
-    logger.warning("Tool execution rejected", extra={"error_code": code})
-    return _error_response(code, request.state.trace_id)
+    with start_span("tool.execute", {"tool_name": None, "replayed": False}) as root:
+        try:
+            response = await _execute(request, root)
+            result, code = JSONResponse(response.model_dump(mode="json")), None
+        except EdgeError as e:
+            code = e.code
+        except Exception as e:
+            # The type only: exception text can contain slot values.
+            logger.error("Tool execution failed", extra={"error_type": type(e).__name__})
+            code = "INTERNAL"
+        if code:
+            root.set_attributes(
+                outcome="blocked" if code == "BLOCKED" else "rejected", error_code=code
+            )
+            logger.warning("Tool execution rejected", extra={"error_code": code})
+            result = _error_response(code, request.state.trace_id)
+    edge_metrics.count_tool(root.attributes["tool_name"], root.attributes["outcome"])
+    return result

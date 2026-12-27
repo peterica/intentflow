@@ -4,6 +4,7 @@ import time
 
 from orchestrator.router_voice import router as voice_router
 from orchestrator.router_edge import router as edge_router, warn_if_no_api_keys
+from orchestrator.router_tools import router as tools_router
 from orchestrator.config import get_config
 from orchestrator.log_system import setup_logging, init_request, clear_context, get_logger
 
@@ -124,3 +125,4 @@ def get_config_info():
 
 app.include_router(voice_router, prefix="/voice")
 app.include_router(edge_router, prefix="/v1/edge")
+app.include_router(tools_router, prefix="/v1/tools")

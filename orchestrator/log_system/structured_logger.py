@@ -336,3 +336,34 @@ def get_error_logger() -> logging.Logger:
 def get_security_logger() -> logging.Logger:
     """Get logger for security events."""
     return get_logger("security.auth")
+
+
+def audit_event(
+    event: str,
+    *,
+    outcome: str,
+    source: str,
+    session_id: Optional[str] = None,
+    risk_grade: Optional[str] = None,
+    tool_name: Optional[str] = None,
+    reason_code: Optional[str] = None,
+    slot_names: Optional[list] = None,
+) -> None:
+    """
+    Write one guardrail or tool event to the "security.audit" logger.
+
+    The fixed parameters are the point: there is no place for an utterance, a
+    reply, a token or a slot value. Pass `tool_name` only for registered tools; an
+    unknown name is free text from an LLM or a client.
+    """
+    get_logger("security.audit").info("Security audit", extra={
+        "event": event,
+        "trace_id": get_trace_id(),
+        "session_id": session_id,
+        "risk_grade": risk_grade,
+        "tool_name": tool_name,
+        "reason_code": reason_code,
+        "source": source,
+        "outcome": outcome,
+        "slot_names": slot_names or [],
+    })

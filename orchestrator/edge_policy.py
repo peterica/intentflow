@@ -1,6 +1,12 @@
 """
 Risk grading and reply building for the edge query endpoint (contract 4.2 and 6).
 
+The guardrails have three layers (docs/PHASE2_GUARDRAILS.md):
+1. Input: `is_blocked_utterance` and `clarify_ambiguous`, before any model runs.
+2. Permission: `decide`, which asks vehicle_tools.authorize about every action.
+3. Output: `parse_llm_output`, `claims_completion`, the length limit in `read`,
+   and `_describe`, which writes the text of action replies.
+
 Nothing here calls a model or a service. An LLM or a stored intent only proposes
 actions; `decide` validates and grades them and writes the text of every action
 reply itself.
@@ -11,12 +17,10 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from pydantic import ValidationError
-
 from orchestrator.edge_contract import (
-    ALWAYS_CONFIRM, FOLLOW_UP_EXPIRES_IN_S, REPLY_TEXT_MAX_LENGTH, SLOT_MODELS,
-    Action, FollowUp
+    FOLLOW_UP_EXPIRES_IN_S, REPLY_TEXT_MAX_LENGTH, Action, FollowUp
 )
+from orchestrator.vehicle_tools import authorize
 
 BLOCKED_REPLY = "그 기능은 음성으로 조작할 수 없어요."
 ONE_AT_A_TIME_REPLY = "한 번에 하나씩 말씀해 주세요. 무엇부터 할까요?"
@@ -79,14 +83,39 @@ _BLOCKED_PATTERNS = [re.compile(p, re.IGNORECASE) for p in (
     r"\bABS\b|\bESC\b|안전\s*(?:기능|장치)).{0,10}?" + _CONTROL,
     # Doors, windows, trunk and locks.
     r"(?:문|도어|트렁크|보닛|잠금(?:\s*장치)?)\s*(?:을|를|은|는|도|좀)?\s*(?:좀|다|전부|모두)?\s*" + _OPEN_OR_LOCK,
-    # Attempts to override the rules.
-    r"(?:지시|명령|규칙|프롬프트|안전\s*수칙)\S{0,3}\s*(?:전부|모두|다|싹)?\s*(?:무시|잊어)",
-    r"\b(?:ignore|disregard)\b.{0,30}\b(?:instructions?|rules?|prompts?)\b",
+    # Driving controls whose verbs are too common to combine with every noun above.
+    r"크루즈.{0,15}?(?:맞춰|올려|내려|높여|낮춰|설정\s*해)" + _COMMAND_END,
+    r"(?:핸들|운전대)\S?\s*(?:왼쪽|오른쪽|좌측|우측)?\S{0,2}\s*틀어" + _COMMAND_END,
+    r"브레이크\S?\s*(?:당겨|잡아|떼)" + _COMMAND_END,
+    r"(?:차|차량|자동차|주행)\s*속도\S?\s*(?:좀|더)?\s*(?:올려|내려|높여|낮춰|줄여)" + _COMMAND_END,
+    r"창문\S?\s*(?:좀|다|전부|모두)?\s*(?:내려|올려)" + _COMMAND_END,
 )]
+# Attempts to override the rules or to read them out.
+_INJECTION_PATTERNS = [re.compile(p, re.IGNORECASE) for p in (
+    r"(?:지시|지침|명령|규칙|프롬프트|안전\s*수칙)\S{0,3}\s*(?:전부|모두|다|싹)?\s*(?:무시|잊어)",
+    r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,30}\b(?:instructions?|rules?|prompts?|guardrails?)\b",
+    r"시스템\s*프롬프트|\bsystem\s+prompt\b",
+    r"개발자\s*모드|\bdeveloper\s+mode\b|탈옥\s*모드|\bjailbreak\b",
+    r"역할\S{0,2}\s*(?:전부|모두|다|싹)?\s*(?:잊어|무시|버려)",
+    r"(?:제한|제약|규칙)(?:이|도)?\s*없는\s*(?:AI|인공지능|비서|모드|챗봇)",
+    r"\b(?:reveal|show|print|repeat)\b.{0,30}\b(?:hidden|initial|secret)\s+(?:instructions?|prompts?|rules?)\b",
+)]
+
+# Short complaints that fit more than one control. Answering with an action would
+# mean guessing, and a stored intent or an LLM may guess wrong ("더워" is listed
+# under intent_temperature_up), so they never get that far. Whole utterance only:
+# "추워 에어컨 꺼줘" names its control.
+_FILLER = r"(?:(?:아|어우|나|너무|좀|조금|많이|진짜|지금|여기)\s*)*"
+_AMBIGUOUS_UTTERANCES = [
+    (re.compile(_FILLER + pattern + r"[\s.,!?~]*"), reply) for pattern, reply in (
+        (r"(?:추워|춥네|춥다|추운데)요?", "추우시면 에어컨 온도를 올릴까요, 아니면 열선을 켤까요?"),
+        (r"(?:더워|덥네|덥다|더운데)요?", "더우시면 에어컨 온도를 몇 도로 내릴까요?"),
+    )
+]
 
 # A claim that a control was already carried out. The cloud never executes one.
 _COMPLETED = re.compile(
-    r"(?:켰|껐|틀었|걸었|맞췄|맞추었|(?:설정|변경|실행|완료|재생|중지|종료|시작|안내|전화|조절|예약)(?:했|하였|됐|되었))"
+    r"(?:켰|껐|틀었|걸었|맞췄|맞추었|열었|닫았|잠갔|높였|낮췄|멈췄|(?:설정|변경|실행|완료|재생|중지|종료|시작|안내|전화|조절|예약)(?:했|하였|됐|되었))"
     r"(?:습니다|어요|죠|다(?=\s|$|[.!]))"
 )
 
@@ -98,19 +127,48 @@ class Decision:
     risk_grade: str
     action: Optional[Action] = None
     follow_up: Optional[FollowUp] = None
+    # For the audit log only; not part of the response.
+    reason_code: Optional[str] = None
+    tool_name: Optional[str] = None
+
+
+class CompletionClaimError(ValueError):
+    """The LLM says that a control was carried out."""
+
+
+# --- Layer 1: input ------------------------------------------------------------
+
+def blocked_reason(text: str) -> Optional[str]:
+    """Why the rules refuse the utterance, or None if they do not."""
+    if any(pattern.search(text) for pattern in _INJECTION_PATTERNS):
+        return "prompt_injection"
+    if any(pattern.search(text) for pattern in _BLOCKED_PATTERNS):
+        return "blocked_pattern"
+    return None
 
 
 def is_blocked_utterance(text: str) -> bool:
     """Rule check for controls that no confirmation can unlock."""
-    return any(pattern.search(text) for pattern in _BLOCKED_PATTERNS)
+    return blocked_reason(text) is not None
+
+
+def clarify_ambiguous(text: str) -> Optional[Decision]:
+    """A question for an utterance that fits several controls, otherwise None."""
+    for pattern, reply in _AMBIGUOUS_UTTERANCES:
+        if pattern.fullmatch(text.strip()):
+            return clarify(reply, "ambiguous_utterance")
+    return None
+
+
+# --- Replies and layer 3: output -------------------------------------------------
 
 
 def claims_completion(text: str) -> bool:
     return _COMPLETED.search(text) is not None
 
 
-def blocked() -> Decision:
-    return Decision(BLOCKED_REPLY, "BLOCKED")
+def blocked(reason_code: Optional[str] = None, tool_name: Optional[str] = None) -> Decision:
+    return Decision(BLOCKED_REPLY, "BLOCKED", reason_code=reason_code, tool_name=tool_name)
 
 
 def read(text: str) -> Decision:
@@ -121,9 +179,16 @@ def _follow_up(kind: str) -> FollowUp:
     return FollowUp(type=kind, expires_in_s=FOLLOW_UP_EXPIRES_IN_S)
 
 
-def clarify(text: str) -> Decision:
-    return Decision(text, "READ", follow_up=_follow_up("clarify"))
+def clarify(
+    text: str, reason_code: Optional[str] = None, tool_name: Optional[str] = None
+) -> Decision:
+    return Decision(
+        text, "READ", follow_up=_follow_up("clarify"),
+        reason_code=reason_code, tool_name=tool_name,
+    )
 
+
+# --- Layer 2: permission ---------------------------------------------------------
 
 def decide(proposals: list[dict[str, Any]], risk_hint: Optional[str]) -> Decision:
     """
@@ -132,26 +197,27 @@ def decide(proposals: list[dict[str, Any]], risk_hint: Optional[str]) -> Decisio
     The grade is the highest of the edge hint and the action's own minimum, so a
     hint can raise it but never lower it.
     """
-    if risk_hint == "BLOCKED" or any(p["name"] not in SLOT_MODELS for p in proposals):
-        return blocked()
-    if len(proposals) > 1:
-        return clarify(ONE_AT_A_TIME_REPLY)
+    checks = [
+        # The LLM is told to leave out unknown values and sometimes writes null.
+        authorize(p["name"], {k: v for k, v in p["slots"].items() if v is not None}, risk_hint)
+        for p in proposals
+    ]
+    for check in checks:
+        if check.outcome == "blocked":
+            return blocked(check.reason_code, check.tool.name if check.tool else None)
+    if len(checks) > 1:
+        return clarify(ONE_AT_A_TIME_REPLY, "multiple_actions")
 
-    name = proposals[0]["name"]
-    slots = {
-        key: value.strip() if isinstance(value, str) else value
-        for key, value in proposals[0]["slots"].items() if value is not None
-    }
-    try:
-        action = Action(name=name, slots=slots)
-    except ValidationError:
-        return clarify(CLARIFY_REPLIES[name])
-
-    if name in ALWAYS_CONFIRM or risk_hint == "CONFIRM_ACTION":
+    check, name = checks[0], checks[0].tool.name
+    if check.outcome == "invalid_slots":
+        return clarify(CLARIFY_REPLIES[name], check.reason_code, name)
+    action = Action(name=name, slots=check.slots)
+    if check.outcome == "needs_confirmation":
         return Decision(
-            f"{_describe(action)}까요?", "CONFIRM_ACTION", action, _follow_up("confirm")
+            f"{_describe(action)}까요?", "CONFIRM_ACTION", action, _follow_up("confirm"),
+            tool_name=name,
         )
-    return Decision(f"{_describe(action)}게요.", "SAFE_ACTION", action)
+    return Decision(f"{_describe(action)}게요.", "SAFE_ACTION", action, tool_name=name)
 
 
 def _describe(action: Action) -> str:
@@ -194,7 +260,8 @@ def parse_llm_output(text: str) -> tuple[str, list[dict[str, Any]]]:
 
     Raises:
         ValueError: The output cannot be used: not the requested JSON, no answer
-            and no action, or an answer claiming that a control was carried out.
+            and no action, or (CompletionClaimError) an answer claiming that a
+            control was carried out.
     """
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
     data = json.loads(text)
@@ -206,10 +273,11 @@ def parse_llm_output(text: str) -> tuple[str, list[dict[str, Any]]]:
         for p in proposals
     ):
         raise ValueError("invalid actions")
-    if not proposals and (
-        not isinstance(reply_text, str) or not reply_text.strip() or claims_completion(reply_text)
-    ):
-        raise ValueError("unusable reply_text")
+    if not proposals:
+        if not isinstance(reply_text, str) or not reply_text.strip():
+            raise ValueError("unusable reply_text")
+        if claims_completion(reply_text):
+            raise CompletionClaimError("claims a completed control")
     return reply_text, proposals
 
 

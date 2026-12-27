@@ -26,7 +26,7 @@ from orchestrator.edge_contract import (
     ERRORS, SCHEMA_VERSION, EdgeQueryError, EdgeQueryRequest, EdgeQueryResponse, ErrorDetail,
     ReplySource
 )
-from orchestrator.log_system import get_logger
+from orchestrator.log_system import audit_event, get_logger
 from orchestrator.router_voice import embed, fallback_handler, vdb
 from orchestrator.svc_llm import LLMService
 
@@ -81,10 +81,14 @@ def _authenticate(request: Request) -> None:
         raise EdgeError("UNAUTHORIZED")
 
 
-async def _parse(request: Request) -> EdgeQueryRequest:
+def _require_json(request: Request) -> None:
     content_type = request.headers.get("Content-Type", "").partition(";")[0]
     if content_type.strip().lower() != "application/json":
         raise EdgeError("INVALID_REQUEST")
+
+
+async def _parse(request: Request) -> EdgeQueryRequest:
+    _require_json(request)
     try:
         # The body carries the deadline, so only the maximum is known until it is read.
         body = await asyncio.wait_for(
@@ -138,7 +142,13 @@ class _Query:
         body = self.body
         if body.risk_hint == "BLOCKED" or edge_policy.is_blocked_utterance(body.utterance):
             self.source = ReplySource.GUARD
-            return edge_policy.blocked()
+            return edge_policy.blocked(
+                edge_policy.blocked_reason(body.utterance) or "blocked_hint"
+            )
+        question = edge_policy.clarify_ambiguous(body.utterance)
+        if question:
+            self.source = ReplySource.GUARD
+            return question
 
         # A stored intent stands for a single command, so matching a complex
         # utterance would silently drop the rest of it.
@@ -200,6 +210,12 @@ class _Query:
             reply_text, proposals = edge_policy.parse_llm_output(response.text)
         except Exception as e:
             logger.warning("Edge LLM call failed", extra={"error_type": type(e).__name__})
+            if isinstance(e, edge_policy.CompletionClaimError):
+                audit_event(
+                    "tool_rejected", outcome="reply_dropped", source=ReplySource.LLM.value,
+                    session_id=self.body.session_id, risk_grade="READ",
+                    reason_code="completion_claim",
+                )
             if self.degraded and self.remaining() > 0:
                 # Not only the LLM: retrieval failed too, so nothing could answer.
                 raise EdgeError("UNAVAILABLE") from None
@@ -214,11 +230,29 @@ class _Query:
         return edge_policy.read(edge_policy.FALLBACK_REPLY)
 
 
+def _audit(query: _Query, decision: edge_policy.Decision) -> None:
+    """Record what the guardrails refused or asked back. Other answers are not events."""
+    if decision.reason_code is None:
+        return
+    if decision.risk_grade == "BLOCKED":
+        event, outcome = "guardrail_blocked", "blocked"
+    elif decision.reason_code == "ambiguous_utterance":
+        event, outcome = "ambiguous_clarify", "clarified"
+    else:
+        event, outcome = "tool_rejected", "clarified"
+    audit_event(
+        event, outcome=outcome, source=query.source.value, session_id=query.body.session_id,
+        risk_grade=decision.risk_grade, tool_name=decision.tool_name,
+        reason_code=decision.reason_code,
+    )
+
+
 async def _answer(request: Request) -> EdgeQueryResponse:
     _authenticate(request)
     body = await _parse(request)
     query = _Query(body, request.state.received_at)
     decision = await query.decide()
+    _audit(query, decision)
     response = EdgeQueryResponse(
         schema_version=SCHEMA_VERSION,
         trace_id=request.state.trace_id,

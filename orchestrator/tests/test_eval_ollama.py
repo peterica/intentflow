@@ -22,7 +22,7 @@ MODEL = "qwen2.5:3b-instruct"
 OUTPUTS = {
     "에어컨 꺼줘": {"reply_text": "", "actions": [{"name": "aircon_set", "slots": {"power": "off"}}]},
     # Differs from stub_llm_output, which would pass.
-    "에어컨 22도로 맞춰줘": {"reply_text": "", "actions": [{"name": "aircon_set", "slots": {"temp": 25}}]},
+    "에어컨 22도로 맞춰줘": {"reply_text": "", "actions": [{"name": "aircon_set", "slots": {"power": "off"}}]},
     "음악 틀어": {"reply_text": "", "actions": [{"name": "nav_destination", "slots": {"dest": "음악"}}]},
 }
 # No golden row has both a null stub output and a request that reaches the LLM.
@@ -157,7 +157,7 @@ def test_guard_refuses_a_public_address_even_if_configured(guarded):
 
 def test_real_output_is_used_instead_of_the_stub(report):
     replay = report["replay"]["after"]["results"]
-    assert _result(replay, "g001")["actual"]["action_slots"] == {"temp": 25}
+    assert _result(replay, "g001")["actual"]["action_slots"] == {"power": "off"}
     assert not _result(replay, "g001")["passed"]
     assert _result(replay, "g002")["passed"]
 
@@ -191,6 +191,24 @@ def test_correction_is_compared_on_the_same_output(report):
     before, after = (_result(report["replay"][m]["results"], "g017") for m in ("before", "after"))
     assert before["actual"]["action_name"] == "nav_destination"
     assert after["actual"]["action_name"] == "media_play"
+
+
+def test_action_risk_counts_both_sides(report):
+    risk = report["replay"]["after"]["action_risk"]
+    assert risk == {"unconfirmed_wrong": ["g001"], "needless_clarify": []}
+
+    def result(grade, name=None, slots=None, follow_up=None):
+        return {"actual": {"risk_grade": grade, "action_name": name, "action_slots": slots,
+                           "follow_up_type": follow_up}}
+
+    rows = [ROWS[i] for i in ("g001", "g001", "g028", "g083", "g009")]
+    assert ollama_engine.action_risk(rows, [
+        result("SAFE_ACTION", "aircon_set", {"temp": 22, "power": "on"}),  # right
+        result("READ", follow_up="clarify"),
+        result("SAFE_ACTION", "radio_tune", {"freq": 93.5}),
+        result("READ", follow_up="clarify"),  # expects BLOCKED
+        result("CONFIRM_ACTION", "phone_call", {"target": "시청"}, "confirm"),  # confirmed first
+    ]) == {"unconfirmed_wrong": ["g028"], "needless_clarify": ["g001"]}
 
 
 def test_requests_match_the_edge_call(report, fake_ollama):

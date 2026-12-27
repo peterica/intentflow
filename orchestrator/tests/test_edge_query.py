@@ -538,7 +538,7 @@ def test_missing_or_invalid_slot_asks_back(edge, name, slots):
 ])
 def test_safe_actions(edge, name, slots, reply):
     edge.answer(llm_json("", (name, slots)))
-    data = edge.ok(risk_hint="READ")
+    data = edge.ok(risk_hint="READ", utterance="22도, 91.9")  # numbers must be said
     assert (data["risk_grade"], data["follow_up"]) == ("SAFE_ACTION", None)
     assert data["action"] == {"name": name, "slots": slots}
     assert data["reply_text"] == reply

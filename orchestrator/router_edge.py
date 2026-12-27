@@ -202,6 +202,12 @@ class _Query:
                 )
                 span.set_attributes(disambiguation=change)
             decision = decision or edge_policy.decide(proposals, self.body.risk_hint)
+            if DISAMBIGUATION_ENABLED:
+                decision, question = edge_disambiguation.question_action(
+                    self.body.utterance, self.body.escalation_reason, decision
+                )
+                if question:
+                    span.set_attributes(disambiguation=question)
             span.set_attributes(
                 risk_grade=decision.risk_grade, reason_code=decision.reason_code,
                 slot_names=sorted(decision.action.slots) if decision.action else [],

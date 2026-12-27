@@ -47,7 +47,29 @@ PY
 
 ### LLM
 
-compose에는 Ollama가 없다. 호스트에서 Ollama를 실행하고 `.env`에 주소를 넣는다. 컨테이너 안의 `localhost`는 컨테이너 자신이므로 Docker Desktop에서는 `LLM_BASE_URL=http://host.docker.internal:11434`를 쓴다. 이 연결은 실제로 확인하지 않았다. Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는 기본 안내로 답한다.
+기본 `docker compose up -d`에는 Ollama가 뜨지 않고 모델도 받지 않는다. 아래 둘 중 하나를 고르고 `.env`의 `LLM_BASE_URL`을 맞춘다. 컨테이너 안의 `localhost`는 컨테이너 자신이므로 쓰지 않는다. 두 방법 모두 11434 포트를 쓰므로 함께 띄우면 뒤에 띄운 쪽이 실패한다.
+
+**호스트 Ollama** (Mac에서 권장. GPU를 쓴다)
+
+```bash
+ollama serve                       # 다른 터미널에서
+ollama pull qwen2.5:7b-instruct    # 4.7GB, 처음 한 번
+# .env: LLM_BASE_URL=http://host.docker.internal:11434
+```
+
+**compose 프로파일** (Mac의 Docker에서는 GPU를 쓰지 못한다)
+
+```bash
+docker compose --profile ollama up -d
+docker compose --profile ollama exec ollama ollama pull qwen2.5:7b-instruct
+# .env: LLM_BASE_URL=http://ollama:11434
+```
+
+모델은 `ollama-data` 볼륨에 남는다. 내릴 때도 `--profile ollama`를 붙인다. `docker compose --profile ollama down -v`는 모델까지 지운다.
+
+Docker Desktop(arm64)의 컨테이너에서 두 주소로 응답을 받는 것까지 확인했다. 프로파일 컨테이너에서 7B 추론, orchestrator 이미지를 포함한 compose 전체 연결, Linux 호스트는 확인하지 않았다. Linux에서는 `host.docker.internal`이 기본으로 없으므로 `extra_hosts`가 필요할 수 있다.
+
+**`qwen2.5:7b-instruct`는 M1 Pro(16GB)에서 1.2초 상한을 거의 지키지 못해** `/v1/edge/query`의 LLM 답변 대부분이 기본 안내로 바뀐다([실측](PHASE5_OLLAMA_EVAL.md)). Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는 기본 안내로 답한다.
 
 ## 2. 포트
 
@@ -128,7 +150,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 | 증상 | 원인 | 조치 |
 |---|---|---|
 | 기동 직후 첫 `/v1/edge/query`가 503 또는 504 | 임베딩 모델을 처음 불러오느라 마감을 넘김 | 모델 로딩이 끝난 뒤 다시 요청한다. 스팬 로그의 `retrieval.embed`가 끝났는지 본다. 자동 예열은 없다 |
-| 200이지만 `degraded: true`, `source: "default"` | Ollama 미기동, 모델 없음, 시간 초과 | 로그의 "Edge LLM call failed"에서 `error_type`을 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
+| 200이지만 `degraded: true`, `source: "default"` | Ollama 미기동, 모델 없음, 시간 초과(7B에서는 흔하다) | 로그의 "Edge LLM call failed"에서 `error_type`을 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
 | `degraded: true`, `source: "llm"` | 검색 실패 | 로그의 "Edge retrieval failed"와 Weaviate의 ready 상태를 확인한다 |
 | 503 `UNAVAILABLE` 지속 | 검색과 LLM이 모두 실패 | 위 두 항목을 확인한다. Weaviate만 살려도 저장 인텐트는 답한다 |
 | 모든 발화가 LLM으로 감 | 인텐트 미적재 | 1절의 적재 명령을 실행한다 |
@@ -188,7 +210,7 @@ Weaviate 데이터는 `weav-data` 볼륨에 있다. `make clean`은 이 볼륨�
 
 ## 10. 알려진 한계
 
-- 실제 Ollama 모델, 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다.
+- 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
 - 실제 트래픽의 지연을 재지 않아 SLO와 알림 임계값이 없다.
 - `/voice/infer`, `/metrics`, `/config`에는 인증이 없다. `/voice/infer`는 발화 일부를 로그에 남긴다.
 - 전체 목록은 [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md)의 "남은 과제"에 있다.

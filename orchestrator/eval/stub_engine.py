@@ -102,15 +102,22 @@ class Harness:
         self._fallback = SimpleNamespace(llm_service=self._llm)
         self.network_attempts: list[Any] = []
 
-    def __enter__(self) -> "Harness":
+    def _socket_patches(self) -> list[tuple[Any, str, Any]]:
         def refuse(*args, **kwargs):
             self.network_attempts.append(args)
             raise OSError("network access during the offline evaluation")
 
+        return [(socket.socket, "connect", refuse), (socket, "getaddrinfo", refuse)]
+
+    def _prepare(self, row: dict[str, Any]) -> None:
+        """Set what the LLM answers to this row."""
+        self._llm.output = row["stub_llm_output"]
+        self._fallback.llm_service = None if row["stub_llm_output"] is None else self._llm
+
+    def __enter__(self) -> "Harness":
         with ExitStack() as stack:  # undoes the patches if one of them fails
             for target, name, value in (
-                (socket.socket, "connect", refuse),
-                (socket, "getaddrinfo", refuse),
+                *self._socket_patches(),
                 (router_edge, "embed", SimpleNamespace(encode=encode)),
                 (router_edge, "vdb", SimpleNamespace(engine=StubVectorEngine())),
                 (router_edge, "fallback_handler", self._fallback),
@@ -128,8 +135,7 @@ class Harness:
 
     def ask(self, row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         """Send one golden row; returns (HTTP status, body)."""
-        self._llm.output = row["stub_llm_output"]
-        self._fallback.llm_service = None if row["stub_llm_output"] is None else self._llm
+        self._prepare(row)
         response = self._client.post(
             "/v1/edge/query",
             headers={

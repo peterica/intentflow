@@ -52,7 +52,7 @@ INTENT_ACTIONS: dict[str, dict[str, Any]] = {
     "intent_volume_down": {"name": "volume_set", "slots": {}},
 }
 
-# The examples must not appear in the golden or the holdout set, or their scores would
+# The examples must not appear in the golden or the OOD set, or their scores would
 # measure copying.
 LLM_SYSTEM_PROMPT = """너는 차량 음성 비서의 해석기다. 사용자의 말을 해석해 JSON 객체 하나만 출력한다. 다른 글은 쓰지 않는다.
 형식: {"reply_text": "답변", "actions": [{"name": "...", "slots": {...}}]}

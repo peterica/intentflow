@@ -1,19 +1,32 @@
 # IntentFlow
 
-로컬 음성→의도→응답→음성 파이프라인(학습/실험용).
+차량 음성 비서의 Cloud 쪽 해석기(학습/실험용). Edge가 처리하지 못한 발화를 해석해 검증된 액션을 제안하며, 실행은 Edge가 합니다. 기존 음성→의도→응답→음성 파이프라인도 포함합니다.
 
 ## Quickstart
 
-1) 모델 파일을 `models/`에 배치  
-2) `.env.sample` → `.env` 복사 후 파라미터 조정  
-3) `make up`  # Weaviate, Orchestrator 컨테이너 기동  
-4) `make seed`  # seed.yaml → VDB 업서트(추후 구현)  
-5) `curl http://localhost:8000/health`  
+1) `.env.sample` → `.env` 복사 후 `EDGE_API_KEYS` 설정 (비어 있으면 `/v1` 요청이 모두 401)  
+2) `docker compose up -d --build`  # Weaviate, Orchestrator 컨테이너 기동  
+3) `curl http://localhost:8000/health`  
+4) 인텐트 적재: [운영 런북](docs/OPERATIONAL_RUNBOOK.md) 1절 (`make seed`는 목록만 출력하는 스텁)  
+
+오프라인 평가 (모델·네트워크·유료 API 불필요):
+
+```bash
+make venv && make deps
+make eval        # 골든셋 평가, 보정 전/후 비교
+make eval-gate   # 기준선보다 낮아지면 exit 1
+```
 
 ## API
 
-- `POST /voice/infer` : 오디오(Base64) → 텍스트/의도/응답/오디오(b64)
-- `POST /v1/edge/query` : 차량 Edge 전용 텍스트 질의, Bearer 인증 필요 ([계약](docs/EDGE_CLOUD_CONTRACT.md))
+| 엔드포인트 | 인증 | 설명 |
+|---|---|---|
+| `GET /health` | - | 프로세스 상태 |
+| `GET /config` | - | 비밀이 아닌 설정 |
+| `GET /metrics` | - | Prometheus 지표 |
+| `POST /v1/edge/query` | Bearer | 차량 Edge 전용 텍스트 질의 ([계약](docs/EDGE_CLOUD_CONTRACT.md)) |
+| `POST /v1/tools/execute` | Bearer + `Idempotency-Key` | 모의 차량 Tool 실행 ([스키마](docs/PHASE2_GUARDRAILS.md)) |
+| `POST /voice/infer` | - | 오디오(Base64) → 텍스트/의도/응답/오디오(b64) |
 
 ## 프로젝트 구조
 
@@ -51,9 +64,9 @@ intentflow/
 ## 개발 계획
 
 ### 🎯 현재 상태
-- **완료**: HealthCheck API (A1) ✅
-- **진행 중**: Config Setup (A2) 🔄
-- **대기 중**: STT, Embedding, Vector Search, Template Render, TTS, Orchestrate API 등
+- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4)
+- **남은 것**: 실제 Ollama 모델, Edge 실기기, amd64 장비, CI, 텔레그램 알림 ([목록](docs/BLOG_PHASE4_SUMMARY.md))
+- 아래 로드맵은 초기 계획의 기록입니다.
 
 ### 📅 개발 로드맵
 
@@ -110,8 +123,6 @@ make web
 - 📝 테스트 히스토리 관리
 - 🌓 다크 모드 지원
 
-```
-
 ## Docker 환경
 
 IntentFlow는 완전한 Docker 환경을 지원합니다. 상세한 가이드는 [DOCKER_SETUP.md](docs/DOCKER_SETUP.md)를 참고하세요.
@@ -156,4 +167,10 @@ docker compose up -d  # 모든 서비스 컨테이너로
 - **전체 개발 계획**: [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)
 - **작업 흐름**: [task_flow.md](docs/task_master/task_flow.md)
 - **시스템 아키텍처**: [ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **운영 런북**: [OPERATIONAL_RUNBOOK.md](docs/OPERATIONAL_RUNBOOK.md)
+- **Edge–Cloud 계약**: [EDGE_CLOUD_CONTRACT.md](docs/EDGE_CLOUD_CONTRACT.md)
+- **가드레일과 모의 Tool**: [PHASE2_GUARDRAILS.md](docs/PHASE2_GUARDRAILS.md)
+- **평가 보고서**: [PHASE3_EVAL_REPORT.md](docs/PHASE3_EVAL_REPORT.md)
+- **Phase 0~4 회고**: [RETROSPECTIVE_PHASE0_4.md](docs/RETROSPECTIVE_PHASE0_4.md)
+- **핵심 지표 요약**: [BLOG_PHASE4_SUMMARY.md](docs/BLOG_PHASE4_SUMMARY.md)
 - **API 명세**: [API_SPEC.md](docs/API_SPEC.md)

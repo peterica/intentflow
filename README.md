@@ -4,9 +4,9 @@
 
 ## Quickstart
 
-1) 모델/보이스 파일을 `models/`, `voices/`에 배치  
+1) 모델 파일을 `models/`에 배치  
 2) `.env.sample` → `.env` 복사 후 파라미터 조정  
-3) `make up`  # Weaviate, Piper, Orchestrator 컨테이너 기동  
+3) `make up`  # Weaviate, Orchestrator 컨테이너 기동  
 4) `make seed`  # seed.yaml → VDB 업서트(추후 구현)  
 5) `curl http://localhost:8000/health`  
 
@@ -44,7 +44,6 @@ intentflow/
 ├─ web/                    # 프론트엔드 데모
 ├─ intents/                # 의도 정의 및 임포트
 ├─ models/                 # AI 모델 파일들
-├─ voices/                 # TTS 보이스 파일들
 ├─ data/samples/           # 샘플 데이터
 └─ docker-compose.yml      # 컨테이너 설정
 ```
@@ -64,7 +63,7 @@ intentflow/
 - Embedding 서비스 구현
 - Vector Search 구현 (Weaviate)
 - Template Render 구현
-- TTS Synthesize 구현 (Piper)
+- TTS Synthesize 구현 (gTTS)
 - Orchestrate API 완성
 
 #### Week 02: 백업/튜닝 (C1~C2)
@@ -87,8 +86,7 @@ intentflow/
 
 ### 🛠️ 개발 환경 준비사항
 1. **모델 파일**: `models/` 디렉토리에 Whisper 모델 배치
-2. **보이스 파일**: `voices/` 디렉토리에 Piper 모델 배치
-3. **환경 설정**: `.env.sample` → `.env` 복사 및 설정
+2. **환경 설정**: `.env.sample` → `.env` 복사 및 설정
 
 ## 개발 환경 설정
 
@@ -119,7 +117,7 @@ make web
 IntentFlow는 완전한 Docker 환경을 지원합니다. 상세한 가이드는 [DOCKER_SETUP.md](docs/DOCKER_SETUP.md)를 참고하세요.
 
 ```bash
-# 모든 서비스 시작 (Weaviate, Piper, Orchestrator)
+# 모든 서비스 시작 (Weaviate, Orchestrator)
 make up
 
 # 서비스 상태 확인
@@ -137,7 +135,6 @@ make down
 
 **주요 서비스**:
 - **Weaviate**: 벡터 데이터베이스 (port 8080)
-- **Piper**: TTS 서비스 (port 8081)
 - **Orchestrator**: 메인 애플리케이션 (port 8000)
 
 **개발 워크플로우**:

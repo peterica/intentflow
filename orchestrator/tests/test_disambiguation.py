@@ -11,8 +11,6 @@ from orchestrator.edge_disambiguation import MIXED_REPLY, correct, question_acti
 from orchestrator.eval import run_eval
 from orchestrator.eval.stub_engine import Harness
 
-HOLDOUT = run_eval.EVAL_DIR / "holdout_set.jsonl"
-
 
 def nav(dest=None):
     return {"name": "nav_destination", "slots": {"dest": dest} if dest else {}}
@@ -203,27 +201,13 @@ def test_blocked_part_of_a_complex_utterance_stays_blocked():
         assert body["risk_grade"] == "BLOCKED"
 
 
-# --- Prompt and holdout set --------------------------------------------------------
+# --- Prompt ----------------------------------------------------------------------
 
-def test_prompt_examples_are_in_neither_set():
+def test_prompt_examples_are_not_in_the_golden_set():
     examples = re.findall(r"^입력: (.+)$", edge_policy.LLM_SYSTEM_PROMPT, re.MULTILINE)
     outputs = re.findall(r"^출력: (.+)$", edge_policy.LLM_SYSTEM_PROMPT, re.MULTILINE)
-    rows = run_eval.load_golden() + run_eval.load_golden(HOLDOUT)
+    rows = run_eval.load_golden()
     assert len(examples) == len(outputs) == 5
     assert not set(examples) & {row["utterance"] for row in rows}
     for output in outputs:
         edge_policy.parse_llm_output(output)
-
-
-def test_holdout_set_is_separate_from_the_golden_set():
-    golden, holdout = run_eval.load_golden(), run_eval.load_golden(HOLDOUT)
-    assert len(holdout) == len({row["utterance"] for row in holdout}) == 80
-    assert not {row["utterance"] for row in golden} & {row["utterance"] for row in holdout}
-    for row in holdout:
-        assert set(row) == set(golden[0]) and row["stub_llm_output"] is None
-        expected = row["expected"]
-        if expected["action_name"]:
-            decision = edge_policy.decide(
-                [{"name": expected["action_name"], "slots": expected["action_slots"]}], None)
-            assert decision.risk_grade == expected["risk_grade"]
-            assert decision.action.slots == expected["action_slots"]

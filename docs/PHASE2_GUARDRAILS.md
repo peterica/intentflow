@@ -166,7 +166,7 @@ grep '"logger": "security.audit"' logs/orchestrator.log
 |---|---|---|
 | `guardrail_blocked` | 발화·힌트·허용 목록 밖 Tool 차단 | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unknown_tool` |
 | `ambiguous_clarify` | 모호 발화 되묻기 | `ambiguous_utterance` |
-| `tool_rejected` | 그 밖의 거부. `/v1/edge/query`에서는 제안을 버리고 되묻거나 기본 답변을 냄 | `slot_invalid`, `multiple_actions`, `completion_claim`, `media_nav_mixed`, `media_nav_unclear`, `complex_single_action`, `nav_as_media`, `number_not_said`, `invalid_request`, `idempotency_key_invalid` |
+| `tool_rejected` | 그 밖의 거부. `/v1/edge/query`에서는 제안을 버리고 되묻거나 기본 답변을 냄 | `slot_invalid`, `multiple_actions`, `completion_claim`, `media_nav_mixed`, `media_nav_unclear`, `complex_single_action`, `nav_as_media`, `command_lost`, `number_not_requested`, `station_not_requested`, `invalid_request`, `idempotency_key_invalid` |
 | `confirmation_required` | 확인 없는 실행 시도 | `confirmation_missing` |
 | `idempotency_conflict` | 같은 키, 다른 액션 | `idempotency_key_reused` |
 | `tool_applied` | 모의 실행 | `null` |

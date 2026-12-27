@@ -97,7 +97,7 @@ Edge가 "음악 틀어"를 내비로 잘못 분류해 넘겼을 때 LLM도 같�
 
 되묻기의 감사 사유는 `media_nav_mixed`와 `media_nav_unclear`다(이벤트 `tool_rejected`).
 
-반대 방향의 오인(내비를 미디어로)과 발화에 없는 숫자는 이슈 #27에서 더한 `question_action()`이 되묻는다([PHASE7_UNCONFIRMED_ACTIONS.md](PHASE7_UNCONFIRMED_ACTIONS.md)).
+반대 방향의 오인(내비를 미디어로)과 요청하지 않은 값은 이슈 #27에서 더한 `question_action()`이 되묻는다([PHASE7_UNCONFIRMED_ACTIONS.md](PHASE7_UNCONFIRMED_ACTIONS.md)).
 
 ## 5. 규칙 심판
 

@@ -39,11 +39,12 @@ router = APIRouter()
 
 API_KEYS_ENV = "EDGE_API_KEYS"
 
-# Time budget in seconds (contract 7.2). These are targets: cloud latency has not
-# been measured yet.
+# Time budget in seconds (contract 7.2). These are targets: only the LLM has been measured.
 MAX_DEADLINE_S = 2.0
 RETRIEVAL_S = 0.150 + 0.150  # embedding + vector search
-LLM_LIMIT_S = {"ONLINE": 1.200, "DEGRADED": 0.400}
+# No entry: the LLM is not called. Neither model measured in docs/PHASE6_MODEL_BUDGET.md
+# answers within the time a DEGRADED request has.
+LLM_LIMIT_S = {"ONLINE": 1.200}
 RESPONSE_RESERVE_S = 0.100
 LLM_MIN_S = 0.200
 
@@ -223,7 +224,7 @@ class _Query:
 
         # May use the spare time, but leaves the LLM its limit if the deadline allows.
         spare = self.remaining() - RESPONSE_RESERVE_S
-        timeout = min(spare, max(RETRIEVAL_S, spare - LLM_LIMIT_S[self.body.network_state]))
+        timeout = min(spare, max(RETRIEVAL_S, spare - LLM_LIMIT_S.get(self.body.network_state, 0.0)))
         try:
             hits = await _call(search, timeout)
         except Exception as e:
@@ -244,10 +245,13 @@ class _Query:
         return edge_policy.read(template_renderer.render(template))
 
     async def _ask_llm(self) -> edge_policy.Decision:
+        limit = LLM_LIMIT_S.get(self.body.network_state)
+        if limit is None:
+            if self.degraded:  # retrieval failed too, so nothing could answer
+                raise EdgeError("UNAVAILABLE")
+            return self._fallback()
         llm = _llm_service()
-        timeout = min(
-            LLM_LIMIT_S[self.body.network_state], self.remaining() - RESPONSE_RESERVE_S
-        )
+        timeout = min(limit, self.remaining() - RESPONSE_RESERVE_S)
         if llm is None or self.remaining() < LLM_MIN_S:
             return self._fallback()
 

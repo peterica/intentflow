@@ -332,12 +332,33 @@ def test_llm_failure_is_a_degraded_answer(edge, error):
 
 def test_slow_llm_is_cut_off_and_its_answer_dropped(edge):
     def slow(*args, **kwargs):
-        time.sleep(0.6)
+        time.sleep(1.0)
         return SimpleNamespace(text=llm_json("늦은 답변"))
 
     edge.llm.generate_response.side_effect = slow
-    # DEGRADED limits the LLM to 400 ms, well inside this deadline.
-    assert_degraded_fallback(edge.ok(network_state="DEGRADED", deadline_ms=1500))
+    # The LLM gets at most 700 ms of this deadline.
+    assert_degraded_fallback(edge.ok(deadline_ms=800))
+
+
+def test_degraded_request_does_not_call_the_llm(edge):
+    assert_degraded_fallback(edge.ok(network_state="DEGRADED", deadline_ms=1000))
+    edge.search.assert_called_once()
+    edge.llm.generate_response.assert_not_called()
+
+
+def test_degraded_request_still_gets_a_stored_intent(edge):
+    edge.search.return_value = [hit("intent_play_music")]
+    data = edge.ok(network_state="DEGRADED", deadline_ms=1000)
+    assert (data["source"], data["degraded"]) == ("intent", False)
+    assert data["action"] == {"name": "media_play", "slots": {"action": "play"}}
+
+
+def test_degraded_request_is_unavailable_if_retrieval_fails(edge):
+    # Not a 200: the edge would take it for a recovery (contract 8).
+    edge.search.side_effect = RuntimeError("search failed")
+    assert_error(edge.post(payload(network_state="DEGRADED", deadline_ms=1000)),
+                 503, "UNAVAILABLE", "service unavailable")
+    edge.llm.generate_response.assert_not_called()
 
 
 @pytest.mark.parametrize("stage", ["embedding", "llm"])
@@ -362,7 +383,6 @@ def test_result_after_the_deadline_is_dropped(edge, clock, stage):
 
 @pytest.mark.parametrize("state, deadline_ms, spent, expected", [
     ("ONLINE", 2000, 0.0, 1.2),    # LLM limit
-    ("DEGRADED", 1000, 0.0, 0.4),  # LLM limit
     ("ONLINE", 1000, 0.0, 0.9),    # remaining time minus the response reserve
     ("ONLINE", 2000, 1.5, 0.4),    # time already spent counts
 ])
@@ -399,7 +419,7 @@ def test_slow_retrieval_leaves_time_for_the_llm(edge):
         return np.zeros(4)
 
     edge.embed.encode.side_effect = slow
-    data = edge.ok(network_state="DEGRADED", deadline_ms=800)  # 300 ms for retrieval
+    data = edge.ok(deadline_ms=800)  # 300 ms for retrieval
     assert (data["source"], data["degraded"]) == ("llm", True)
 
 

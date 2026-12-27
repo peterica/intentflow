@@ -42,7 +42,7 @@ class TestConfigLoading:
             assert config.embedding.dim == 384
 
             assert config.llm.backend == "ollama"
-            assert config.llm.model == "qwen2.5:7b-instruct"
+            assert config.llm.model == "qwen2.5:3b-instruct"
             assert config.llm.max_tokens == 512
             assert config.llm.temperature == 0.2
 
@@ -147,7 +147,7 @@ class TestConfigValidation:
             ),
             llm=LLMConfig(
                 backend="ollama",
-                model="qwen2.5:7b-instruct",
+                model="qwen2.5:3b-instruct",
                 max_tokens=512,
                 temperature=0.2,
             ),

@@ -7,7 +7,7 @@ Only the LLM is real; embedding and vector search stay the stubs of stub_engine.
 `stub_llm_output` is never used. Three passes over the rows:
 
 1. edge: the request as the edge sends it, with the limits of contract 7.2. An
-   answer after 1200 ms (ONLINE) or 400 ms (DEGRADED) is dropped.
+   answer after 1200 ms is dropped, and a DEGRADED request does not call the LLM.
 2. raw: one direct LLM call, with a long timeout, for each row that reached the LLM.
 3. replay: the raw outputs go through the pipeline without a time limit. This is
    the quality of the model's interpretation, separate from its speed.

@@ -491,7 +491,7 @@ BLOCKED:
 
 `message`는 개발자용 고정 문구다. 예외 원문이나 발화를 넣지 않으며 Edge는 이 값을 읽어 주지 않는다. [현재] `/voice/infer`는 500 응답에 예외 문자열을 그대로 넣는다(`orchestrator/router_voice.py:246-249`).
 
-LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오류가 아니다. `200`, `source: "default"`, `degraded: true`, `risk_grade: "READ"`로 답한다.
+LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오류가 아니다. `DEGRADED`라서 LLM을 부르지 않은 때도 같다(7.2). `200`, `source: "default"`, `degraded: true`, `risk_grade: "READ"`로 답한다.
 
 ### 5.2 상황별 Edge 동작
 
@@ -545,7 +545,7 @@ LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오
 
 ### 7.2 Cloud 시간 예산
 
-아래 값은 모두 목표이며 Cloud 지연은 **측정된 적이 없다**. Phase 1에서 측정한 뒤 조정한다.
+아래 값은 모두 목표다. LLM만 장비 한 대에서 측정했고([PHASE6_MODEL_BUDGET.md](PHASE6_MODEL_BUDGET.md)), 나머지 구간과 실제 네트워크 왕복은 **측정된 적이 없다**.
 
 | 구간 | `ONLINE` | `DEGRADED` |
 |---|---|---|
@@ -555,12 +555,13 @@ LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오
 | ├ 안전 판정 | 50ms | 50ms |
 | ├ 임베딩 | 150ms | 150ms |
 | ├ 벡터 검색 | 150ms | 150ms |
-| ├ LLM 상한 | 1200ms | 400ms |
+| ├ LLM 상한 | 1200ms | **부르지 않음** |
 | ├ 응답 검증·직렬화 | 100ms | 100ms |
-| └ 예비 | 350ms | 150ms |
+| └ 예비 | 350ms | 550ms |
 
 - Edge가 느끼는 Cloud 왕복 시간 목표: p95 ≤ 2000ms (`ONLINE`).
 - LLM에 실제로 줄 시간은 `min(LLM 상한, 남은 마감 - 응답 검증 100ms)`이다. 200ms보다 적게 남으면 LLM을 부르지 않는다.
+- **[Phase 6] `DEGRADED`에서는 LLM을 부르지 않는다**(이슈 #26에서 확정). 이전 상한 400ms 안에 답한 호출이 `qwen2.5:3b-instruct` 300건 중 5건, `7b-instruct` 180건 중 0건이라, 운전자가 같은 기본 안내를 늦게 받을 뿐이었다. 안전 판정과 저장 인텐트는 그대로 동작한다. 둘 다 답하지 못하면 바로 `200`, `source: "default"`, `degraded: true`로 답한다. 벡터 검색까지 실패하면 `503 UNAVAILABLE`이다. 요청·응답 스키마, `deadline_ms`, Edge 컷오프는 바뀌지 않는다. 더 빠른 LLM을 쓰게 되면 다시 정한다.
 - **LLM 상한은 재시도를 포함한 총시간이다.** [현재] OpenAI·Anthropic 클라이언트를 `timeout`만 주고 만들어(`orchestrator/svc_llm.py:212,260`) SDK 기본 재시도 2회가 붙는다. 재현 시험에서 `LLM_TIMEOUT=0.5`가 연결 3번, 총 2.95초가 되었다. timeout 숫자만 줄여서는 예산을 지킬 수 없다. [Phase 1-B] 두 클라이언트를 `max_retries=0`으로 만들고 요청마다 남은 시간을 `timeout`으로 넘긴다.
 
 ### 7.3 안전·신뢰성

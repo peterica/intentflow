@@ -81,7 +81,7 @@ STT, 임베딩, 벡터 DB, TTS는 처음 쓸 때 생성된다. 그래서 모델�
 | 검색과 LLM 모두 실패 | 503 `UNAVAILABLE` |
 | `deadline_ms` 초과 | 504 `DEADLINE_EXCEEDED` |
 
-Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있다. 시간 예산(LLM 상한 ONLINE 1200ms, DEGRADED 400ms)은 계약 §7.2의 **목표값**이다.
+Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있다. 시간 예산(LLM 상한 ONLINE 1200ms, DEGRADED는 LLM을 부르지 않음)은 계약 §7.2의 **목표값**이다.
 
 ## 4. 3겹 가드레일
 
@@ -151,7 +151,7 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 | `INTENT_TOPK`, `INTENT_THRESH` | `5`, `0.85` | 검색 개수와 일치 기준 | |
 | `STT_BACKEND`, `WHISPER_MODEL`, `STT_COMPUTE` | `faster-whisper`, `large-v3`, `int8_float16` | `/voice/infer`의 음성 인식 | |
 | `EMB_MODEL_PATH`, `EMB_DIM` | `/models/bge-small-ko.onnx`, `384` | 임베딩 설정 | |
-| `LLM_PROVIDER`, `LLM_MODEL` | `ollama`, `qwen2.5:7b-instruct` | LLM 공급자와 모델 | |
+| `LLM_PROVIDER`, `LLM_MODEL` | `ollama`, `qwen2.5:3b-instruct` | LLM 공급자와 모델 | |
 | `LLM_MAX_TOKENS`, `LLM_TEMPERATURE` | `512`, `0.2` | LLM 생성 옵션 | |
 | `LLM_BASE_URL` | `http://host.docker.internal:11434` | Ollama 주소. 없으면 `http://localhost:11434`이며, 컨테이너 안에서 `localhost`는 컨테이너 자신이다 | |
 | `LLM_TIMEOUT` | `5.0` | `/voice/infer`의 LLM 제한 시간(초) | |

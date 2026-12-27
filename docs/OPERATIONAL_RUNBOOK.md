@@ -53,7 +53,7 @@ PY
 
 ```bash
 ollama serve                       # 다른 터미널에서
-ollama pull qwen2.5:7b-instruct    # 4.7GB, 처음 한 번
+ollama pull qwen2.5:3b-instruct    # 1.9GB, 처음 한 번
 # .env: LLM_BASE_URL=http://host.docker.internal:11434
 ```
 
@@ -61,7 +61,7 @@ ollama pull qwen2.5:7b-instruct    # 4.7GB, 처음 한 번
 
 ```bash
 docker compose --profile ollama up -d
-docker compose --profile ollama exec ollama ollama pull qwen2.5:7b-instruct
+docker compose --profile ollama exec ollama ollama pull qwen2.5:3b-instruct
 # .env: LLM_BASE_URL=http://ollama:11434
 ```
 
@@ -69,7 +69,9 @@ docker compose --profile ollama exec ollama ollama pull qwen2.5:7b-instruct
 
 Docker Desktop(arm64)의 컨테이너에서 두 주소로 응답을 받는 것까지 확인했다. 프로파일 컨테이너에서 7B 추론, orchestrator 이미지를 포함한 compose 전체 연결, Linux 호스트는 확인하지 않았다. Linux에서는 `host.docker.internal`이 기본으로 없으므로 `extra_hosts`가 필요할 수 있다.
 
-**`qwen2.5:7b-instruct`는 M1 Pro(16GB)에서 1.2초 상한을 거의 지키지 못해** `/v1/edge/query`의 LLM 답변 대부분이 기본 안내로 바뀐다([실측](PHASE5_OLLAMA_EVAL.md)). Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는 기본 안내로 답한다.
+기본 모델은 `qwen2.5:3b-instruct`다. **이미 `.env`에 `LLM_MODEL`이 있으면 그 값이 쓰이므로** 3B로 바꾸려면 직접 고쳐야 한다. `LLM_MODEL=qwen2.5:7b-instruct`로 7B를 쓸 수 있지만, M1 Pro(16GB)에서는 1.2초 상한을 거의 지키지 못해 `/v1/edge/query`의 LLM 답변 대부분이 기본 안내로 바뀐다([실측](PHASE6_MODEL_BUDGET.md)). 3B는 확인 없이 실행되는 동작을 잘못 고를 때가 있다(같은 문서 6절). `network_state`가 `DEGRADED`인 요청은 LLM을 부르지 않는다.
+
+Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는 기본 안내로 답한다.
 
 ## 2. 포트
 
@@ -150,7 +152,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 | 증상 | 원인 | 조치 |
 |---|---|---|
 | 기동 직후 첫 `/v1/edge/query`가 503 또는 504 | 임베딩 모델을 처음 불러오느라 마감을 넘김 | 모델 로딩이 끝난 뒤 다시 요청한다. 스팬 로그의 `retrieval.embed`가 끝났는지 본다. 자동 예열은 없다 |
-| 200이지만 `degraded: true`, `source: "default"` | Ollama 미기동, 모델 없음, 시간 초과(7B에서는 흔하다) | 로그의 "Edge LLM call failed"에서 `error_type`을 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
+| 200이지만 `degraded: true`, `source: "default"` | 요청이 `DEGRADED`(LLM을 부르지 않는 정상 동작), Ollama 미기동, 모델 없음, 시간 초과(7B에서는 흔하다) | 로그의 "Edge LLM call failed"에서 `error_type`을 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
 | `degraded: true`, `source: "llm"` | 검색 실패 | 로그의 "Edge retrieval failed"와 Weaviate의 ready 상태를 확인한다 |
 | 503 `UNAVAILABLE` 지속 | 검색과 LLM이 모두 실패 | 위 두 항목을 확인한다. Weaviate만 살려도 저장 인텐트는 답한다 |
 | 모든 발화가 LLM으로 감 | 인텐트 미적재 | 1절의 적재 명령을 실행한다 |

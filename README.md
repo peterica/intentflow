@@ -64,8 +64,8 @@ intentflow/
 ## 개발 계획
 
 ### 🎯 현재 상태
-- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4), 실제 Ollama 골든셋 [실측](docs/PHASE5_OLLAMA_EVAL.md)(Phase 5)
-- **남은 것**: 1.2초 안에 답하는 LLM 선정, Edge 실기기, amd64 장비, CI, 텔레그램 알림 ([목록](docs/BLOG_PHASE4_SUMMARY.md))
+- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4), 실제 Ollama 골든셋 [실측](docs/PHASE5_OLLAMA_EVAL.md)(Phase 5), 기본 모델 3B [결정](docs/PHASE6_MODEL_BUDGET.md)(Phase 6)
+- **남은 것**: 3B의 확인 없이 실행되는 오답(이슈 #27), Edge 실기기, amd64 장비, CI, 텔레그램 알림 ([목록](docs/BLOG_PHASE4_SUMMARY.md))
 - 아래 로드맵은 초기 계획의 기록입니다.
 
 ### 📅 개발 로드맵

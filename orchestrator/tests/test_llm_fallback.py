@@ -37,7 +37,7 @@ class TestLLMServiceInit:
         with patch.dict(os.environ, {}, clear=True):
             service = LLMService()
             assert service.provider == "ollama"
-            assert service.model == "qwen2.5:7b-instruct"
+            assert service.model == "qwen2.5:3b-instruct"
             assert service.temperature == 0.7
             assert service.max_tokens == 200
             assert service.timeout == 5.0

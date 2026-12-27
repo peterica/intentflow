@@ -46,7 +46,7 @@
 
 ## 남은 과제
 
-1. **실제 Ollama 모델의 속도**: Phase 5에서 연결해 쟀다. `qwen2.5:7b-instruct`는 1.2초 상한을 거의 지키지 못했다. 모델을 바꿀지 정해야 한다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
+1. **실제 LLM의 오답**: 1.2초 상한 때문에 기본 모델을 `qwen2.5:3b-instruct`로 바꿨다. 확인 없이 실행되는 동작을 골든셋 89건당 10~12건 잘못 고른다(이슈 #27, [PHASE6_MODEL_BUDGET.md](PHASE6_MODEL_BUDGET.md)).
 2. **텔레그램 알림**: Alertmanager는 Slack 웹훅 기준이다. `telegram_configs` 전환은 실제 모니터링 배포 시점으로 미뤘다.
 3. **amd64 환경**: Mac(arm64)에서 개발했다. amd64 이미지는 에뮬레이션으로 빌드와 테스트만 했고(PR #10), 실제 장비와 compose 전체 기동은 확인하지 않았다.
 4. **Edge 실기기**: `car-voice-router` 연동, 비행기 모드, `bench/LatencyBench.kt` v3.

@@ -4,11 +4,12 @@ IntentFlow 프로젝트의 Docker 환경 구성 및 컨테이너화 가이드입
 
 ## 개요
 
-IntentFlow는 다음 세 가지 서비스로 구성되어 있습니다:
+IntentFlow는 다음 두 가지 서비스로 구성되어 있습니다:
 
 1. **Weaviate**: 벡터 데이터베이스 (Intent 검색)
-2. **Piper**: TTS(Text-to-Speech) 서비스
-3. **Orchestrator**: FastAPI 기반 메인 애플리케이션
+2. **Orchestrator**: FastAPI 기반 메인 애플리케이션
+
+음성 합성(TTS)은 별도 컨테이너 없이 Orchestrator가 gTTS로 처리하며, 인터넷 연결이 필요합니다.
 
 ## 사전 요구사항
 
@@ -16,7 +17,6 @@ IntentFlow는 다음 세 가지 서비스로 구성되어 있습니다:
 - Docker Compose 2.0 이상
 - 필요한 모델 파일:
   - `models/` 디렉토리에 Whisper 모델
-  - `voices/` 디렉토리에 Piper 음성 모델 (ko_KSS.onnx)
 
 ## 디렉토리 구조
 
@@ -28,7 +28,6 @@ intentflow-dev/
 │   ├── Dockerfile              # Orchestrator 이미지 빌드
 │   └── .dockerignore           # Docker 빌드 제외 파일
 ├── models/                     # AI 모델 파일들 (마운트)
-├── voices/                     # TTS 보이스 파일들 (마운트)
 ├── data/                       # 데이터 디렉토리 (마운트)
 └── intents/                    # Intent 정의 파일들 (마운트)
 ```
@@ -64,7 +63,6 @@ docker compose ps
 # 로그 확인
 docker compose logs -f orchestrator
 docker compose logs -f weaviate
-docker compose logs -f piper
 
 # Health check
 curl http://localhost:8000/health
@@ -94,7 +92,7 @@ weaviate:
   ports:
     - "8080:8080"
   healthcheck:
-    test: ["CMD", "curl", "-f", "http://localhost:8080/v1/.well-known/ready"]
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/.well-known/ready"]
     interval: 30s
     timeout: 10s
     retries: 3
@@ -104,23 +102,6 @@ weaviate:
 - **포트**: 8080
 - **데이터 영속성**: `weav-data` 볼륨에 저장
 - **Health Check**: `/v1/.well-known/ready` 엔드포인트
-
-### Piper (TTS Service)
-
-```yaml
-piper:
-  image: rhasspy/piper
-  container_name: intentflow-piper
-  command: ["--model", "/voices/ko_KSS.onnx"]
-  ports:
-    - "8081:8081"
-  volumes:
-    - ./voices:/voices
-```
-
-- **포트**: 8081
-- **모델**: ko_KSS.onnx (한국어 음성 합성)
-- **볼륨 마운트**: 로컬 `voices/` 디렉토리
 
 ### Orchestrator (Main Application)
 
@@ -135,8 +116,6 @@ orchestrator:
   depends_on:
     weaviate:
       condition: service_healthy
-    piper:
-      condition: service_started
 ```
 
 - **포트**: 8000
@@ -201,7 +180,7 @@ LLM_MODEL=qwen2.5:7b-instruct
 LLM_MAX_TOKENS=512
 LLM_TEMPERATURE=0.2
 
-# TTS (Text-to-Speech)
+# TTS (Text-to-Speech): 현재 구현은 gTTS이며 아래 값은 음성 합성에 쓰이지 않음
 TTS_BACKEND=piper
 PIPER_URL=http://piper:8081
 PIPER_MODEL=/voices/ko_KSS.onnx
@@ -216,12 +195,10 @@ API_PORT=8000
 모든 서비스는 동일한 Docker 네트워크에서 실행됩니다:
 
 - `intentflow-weaviate`: 서비스명으로 접근 가능
-- `intentflow-piper`: 서비스명으로 접근 가능
 - `intentflow-orchestrator`: 서비스명으로 접근 가능
 
 내부 통신:
 - Orchestrator → Weaviate: `http://weaviate:8080`
-- Orchestrator → Piper: `http://piper:8081`
 
 ## 데이터 영속성
 
@@ -230,7 +207,6 @@ API_PORT=8000
 
 ### Bind Mounts
 - `./models`: AI 모델 파일들
-- `./voices`: TTS 음성 모델
 - `./data`: 애플리케이션 데이터
 - `./intents`: Intent 정의 파일
 - `./orchestrator/logs`: 애플리케이션 로그
@@ -241,7 +217,7 @@ API_PORT=8000
 
 ```bash
 # 로컬에서 개발하면서 컨테이너 서비스만 사용
-make up  # Weaviate, Piper 시작
+docker compose up -d weaviate  # Weaviate만 시작
 
 # 로컬에서 Orchestrator 실행
 make run
@@ -300,7 +276,6 @@ docker compose build orchestrator 2>&1 | tee build.log
 # 사용 중인 포트 확인
 lsof -i :8000
 lsof -i :8080
-lsof -i :8081
 
 # docker-compose.yml에서 포트 변경
 ports:
@@ -362,9 +337,6 @@ curl http://localhost:8000/health
 
 # Weaviate
 curl http://localhost:8080/v1/.well-known/ready
-
-# Piper (구성 필요시)
-curl http://localhost:8081/health
 ```
 
 ## 모니터링 (선택사항)
@@ -382,7 +354,6 @@ open http://localhost:3000
 - [Docker 공식 문서](https://docs.docker.com/)
 - [Docker Compose 공식 문서](https://docs.docker.com/compose/)
 - [Weaviate 문서](https://weaviate.io/developers/weaviate)
-- [Piper TTS](https://github.com/rhasspy/piper)
 
 ## 다음 단계
 

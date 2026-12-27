@@ -21,22 +21,6 @@ services:
       start_period: 40s
     restart: unless-stopped
 
-  piper:
-    image: rhasspy/piper
-    container_name: intentflow-piper
-    command: ["--model", "/voices/ko_KSS.onnx"]
-    volumes:
-      - ./voices:/voices
-    ports:
-      - "8081:8081"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    restart: unless-stopped
-
   orchestrator:
     build:
       context: ./orchestrator
@@ -53,8 +37,6 @@ services:
     depends_on:
       weaviate:
         condition: service_healthy
-      piper:
-        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
       interval: 30s

@@ -64,7 +64,7 @@ GRAFANA_PORT=3000
 ALERTMANAGER_PORT=9093
 
 # Slack Alerts (optional)
-SLACK_WEBHOOK_URL=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
+ALERT_WEBHOOK_URL=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
 ```
 
 ## Deployment Options
@@ -222,8 +222,9 @@ http://localhost:3000
 # Dashboards are auto-provisioned from monitoring/grafana/dashboards/
 
 # Configure Slack alerts
-# Edit monitoring/alertmanager/alertmanager.yml
-# Add your Slack webhook URL
+# Set ALERT_WEBHOOK_URL in .env (never commit it), then recreate the container:
+docker compose -f docker-compose.monitoring.yml up -d alertmanager
+# If it is empty, Alertmanager still runs but sends no notifications.
 ```
 
 ### 3. Test End-to-End

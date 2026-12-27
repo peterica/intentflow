@@ -49,10 +49,21 @@ services:
       - "9093:9093"
     volumes:
       - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - ./monitoring/alertmanager/alertmanager.no-webhook.yml:/etc/alertmanager/alertmanager.no-webhook.yml
       - alertmanager_data:/alertmanager
+    environment:
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+    # Alertmanager does not expand environment variables in its config, so the
+    # webhook URL is passed through a file. "$$" keeps the URL out of the command.
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - '--config.file=/etc/alertmanager/alertmanager.yml'
-      - '--storage.path=/alertmanager'
+      - |
+        config=/etc/alertmanager/alertmanager.no-webhook.yml
+        if [ -n "$$ALERT_WEBHOOK_URL" ]; then
+          config=/etc/alertmanager/alertmanager.yml
+          (umask 077 && printf '%s' "$$ALERT_WEBHOOK_URL" > /tmp/slack_api_url) || exit 1
+        fi
+        exec /bin/alertmanager --config.file="$$config" --storage.path=/alertmanager
     restart: unless-stopped
     networks:
       - monitoring

@@ -52,5 +52,5 @@
 4. **Edge 실기기**: `car-voice-router` 연동, 비행기 모드, `bench/LatencyBench.kt` v3.
 5. **CI 없음**: GitHub Actions가 없다. `make eval-gate`는 사람이 직접 실행한다.
 6. **실제 LLM 품질**: 스텁 평가만 했다. `LLM_PROVIDER=anthropic`은 동작하지 않고 Codex는 지원하지 않는다.
-7. **대시보드와 알림**: 기존 대시보드 3종은 등록되지 않고, 알림 규칙은 앱이 내보내지 않는 지표를 본다.
+7. **대시보드와 알림**: 기존 Grafana 대시보드 3종은 `{"dashboard": ...}` 래퍼 형식 때문에 자동 등록되지 않는다("Dashboard title cannot be empty"). 새 대시보드만 래퍼 없이 만들고 3종은 고치지 않기로 했다. 알림 규칙은 앱이 내보내지 않는 지표를 본다.
 8. **`/voice/infer`**: 인증이 없고 발화 일부를 로그에 남긴다.

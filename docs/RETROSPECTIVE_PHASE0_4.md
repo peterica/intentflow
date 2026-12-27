@@ -86,7 +86,7 @@
 1. 실제 Ollama 모델 연결과 해석 품질 측정
 2. Edge 실기기 연동, 비행기 모드, `bench/LatencyBench.kt` v3
 3. 실제 지연을 재서 SLO, 마감 예산, 알림 임계값 보정
-4. 기존 대시보드 형식과 알림 규칙을 새 지표에 맞게 수정
+4. 기존 Grafana 대시보드 3종(`intent_analytics`, `pipeline_performance`, `system_overview`) 수정. `{"dashboard": ...}` 래퍼 때문에 "Dashboard title cannot be empty" 오류로 등록되지 않는다. Phase 3에서는 새 대시보드만 래퍼 없이 만들고 3종은 고치지 않기로 했다. 알림 규칙과 함께 새 지표에 맞추는 일도 남아 있다
 5. 텔레그램 알림 전환(실제 모니터링 배포 시)
 6. GitHub Actions에서 테스트와 `make eval-gate` 실행
 7. 실제 amd64 장비 검증

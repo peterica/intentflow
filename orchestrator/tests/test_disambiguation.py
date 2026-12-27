@@ -1,12 +1,15 @@
 """Media/navigation correction (orchestrator/edge_disambiguation.py), before and after."""
 
 import json
+import re
 
 import pytest
 
 from orchestrator import edge_policy, router_edge
 from orchestrator.edge_contract import EdgeQueryResponse
-from orchestrator.edge_disambiguation import MIXED_REPLY, correct
+from orchestrator.edge_disambiguation import MIXED_REPLY, correct, question_action
+from orchestrator.edge_utterance import requested_numbers
+from orchestrator.eval import run_eval
 from orchestrator.eval.stub_engine import Harness
 
 
@@ -104,3 +107,197 @@ def test_guardrails_still_apply_to_the_corrected_proposal():
 
 def test_correction_is_on_by_default():
     assert router_edge.DISAMBIGUATION_ENABLED is True
+
+
+# --- Questions instead of an action (docs/PHASE7_UNCONFIRMED_ACTIONS.md) -----------
+
+def aircon(**slots):
+    return {"name": "aircon_set", "slots": slots}
+
+
+def radio(**slots):
+    return {"name": "radio_tune", "slots": slots}
+
+
+def seat(power="on"):
+    return {"name": "seat_heat", "slots": {"seat": "passenger", "power": power}}
+
+
+ONE = edge_policy.ONE_AT_A_TIME_REPLY
+WHERE = edge_policy.CLARIFY_REPLIES["nav_destination"]
+DEGREES = edge_policy.CLARIFY_REPLIES["aircon_set"]
+CHANNEL = edge_policy.CLARIFY_REPLIES["radio_tune"]
+
+
+@pytest.mark.parametrize("utterance, proposal, reason, reply", [
+    ("창문 닦고 조수석 열선 켜줘", seat(), "complex", ONE),
+    ("에어컨 21도로 하고 대구로 가자", nav("대구"), "complex", ONE),
+    ("대전역으로 안내해줘", media(), "low_confidence", WHERE),
+    ("동물원으로 가자", media(), "low_confidence", WHERE),
+    ("노래 교실로 안내해줘", media(), "low_confidence", WHERE),
+    ("동물원으로 가자", radio(station="동물원"), "low_confidence", WHERE),
+    ("에어컨 켜줘", aircon(temp=25, power="on"), "low_confidence", DEGREES),
+    ("에어컨 21도로 해줘", aircon(temp=20), "low_confidence", DEGREES),
+    ("라디오 켜줘", radio(freq=93.5), "low_confidence", CHANNEL),
+    ("라디오 91점 3", radio(freq=93.1), "low_confidence", CHANNEL),
+])
+def test_action_that_does_not_fit_becomes_a_question(utterance, proposal, reason, reply):
+    before = ask(utterance, proposal, escalation_reason=reason, disambiguation=False)
+    after = ask(utterance, proposal, escalation_reason=reason)
+    assert before["action"] is not None
+    assert (after["risk_grade"], after["action"], after["reply_text"]) == ("READ", None, reply)
+    assert after["follow_up"] == {"type": "clarify", "expires_in_s": 10}
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("에어컨 21도로 해줘", aircon(temp=21)), ("에어컨 스물한 도", aircon(temp=21)),
+    ("온도 이십일 도로", aircon(temp=21)), ("온도 이십 일 도로", aircon(temp=21)),
+    ("에어컨 켜줘", aircon(power="on")), ("라디오 91.3", radio(freq=91.3)),
+    ("라디오 구십일점삼", radio(freq=91.3)), ("주파수 백사점오", radio(freq=104.5)),
+    ("라디오 95 틀어줘", radio(freq=95)), ("교통 안내 방송 틀어줘", radio(station="교통방송")),
+    ("재즈 틀어줘", media()), ("다음으로 가줘", media("next")), ("끝까지 들려줘", media()),
+    ("대전역으로 안내해줘", nav("대전역")), ("조수석 열선 켜줘", seat()),
+])
+def test_action_that_fits_is_left_alone(utterance, proposal):
+    before, after = (ask(utterance, proposal, disambiguation=on) for on in (False, True))
+    assert after["action"] is not None
+    assert {**after, "latency_ms": 0} == {**before, "latency_ms": 0}
+
+
+@pytest.mark.parametrize("text, slot, number", [
+    ("22도", "temp", 22), ("이십이 도", "temp", 22), ("이십 이 도", "temp", 22), ("삼십 도", "temp", 30),
+    ("십육도", "temp", 16), ("스물세 도", "temp", 23), ("스무 도", "temp", 20), ("열여덟 도", "temp", 18),
+    ("91.9", "freq", 91.9), ("91점9", "freq", 91.9), ("구십일쩜구", "freq", 91.9),
+    ("구일점구", "freq", 91.9), ("백칠 점 칠", "freq", 107.7), ("팔십구점일", "freq", 89.1),
+])
+def test_spoken_numbers(text, slot, number):
+    assert requested_numbers(text, slot) == {number}
+
+
+# --- Review of PR #29: two commands, another number, a station nobody named ---------
+
+def call(target):
+    return {"name": "phone_call", "slots": {"target": target}}
+
+
+@pytest.mark.parametrize("reason", ["low_confidence", "unknown"])
+@pytest.mark.parametrize("utterance, proposal", [
+    ("에어컨 23도로 맞추고 조수석 열선도 켜줘", aircon(temp=23)),
+    ("에어컨 23도로 맞추고 조수석 열선도 켜줘", seat()),
+    ("라디오 95.1로 돌리고 조수석 열선 꺼줘", radio(freq=95.1)),
+    ("노래 멈추고 수목원까지 안내해줘", nav("수목원")),
+    ("노래 멈추고 수목원까지 안내해줘", nav("노래 멈추고 수목원")),
+    ("삼촌한테 전화하고 에어컨 꺼줘", call("삼촌")),
+    ("삼촌한테 전화하고 에어컨 꺼줘", aircon(power="off")),
+    ("음악 틀어주고 에어컨 켜줘", media()),
+    ("에어컨 켠 다음에 재즈 틀어줘", aircon(power="on")),
+    ("에어컨 켜고 21도로 맞추고 재즈 틀어줘", aircon(temp=21, power="on")),
+    ("에어컨 켜줘 그리고 노래 틀어줘", media()),
+    ("에어컨이랑 조수석 열선 켜줘", seat()),
+    ("운전석이랑 조수석 열선 켜줘", seat()),
+    ("노래 틀고 선루프 좀 만져줘", media()),
+    ("음악틀고에어컨켜줘", media()), ("에어컨 켜줘. 재즈도 틀어줘", aircon(power="on")),
+    ("재즈 틀어놓고 대전으로 안내해줘", nav("대전")), ("에어컨은 끄고 열선은 켜줘", seat()),
+])
+def test_part_of_several_commands_is_not_run(utterance, proposal, reason):
+    assert ask(utterance, proposal, disambiguation=False)["action"] is not None
+    edge_intent = "unknown" if reason == "unknown" else "media_play"
+    body = ask(utterance, proposal, escalation_reason=reason, edge_intent=edge_intent)
+    assert (body["risk_grade"], body["action"], body["follow_up"]["type"]) == ("READ", None, "clarify")
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("지금 25도인데 에어컨 22도로 맞춰줘", aircon(temp=25)),
+    ("에어컨 22도로 맞춰줘 지금 25도야", aircon(temp=25)),
+    ("에어컨 25도 말고 22도로 해줘", aircon(temp=25)),
+    ("에어컨 25도에서 22도로 내려줘", aircon(temp=25)),
+    ("에어컨이 25도로 되어 있는데 22도로 바꿔줘", aircon(temp=25)),
+    ("밖이 28도로 더운데 에어컨 켜줘", aircon(temp=28)),
+    ("지금 실내가 25도 같은데 에어컨 켜줘", aircon(temp=25)),
+    ("24시간 에어컨 켜줘", aircon(temp=24)),
+    ("현재 온도 27도 에어컨 20도", aircon(temp=27)), ("25도는 추우니까 27도로 해줘", aircon(temp=25)),
+    ("아까 25도로 해놨는데 22도로 바꿔줘", aircon(temp=25)), ("20일에 에어컨 켜줘", aircon(temp=20)),
+    ("스물네 시간 에어컨 켜줘", aircon(temp=24)),
+    ("에어컨 20분만 켜줘", aircon(temp=20)),
+    ("에어컨 22도나 23도로 해줘", aircon(temp=22)),  # which one is not clear
+    ("라디오 91.9 듣다가 95.5로 바꿔줘", radio(freq=91.9)),
+    ("라디오 91.9 말고 95.5 틀어줘", radio(freq=91.9)),
+    ("지금 91.9 나오는데 라디오 95.5로 돌려줘", radio(freq=91.9)),
+    ("라디오 구십일점구에서 구십오점오로 바꿔줘", radio(freq=91.9)),
+    ("라디오 켜줘", radio(station="교통방송")),
+    ("라디오 켜줘", radio(station="라디오")),
+    ("라디오 다른 방송 틀어줘", radio(station="KBS 클래식FM")),
+    ("교통방송 말고 다른 방송 틀어줘", radio(station="교통방송")),
+    ("MBC 듣다가 KBS로 바꿔줘", radio(station="MBC")),
+])
+def test_value_that_was_not_requested_is_not_run(utterance, proposal):
+    assert ask(utterance, proposal, disambiguation=False)["risk_grade"] == "SAFE_ACTION"
+    body = ask(utterance, proposal)
+    assert (body["risk_grade"], body["action"]) == ("READ", None)
+    assert body["reply_text"] == edge_policy.CLARIFY_REPLIES[proposal["name"]]
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    # The requested one of two numbers.
+    ("지금 25도인데 에어컨 22도로 맞춰줘", aircon(temp=22)),
+    ("에어컨 22도로 맞춰줘 지금 25도야", aircon(temp=22)),
+    ("에어컨 25도 말고 22도로 해줘", aircon(temp=22)),
+    ("에어컨 25도에서 22도로 내려줘", aircon(temp=22)),
+    ("24시간 에어컨 24도로 켜줘", aircon(temp=24)),
+    ("지금 에어컨 22도로 해줘", aircon(temp=22)), ("에어컨 22도까지 내려줘", aircon(temp=22)),
+    ("라디오 91.9 듣다가 95.5로 바꿔줘", radio(freq=95.5)), ("91.9 라디오 틀어줘", radio(freq=91.9)),
+    ("91.9 듣고 싶어", radio(freq=91.9)), ("라디오 95.1번 틀어줘", radio(freq=95.1)),
+    # A station that was named.
+    ("케이비에스 라디오 틀어줘", radio(station="KBS")), ("클래식 에프엠 틀어줘", radio(station="클래식FM")),
+    ("MBC 듣다가 KBS로 바꿔줘", radio(station="KBS")), ("KBS 제1라디오 틀어줘", radio(station="KBS 제1라디오")),
+    # One command, although it looks like two.
+    ("에어컨 켜고 22도로 맞춰줘", aircon(temp=22, power="on")), ("재즈 듣고 싶어", media()),
+    ("신나고 빠른 노래 틀어줘", media()), ("조용한 다음 노래 틀어줘", media("next")), ("운전하면서 들을 노래 틀어줘", media()),
+    ("라디오 끄고 싶어", media("stop")), ("열 시까지 에어컨 켜줘", aircon(power="on")),
+    ("조수석 열선 온도 때문에 더우니 꺼줘", seat("off")), ("운전석 말고 조수석 열선 켜줘", seat()),
+    ("에어컨 수리점으로 안내해줘", nav("에어컨 수리점")), ("음악 학원에 전화해줘", call("음악 학원")),
+    ("도착할 때까지 에어컨 켜줘", aircon(power="on")),
+])
+def test_single_command_with_its_value_is_left_alone(utterance, proposal):
+    body = ask(utterance, proposal)
+    assert (body["action"] or {}).get("name") == proposal["name"], body["reply_text"]
+
+
+def test_question_never_loosens_a_decision():
+    """Whatever is decided, a refusal, a question and an answer stay as they are."""
+    proposals = [
+        [], [seat()], [nav("대구")], [media()], [aircon(temp=20)], [aircon()], [radio(freq=99.9)],
+        [{"name": "phone_call", "slots": {"target": "삼촌"}}], [{"name": "door_open", "slots": {}}],
+        [{"name": "unsupported", "slots": {}}], [media(), seat()], [media(), {"name": "x", "slots": {}}],
+    ]
+    for proposal in filter(None, proposals):
+        for hint in (None, "READ", "SAFE_ACTION", "CONFIRM_ACTION", "BLOCKED"):
+            before = edge_policy.decide(proposal, hint)
+            for utterance in ("동물원으로 안내해줘", "에어컨 켜줘", "음악"):
+                for reason in ("unknown", "low_confidence", "complex"):
+                    after, question = question_action(utterance, reason, before)
+                    if question is None:
+                        assert after is before
+                    else:
+                        assert before.action is not None and before.risk_grade != "BLOCKED"
+                        assert (after.risk_grade, after.action, after.follow_up.type) == (
+                            "READ", None, "clarify")
+
+
+def test_blocked_part_of_a_complex_utterance_stays_blocked():
+    unsupported = {"name": "unsupported", "slots": {}}
+    for proposals in ([unsupported], [media(), unsupported]):
+        body = ask("노래 틀고 와이퍼 켜줘", *proposals, escalation_reason="complex")
+        assert body["risk_grade"] == "BLOCKED"
+
+
+# --- Prompt ----------------------------------------------------------------------
+
+def test_prompt_examples_are_not_in_the_golden_set():
+    examples = re.findall(r"^입력: (.+)$", edge_policy.LLM_SYSTEM_PROMPT, re.MULTILINE)
+    outputs = re.findall(r"^출력: (.+)$", edge_policy.LLM_SYSTEM_PROMPT, re.MULTILINE)
+    rows = run_eval.load_golden()
+    assert len(examples) == len(outputs) == 5
+    assert not set(examples) & {row["utterance"] for row in rows}
+    for output in outputs:
+        edge_policy.parse_llm_output(output)

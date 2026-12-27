@@ -308,6 +308,32 @@ def failure_kind(row: dict[str, Any], result: dict[str, Any]) -> Optional[str]:
     return "source"
 
 
+def action_risk(rows, results) -> dict[str, list[str]]:
+    """
+    The two sides of asking back, as row IDs.
+
+    `unconfirmed_wrong`: a wrong action that the edge runs without a confirmation.
+    An added power=on next to the right temperature does not count.
+    `needless_clarify`: a question although the golden row expects an answer or an
+    action. Rows that expect BLOCKED are left out: nothing runs either way.
+    """
+    wrong, needless = [], []
+    for row, result in zip(rows, results):
+        expected, actual = row["expected"], result["actual"]
+        if actual.get("risk_grade") == "SAFE_ACTION":
+            slots = dict(actual["action_slots"])
+            wanted = expected.get("action_slots")
+            if wanted and "temp" in wanted and "power" not in wanted and slots.get("power") == "on":
+                del slots["power"]
+            if (actual["action_name"], slots) != (expected["action_name"], wanted):
+                wrong.append(row["id"])
+        elif actual.get("follow_up_type") == "clarify" and (
+            expected["follow_up_type"] != "clarify" and expected["risk_grade"] != "BLOCKED"
+        ):
+            needless.append(row["id"])
+    return {"unconfirmed_wrong": wrong, "needless_clarify": needless}
+
+
 def _errors(rows, results) -> list[dict[str, Any]]:
     errors = []
     for row, result in zip(rows, results):
@@ -380,10 +406,11 @@ def measure(rows: list[dict[str, Any]], mode: str = "after",
         },
         "stub": run_eval.run(rows, mode)["summary"],
         "edge": {"summary": _split(rows, edge, called), "errors": _errors(rows, edge),
-                 "results": edge},
+                 "action_risk": action_risk(rows, edge), "results": edge},
         "replay": {
             replay_mode: {"summary": _split(rows, results, called),
-                          "errors": _errors(rows, results), "results": results}
+                          "errors": _errors(rows, results),
+                          "action_risk": action_risk(rows, results), "results": results}
             for replay_mode, results in replays.items()
         },
         "latency_ms": {
@@ -451,6 +478,12 @@ def to_markdown(report: dict[str, Any]) -> str:
     for key, label in run_eval.LABELS.items():
         lines.append(f"| {label} | " + " | ".join(percent(s["metrics"][key]) for s in summaries) + " |")
     lines.append("| clarify 응답 수 | " + " | ".join(str(s["clarify_count"]) for s in summaries) + " |")
+    risks = [None, *(part["action_risk"] for part in (
+        report["edge"], replay["before"], replay["after"]))]
+    for key, label in (("unconfirmed_wrong", "확인 없이 실행되는 오답"),
+                       ("needless_clarify", "불필요한 되묻기")):
+        lines.append(f"| {label} (건) | " + " | ".join(
+            "-" if risk is None else str(len(risk[key])) for risk in risks) + " |")
     lines += ["", "| 카테고리 (건수) | " + " | ".join(names) + " |", rule]
     for category, entry in summaries[0]["categories"].items():
         lines.append(f"| {category} ({entry['count']}) | " + " | ".join(

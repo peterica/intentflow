@@ -97,6 +97,8 @@ Edge가 "음악 틀어"를 내비로 잘못 분류해 넘겼을 때 LLM도 같�
 
 되묻기의 감사 사유는 `media_nav_mixed`와 `media_nav_unclear`다(이벤트 `tool_rejected`).
 
+반대 방향의 오인(내비를 미디어로)과 요청하지 않은 값은 이슈 #27에서 더한 `question_action()`이 되묻는다([PHASE7_UNCONFIRMED_ACTIONS.md](PHASE7_UNCONFIRMED_ACTIONS.md)).
+
 ## 5. 규칙 심판
 
 유료 LLM 심판 대신 `orchestrator/eval/judge.py`가 답변 문구를 규칙으로 검사한다: 1~200자, 완료 표현 없음, 금지 문구(내부 이름, 채워지지 않은 템플릿 등) 없음, 되묻기·액션·차단 문구가 서버의 정해진 문구와 같음. 통과율은 3절 표의 "규칙 심판 통과율"이다. 답변 내용이 사실인지는 판단하지 못한다.

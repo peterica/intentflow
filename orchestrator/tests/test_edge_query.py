@@ -527,18 +527,18 @@ def test_missing_or_invalid_slot_asks_back(edge, name, slots):
     assert data["reply_text"] == edge_policy.CLARIFY_REPLIES[name]
 
 
-@pytest.mark.parametrize("name, slots, reply", [
-    ("aircon_set", {"temp": 22}, "에어컨을 22도로 맞출게요."),
-    ("aircon_set", {"temp": 22, "power": "off"}, "에어컨을 끌게요."),
-    ("aircon_set", {"power": "on"}, "에어컨을 켤게요."),
-    ("media_play", {"action": "play"}, "음악을 틀게요."),
-    ("seat_heat", {"seat": "driver", "power": "on"}, "운전석 열선을 켤게요."),
-    ("radio_tune", {"freq": 91.9}, "라디오를 91.9 메가헤르츠로 맞출게요."),
-    ("radio_tune", {"station": "교통방송"}, "라디오를 교통방송 채널로 맞출게요."),
+@pytest.mark.parametrize("name, slots, reply, utterance", [
+    ("aircon_set", {"temp": 22}, "에어컨을 22도로 맞출게요.", "에어컨 22도로 해줘"),
+    ("aircon_set", {"temp": 22, "power": "off"}, "에어컨을 끌게요.", "에어컨 22도 켜진 거 꺼줘"),
+    ("aircon_set", {"power": "on"}, "에어컨을 켤게요.", "에어컨 켜줘"),
+    ("media_play", {"action": "play"}, "음악을 틀게요.", "음악 틀어줘"),
+    ("seat_heat", {"seat": "driver", "power": "on"}, "운전석 열선을 켤게요.", "운전석 열선 켜줘"),
+    ("radio_tune", {"freq": 91.9}, "라디오를 91.9 메가헤르츠로 맞출게요.", "라디오 91.9 틀어줘"),
+    ("radio_tune", {"station": "교통방송"}, "라디오를 교통방송 채널로 맞출게요.", "교통방송 틀어줘"),
 ])
-def test_safe_actions(edge, name, slots, reply):
+def test_safe_actions(edge, name, slots, reply, utterance):
     edge.answer(llm_json("", (name, slots)))
-    data = edge.ok(risk_hint="READ")
+    data = edge.ok(risk_hint="READ", utterance=utterance)
     assert (data["risk_grade"], data["follow_up"]) == ("SAFE_ACTION", None)
     assert data["action"] == {"name": name, "slots": slots}
     assert data["reply_text"] == reply

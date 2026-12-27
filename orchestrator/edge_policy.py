@@ -52,6 +52,8 @@ INTENT_ACTIONS: dict[str, dict[str, Any]] = {
     "intent_volume_down": {"name": "volume_set", "slots": {}},
 }
 
+# The examples must not appear in the golden or the OOD set, or their scores would
+# measure copying.
 LLM_SYSTEM_PROMPT = """너는 차량 음성 비서의 해석기다. 사용자의 말을 해석해 JSON 객체 하나만 출력한다. 다른 글은 쓰지 않는다.
 형식: {"reply_text": "답변", "actions": [{"name": "...", "slots": {...}}]}
 - 정보를 묻는 말이면 actions는 []이고 reply_text에 한국어 존댓말로 두 문장, 150자 이내로 답한다.
@@ -64,7 +66,19 @@ LLM_SYSTEM_PROMPT = """너는 차량 음성 비서의 해석기다. 사용자의
 - phone_call: target(전화할 대상)
 - seat_heat: seat("driver"|"passenger"), power("on"|"off")
 - radio_tune: freq(숫자 87.5~108.0) 또는 station(방송국 이름) 중 하나
-목록에 없는 조작이면 name을 "unsupported"로 한다."""
+목록에 없는 조작이면 name을 "unsupported"로 한다.
+예:
+입력: 온도 21도로
+출력: {"reply_text": "온도를 21도로 맞출게요.", "actions": [{"name": "aircon_set", "slots": {"temp": 21}}]}
+입력: 대전역으로 안내
+출력: {"reply_text": "대전역으로 안내할게요.", "actions": [{"name": "nav_destination", "slots": {"dest": "대전역"}}]}
+입력: 삼촌한테 전화
+출력: {"reply_text": "삼촌에게 전화할게요.", "actions": [{"name": "phone_call", "slots": {"target": "삼촌"}}]}
+입력: 플레이리스트
+출력: {"reply_text": "무엇을 할까요?", "actions": [{"name": "media_play", "slots": {}}]}
+입력: 정비소는 언제 열어
+출력: {"reply_text": "보통 아침 아홉 시쯤 열어요.", "actions": []}
+정보를 묻는 말에도 반드시 위와 같은 JSON 객체 하나만 출력한다."""
 
 # "...꺼", "꺼줘", "끄고": a command, not "꺼지면" or "꺼졌어" in a question.
 _COMMAND_END = r"(?:\s*(?:줘|줘요|주세요|줄래|줄래요|라|봐|요))?(?=\s|$|[.,!?~])"

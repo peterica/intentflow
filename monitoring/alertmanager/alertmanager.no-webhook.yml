@@ -1,0 +1,7 @@
+# Used when ALERT_WEBHOOK_URL is empty: alerts show in the Alertmanager UI
+# but no notification is sent.
+route:
+  receiver: 'none'
+
+receivers:
+  - name: 'none'

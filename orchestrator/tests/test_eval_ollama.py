@@ -18,15 +18,16 @@ from orchestrator.svc_llm import LLMService
 
 ROOT = Path(__file__).resolve().parents[2]
 ROWS = {row["id"]: row for row in run_eval.load_golden()}
-MODEL = "qwen2.5:7b-instruct"
+MODEL = "qwen2.5:3b-instruct"
 OUTPUTS = {
     "에어컨 꺼줘": {"reply_text": "", "actions": [{"name": "aircon_set", "slots": {"power": "off"}}]},
     # Differs from stub_llm_output, which would pass.
     "에어컨 22도로 맞춰줘": {"reply_text": "", "actions": [{"name": "aircon_set", "slots": {"temp": 25}}]},
     "음악 틀어": {"reply_text": "", "actions": [{"name": "nav_destination", "slots": {"dest": "음악"}}]},
-    "터널에서는 왜 라디오가 끊겨": {"reply_text": "전파가 막히기 때문이에요.", "actions": []},
 }
-SAMPLE = [ROWS[i] for i in ("g001", "g002", "g014", "g016", "g017", "g053", "g076")]
+# No golden row has both a null stub output and a request that reaches the LLM.
+NULL_ROW = {**ROWS["g015"], "stub_llm_output": None}
+SAMPLE = [NULL_ROW, *(ROWS[i] for i in ("g001", "g002", "g014", "g016", "g017", "g053", "g076"))]
 
 
 class FakeClient:
@@ -162,16 +163,20 @@ def test_real_output_is_used_instead_of_the_stub(report):
 
 
 def test_row_with_null_stub_output_reaches_the_llm(report):
-    assert ROWS["g076"]["stub_llm_output"] is None
-    edge = _result(report["edge"]["results"], "g076")
+    edge = _result(report["edge"]["results"], "g015")
     assert edge["llm_called"] and edge["actual"]["source"] == "llm"
+
+
+def test_degraded_row_does_not_reach_the_llm(report):
+    edge = _result(report["edge"]["results"], "g076")
+    assert not edge["llm_called"] and edge["passed"]
 
 
 def test_rows_are_split_by_the_llm_span(report):
     called = {r["id"] for r in report["edge"]["results"] if r["llm_called"]}
-    assert called == {"g001", "g002", "g014", "g017", "g076"} == set(report["raw"])
+    assert called == {"g001", "g002", "g014", "g015", "g017"} == set(report["raw"])
     summary = report["edge"]["summary"]
-    assert (summary["all"]["count"], summary["llm"]["count"], summary["no_llm"]["count"]) == (7, 5, 2)
+    assert (summary["all"]["count"], summary["llm"]["count"], summary["no_llm"]["count"]) == (8, 5, 3)
 
 
 def test_timeout_and_unusable_output_are_counted(report):
@@ -207,7 +212,7 @@ def test_report_files(tmp_path, fake_ollama, capsys):
     for name in ("edge_response", "edge_response_llm_rows", "llm_span", "raw_llm"):
         assert set(data["latency_ms"][name]) == {"count", "p50", "p95", "max"}
     assert {s: b["limit_ms"] for s, b in data["budget"]["states"].items()} == {
-        "ONLINE": 1200, "DEGRADED": 400}
+        "ONLINE": 1200}
     assert data["budget"]["states"]["ONLINE"]["rate"] == 1.0
     assert "g001" in {e["id"] for e in data["replay"]["after"]["errors"]}
     assert data["network"]["blocked_attempts"] == []

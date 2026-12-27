@@ -17,7 +17,7 @@ DEFAULT_LLM_PROVIDER = "ollama"
 DEFAULT_LLM_MODELS = {
     "openai": "gpt-4-turbo",
     "anthropic": "claude-3-sonnet-20240229",
-    "ollama": "qwen2.5:7b-instruct",
+    "ollama": "qwen2.5:3b-instruct",
     "claude-cli": "haiku",
 }
 

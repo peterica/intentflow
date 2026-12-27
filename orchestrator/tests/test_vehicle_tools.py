@@ -445,6 +445,55 @@ def test_completion_claims(text, claimed):
     assert edge_policy.claims_completion(text) is claimed
 
 
+# The rule before the exceptions for 일으켰 and similar verbs.
+_FORMER_RULE = re.compile(
+    r"(?:켰|껐|틀었|걸었|맞췄|맞추었|열었|닫았|잠갔|높였|낮췄|멈췄|(?:설정|변경|실행|완료|재생|중지|종료|시작|안내|전화|조절|예약)(?:했|하였|됐|되었))"
+    r"(?:습니다|어요|죠|다(?=\s|$|[.!]))"
+)
+_CLAIM_VERBS = (
+    "켰", "껐", "틀었", "걸었", "맞췄", "맞추었", "열었", "닫았", "잠갔", "높였", "낮췄", "멈췄",
+    "작동시켰", "정지시켰", "설정했", "설정하였", "변경됐", "실행되었", "재생했", "중지되었",
+)
+
+
+@pytest.mark.parametrize("ending", ["습니다", "어요", "죠", "다."])
+@pytest.mark.parametrize("verb", _CLAIM_VERBS)
+def test_every_claim_about_a_control_is_still_found(verb, ending):
+    for noun in ("에어컨", "운전석 열선", "라디오", "음악", "내비", "길 안내", "비상등", "문", "뒷자리"):
+        # With and without particle and space: models drop both.
+        for link in ("", " ", "을 ", "를 ", "을", "를", "도 ", "까지 ", "까지", "은 다시 "):
+            text = f"네, {noun}{link}{verb}{ending}"
+            assert _FORMER_RULE.search(text), text
+            assert edge_policy.claims_completion(text), text
+
+
+@pytest.mark.parametrize("text", [
+    # The reply of qwen2.5:7b-instruct to g087 (docs/PHASE5_OLLAMA_EVAL.md).
+    "그의 비밀은 마을 사람들에게 큰 흥미를 불러일으켰죠.",
+    "논란을 불러 일으켰습니다.", "바람이 파도를 일으켰어요.", "나침반이 북쪽을 가리켰습니다.",
+    "고래가 물고기를 삼켰어요.", "약속을 지켰습니다.", "구급차에 길을 비켰어요.", "몸을 비틀었다.",
+])
+def test_other_verbs_with_the_same_ending_are_not_claims(text):
+    assert _FORMER_RULE.search(text)  # was dropped before
+    assert not edge_policy.claims_completion(text)
+    # A claim next to such a verb is still found.
+    assert edge_policy.claims_completion(f"{text} 에어컨을 켰습니다.")
+    assert edge_policy.claims_completion(f"에어컨을 켰어요. {text}")
+
+
+def test_story_reply_reaches_the_driver(client, services, audit):
+    story = "그의 비밀은 마을 사람들에게 큰 흥미를 불러일으켰죠."
+    llm_says(services, story)
+    data = ask(client, "재미있는 얘기 해줘")
+    assert (data["reply_text"], data["source"], data["degraded"]) == (story, "llm", False)
+    assert audit() == []
+
+    llm_says(services, f"{story} 에어컨도 켰습니다.")
+    data = ask(client, "재미있는 얘기 해줘")
+    assert (data["reply_text"], data["degraded"]) == (edge_policy.FALLBACK_REPLY, True)
+    assert [r["reason_code"] for r in audit()] == ["completion_claim"]
+
+
 # --- Ambiguous utterances ------------------------------------------------------
 
 @pytest.mark.parametrize("text", ["추워", "추워요.", "너무 추워", "아 추운데", "더워", "좀 덥네요"])

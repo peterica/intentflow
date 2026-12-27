@@ -109,7 +109,7 @@ LLM_API_KEY=sk-ant-...
 #### Ollama (Local)
 ```bash
 LLM_PROVIDER=ollama
-LLM_MODEL=qwen2.5:7b-instruct
+LLM_MODEL=qwen2.5:3b-instruct
 LLM_BASE_URL=http://localhost:11434
 # No API key required
 ```

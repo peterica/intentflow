@@ -68,7 +68,7 @@ Configuration for the LLM fallback system.
 
 ```bash
 LLM_PROVIDER=ollama           # Provider: ollama, openai, anthropic, claude-cli (default: ollama)
-LLM_MODEL=qwen2.5:7b-instruct # Model name
+LLM_MODEL=qwen2.5:3b-instruct # Model name
 LLM_MAX_TOKENS=512            # Maximum tokens to generate
 LLM_TEMPERATURE=0.2           # Temperature (0.0-2.0)
 ```

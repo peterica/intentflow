@@ -170,7 +170,7 @@ PYTHONPATH=.:orchestrator LOG_LEVEL=ERROR python -m orchestrator.eval.run_eval -
 
 ## 8. 한계와 미검증
 
-- 스텁 LLM이라 실제 Ollama 모델의 해석 품질, 실제 임베딩의 검색 품질, 실제 지연을 재지 않았다.
+- 스텁 LLM이라 실제 Ollama 모델의 해석 품질, 실제 임베딩의 검색 품질, 실제 지연을 재지 않았다. 실제 Ollama의 측정은 [PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)에 있다.
 - 골든셋과 보정 규칙을 같은 사람이 같은 때 만들었다. 규칙이 처음 보는 발화에서 얼마나 맞는지는 모른다.
 - 미디어 단어 자체가 오타이면 보정하지 못한다. "으막 트러"에 LLM이 `nav_destination {"dest": "음악"}`을 제안하면 "음악으로 안내를 시작할까요?"라고 되묻는다. 실행 전 확인은 거친다. 틀린 동작을 정답으로 굳히지 않으려고 골든셋에는 넣지 않았다.
 - 저장 인텐트 `intent_time_now`의 문구 `{time_now}`가 치환되지 않은 채 답변으로 나간다(`template_renderer`는 `{{now_hm}}` 형식을 쓴다). 이 작업 전부터 있던 결함이며 범위 밖이라 고치지 않았다.

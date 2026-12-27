@@ -153,6 +153,8 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 | `EMB_MODEL_PATH`, `EMB_DIM` | `/models/bge-small-ko.onnx`, `384` | 임베딩 설정 | |
 | `LLM_PROVIDER`, `LLM_MODEL` | `ollama`, `qwen2.5:7b-instruct` | LLM 공급자와 모델 | |
 | `LLM_MAX_TOKENS`, `LLM_TEMPERATURE` | `512`, `0.2` | LLM 생성 옵션 | |
+| `LLM_BASE_URL` | `http://host.docker.internal:11434` | Ollama 주소. 없으면 `http://localhost:11434`이며, 컨테이너 안에서 `localhost`는 컨테이너 자신이다 | |
+| `LLM_TIMEOUT` | `5.0` | `/voice/infer`의 LLM 제한 시간(초) | |
 | `TTS_BACKEND`, `PIPER_URL`, `PIPER_MODEL` | `piper`, … | 검증만 하고 쓰지 않음. 합성은 gTTS | |
 | `API_HOST`, `API_PORT` | `0.0.0.0`, `8000` | `/config` 표시용. 실제 포트는 uvicorn 실행 인자가 정함 | |
 | `EDGE_API_KEYS` | 비어 있음 | `/v1` 엔드포인트의 기기별 키. **비어 있으면 모두 401** | **예** |
@@ -163,8 +165,6 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 
 | 변수 | 기본값 | 용도 | 비밀 |
 |---|---|---|---|
-| `LLM_BASE_URL` | `http://localhost:11434` | Ollama 주소. 컨테이너 안에서 `localhost`는 컨테이너 자신이다 | |
-| `LLM_TIMEOUT` | `5.0` | `/voice/infer`의 LLM 제한 시간(초) | |
 | `LLM_API_KEY` | 비어 있음 | 유료 공급자용. 이 프로젝트에서는 쓰지 않음 | **예** |
 | `EMB_MODEL_NAME` | `jhgan/ko-sroberta-multitask` | 실제로 쓰는 임베딩 모델 | |
 | `FALLBACK_ENABLED`, `FALLBACK_THRESH` | `true`, `0.50` | LLM 폴백 사용 여부와 `/voice/infer`의 하한 | |

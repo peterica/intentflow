@@ -41,7 +41,7 @@
 
 ## Phase 2: 가드레일과 Mock Tool
 
-- **산출물**: 이슈 #18, PR #21, 커밋 `87cf180`. **이 문서를 쓰는 시점에 머지 전이라 머지 커밋은 없다.** 3겹 가드레일, `authorize()`, Mock Tool 8종, `Idempotency-Key`, 감사 로그. 상세는 [PHASE2_GUARDRAILS.md](PHASE2_GUARDRAILS.md).
+- **산출물**: 이슈 #18, PR #21, 커밋 `87cf180`, 머지 `aaa2479`. 3겹 가드레일, `authorize()`, Mock Tool 8종, `Idempotency-Key`, 감사 로그. 상세는 [PHASE2_GUARDRAILS.md](PHASE2_GUARDRAILS.md).
 - **수치**: 신규 테스트 159건 통과, 회귀 0건. 방어 시나리오 50건 중 차단 대상 39건 모두 차단, 정상 대조군 11건 오탐 0건(PR #21).
 - **잘된 것**: 해석과 모의 실행이 같은 권한 검사 함수를 쓴다. 규칙이 두 벌로 갈라지지 않는다.
 - **어려웠던 것**: 차단 규칙을 넓히면 정상 발화가 걸린다. "차 속도 올려"는 막고 "재생 속도 올려"는 통과시켜야 해서 대조군을 함께 늘렸다. 저장 인텐트에 "더워"가 온도 올리기로 등록된 것도 이때 발견했다.
@@ -49,7 +49,7 @@
 
 ## Phase 3: 평가와 관측
 
-- **산출물**: 이슈 #19, PR #22, 커밋 `76c0ae5`(**머지 전**). 골든셋 89건, 오프라인 하네스, 미디어/내비 보정, 스팬, `GET /metrics`, `make eval-gate`. 상세는 [PHASE3_EVAL_REPORT.md](PHASE3_EVAL_REPORT.md).
+- **산출물**: 이슈 #19, PR #22, 커밋 `76c0ae5`, 머지 `f8a09e8`. 골든셋 89건, 오프라인 하네스, 미디어/내비 보정, 스팬, `GET /metrics`, `make eval-gate`. 상세는 [PHASE3_EVAL_REPORT.md](PHASE3_EVAL_REPORT.md).
 - **수치** (**스텁 LLM**, `orchestrator/eval/reports/eval_both.md`)
 
   | | 보정 전 | 보정 후 |
@@ -64,7 +64,7 @@
 
 ## Phase 4: 정리
 
-- **산출물**: 이슈 #20과 이 문서의 PR. [ARCHITECTURE.md](ARCHITECTURE.md), [OPERATIONAL_RUNBOOK.md](OPERATIONAL_RUNBOOK.md), 이 회고, [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md), README.
+- **산출물**: 이슈 #20, PR #23, 머지 `2dcfdd8`. [ARCHITECTURE.md](ARCHITECTURE.md), [OPERATIONAL_RUNBOOK.md](OPERATIONAL_RUNBOOK.md), 이 회고, [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md), README.
 - **수치**: 새 측정은 없다. 런북의 인텐트 적재 명령을 실제 Weaviate와 임베딩 모델로 실행해 25건 적재를 확인했다.
 - **배운 것**: 이전 런북에는 없는 운영 URL, Kubernetes 명령, 쓰지 않는 Qdrant가 적혀 있었다. 실행해 보지 않은 런북은 금방 틀린다.
 
@@ -83,7 +83,7 @@
 
 ## 다음 단계
 
-1. 실제 Ollama 모델 연결과 해석 품질 측정
+1. ~~실제 Ollama 모델 연결과 해석 품질 측정~~ Phase 5에서 측정했다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md))
 2. Edge 실기기 연동, 비행기 모드, `bench/LatencyBench.kt` v3
 3. 실제 지연을 재서 SLO, 마감 예산, 알림 임계값 보정
 4. 기존 Grafana 대시보드 3종(`intent_analytics`, `pipeline_performance`, `system_overview`) 수정. `{"dashboard": ...}` 래퍼 때문에 "Dashboard title cannot be empty" 오류로 등록되지 않는다. Phase 3에서는 새 대시보드만 래퍼 없이 만들고 3종은 고치지 않기로 했다. 알림 규칙과 함께 새 지표에 맞추는 일도 남아 있다

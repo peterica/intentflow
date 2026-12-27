@@ -4,16 +4,18 @@ Offline evaluation of /v1/edge/query against the golden set.
     PYTHONPATH=.:orchestrator python -m orchestrator.eval.run_eval --mode both
     make eval-gate    # exit 1 if a metric is below orchestrator/eval/baseline.json
 
-No network, model or paid API is used (stub_engine.py).
+No network, model or paid API is used (stub_engine.py), unless a real local model is
+asked for with `--provider ollama` (ollama_engine.py, docs/PHASE5_OLLAMA_EVAL.md).
 """
 
 import argparse
+import contextlib
 import json
 import logging
 import os
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 EVAL_DIR = Path(__file__).resolve().parent
 GOLDEN = EVAL_DIR / "golden_set.jsonl"
@@ -160,10 +162,9 @@ def to_markdown(reports: list[dict[str, Any]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def trace(row: dict[str, Any]) -> str:
-    """Send one row and return its spans as a table, in order of their start."""
-    from orchestrator.eval.stub_engine import Harness
-
+@contextlib.contextmanager
+def capture_spans() -> Iterator[list[dict[str, Any]]]:
+    """Collect every span that ends inside the block."""
     spans: list[dict[str, Any]] = []
     handler = logging.Handler()
     handler.emit = lambda record: spans.append(record.span)
@@ -172,13 +173,20 @@ def trace(row: dict[str, Any]) -> str:
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
     try:
-        with Harness() as harness:
-            harness.ask(row)  # the first request also pays for one-time setup
-            spans.clear()
-            harness.ask(row)
+        yield spans
     finally:
         logger.removeHandler(handler)
         logger.setLevel(level)
+
+
+def trace(row: dict[str, Any]) -> str:
+    """Send one row and return its spans as a table, in order of their start."""
+    from orchestrator.eval.stub_engine import Harness
+
+    with capture_spans() as spans, Harness() as harness:
+        harness.ask(row)  # the first request also pays for one-time setup
+        spans.clear()
+        harness.ask(row)
     lines = [f"trace_id: {spans[0]['trace_id']}", "",
              "| name | span_id | parent_span_id | duration_ms |", "|---|---|---|---|"]
     for span in sorted(spans, key=lambda s: s["start_time"]):
@@ -196,12 +204,32 @@ def _to_json(data: Any) -> str:
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
 
 
+def _main_ollama(args: argparse.Namespace, rows: list[dict[str, Any]]) -> int:
+    from orchestrator.eval import ollama_engine
+
+    try:
+        report = ollama_engine.measure(rows, args.mode)
+    except ollama_engine.OllamaUnavailable as e:
+        print(f"STOP: {e}")
+        return 1
+    markdown = ollama_engine.to_markdown(report)
+    print(markdown, end="")
+    _write(args.out_json or REPORTS / f"ollama_{args.mode}.json", _to_json(report))
+    _write(args.out_md or REPORTS / f"ollama_{args.mode}.md", markdown)
+    if report["network"]["blocked_attempts"]:
+        print("FAIL: a connection to another host than Ollama was attempted")
+        return 1
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--golden", type=Path, default=GOLDEN)
+    parser.add_argument("--provider", choices=["stub", "ollama"], default="stub",
+                        help="ollama: measure the real model at LLM_BASE_URL")
     parser.add_argument("--mode", choices=["after", "before", "both"], default="after")
-    parser.add_argument("--out-json", type=Path, help="default: reports/eval_<mode>.json")
-    parser.add_argument("--out-md", type=Path, help="default: reports/eval_<mode>.md")
+    parser.add_argument("--out-json", type=Path, help="default: reports/eval_<mode>.json, or ollama_<mode>.json")
+    parser.add_argument("--out-md", type=Path, help="default: reports/eval_<mode>.md, or ollama_<mode>.md")
     parser.add_argument("--baseline", type=Path, default=BASELINE)
     parser.add_argument("--gate", action="store_true", help="exit 1 on a regression; writes no report")
     parser.add_argument("--update-baseline", action="store_true")
@@ -209,8 +237,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.mode == "both" and (args.gate or args.update_baseline):
         parser.error("--gate and --update-baseline need a single mode")
+    if args.provider == "ollama" and (
+        args.mode == "both" or args.gate or args.update_baseline or args.trace
+    ):
+        parser.error("--provider ollama needs a single mode and has no gate, baseline or trace")
 
     rows = load_golden(args.golden)
+    if args.provider == "ollama":
+        return _main_ollama(args, rows)
     if args.trace:
         row = next((row for row in rows if row["id"] == args.trace), None)
         if row is None:

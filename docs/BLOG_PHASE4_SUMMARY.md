@@ -20,7 +20,7 @@
 | 전체 테스트 통과 | 337 → 662 | Phase 1 종료 → Phase 3. 실패 25, 오류 15는 그대로 | PR #22 |
 | 신규 테스트 | 133 / 159 / 166 | Phase 1-B / 2 / 3 | PR #11, #21, #22 |
 
-**쓰면 안 되는 숫자**: Phase 3 보고서의 스팬 시간(1ms 미만)은 임베딩·검색·LLM이 스텁이라 실제 지연이 아니다. "정확도 100%"도 품질이 아니라 회귀 기준이다. 실제 서비스 지연과 실제 LLM 품질은 측정하지 않았다.
+**쓰면 안 되는 숫자**: Phase 3 보고서의 스팬 시간(1ms 미만)은 임베딩·검색·LLM이 스텁이라 실제 지연이 아니다. "정확도 100%"도 품질이 아니라 회귀 기준이다. 실제 서비스 지연은 측정하지 않았다. 실제 LLM의 값은 [PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)에 있다.
 
 ## 타임라인
 
@@ -46,11 +46,11 @@
 
 ## 남은 과제
 
-1. **실제 Ollama 모델**: `qwen2.5:7b-instruct`(4.7GB)를 연결하지 않았다. compose에 ollama 서비스도 없다.
+1. **실제 Ollama 모델의 속도**: Phase 5에서 연결해 쟀다. `qwen2.5:7b-instruct`는 1.2초 상한을 거의 지키지 못했다. 모델을 바꿀지 정해야 한다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
 2. **텔레그램 알림**: Alertmanager는 Slack 웹훅 기준이다. `telegram_configs` 전환은 실제 모니터링 배포 시점으로 미뤘다.
 3. **amd64 환경**: Mac(arm64)에서 개발했다. amd64 이미지는 에뮬레이션으로 빌드와 테스트만 했고(PR #10), 실제 장비와 compose 전체 기동은 확인하지 않았다.
 4. **Edge 실기기**: `car-voice-router` 연동, 비행기 모드, `bench/LatencyBench.kt` v3.
 5. **CI 없음**: GitHub Actions가 없다. `make eval-gate`는 사람이 직접 실행한다.
-6. **실제 LLM 품질**: 스텁 평가만 했다. `LLM_PROVIDER=anthropic`은 동작하지 않고 Codex는 지원하지 않는다.
+6. **실제 LLM 품질**: Phase 5의 측정은 장비 한 대, 89건이고 정보 답변의 내용은 채점하지 않았다. `LLM_PROVIDER=anthropic`은 동작하지 않고 Codex는 지원하지 않는다.
 7. **대시보드와 알림**: 기존 Grafana 대시보드 3종은 `{"dashboard": ...}` 래퍼 형식 때문에 자동 등록되지 않는다("Dashboard title cannot be empty"). 새 대시보드만 래퍼 없이 만들고 3종은 고치지 않기로 했다. 알림 규칙은 앱이 내보내지 않는 지표를 본다.
 8. **`/voice/infer`**: 인증이 없고 발화 일부를 로그에 남긴다.

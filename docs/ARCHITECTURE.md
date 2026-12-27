@@ -63,6 +63,9 @@ STT, 임베딩, 벡터 DB, TTS는 처음 쓸 때 생성된다. 그래서 모델�
    2겹  허용 목록·슬롯·등급·확인       vehicle_tools.authorize()
           |
           v
+        발화와 맞지 않으면 되묻기      edge_disambiguation.question_action()
+          |
+          v
    3겹  길이·완료 표현 제한, 액션 문구는 서버가 작성
           |
           v

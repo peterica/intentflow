@@ -69,7 +69,7 @@ docker compose --profile ollama exec ollama ollama pull qwen2.5:3b-instruct
 
 Docker Desktop(arm64)의 컨테이너에서 두 주소로 응답을 받는 것까지 확인했다. 프로파일 컨테이너에서 7B 추론, orchestrator 이미지를 포함한 compose 전체 연결, Linux 호스트는 확인하지 않았다. Linux에서는 `host.docker.internal`이 기본으로 없으므로 `extra_hosts`가 필요할 수 있다.
 
-기본 모델은 `qwen2.5:3b-instruct`다. **이미 `.env`에 `LLM_MODEL`이 있으면 그 값이 쓰이므로** 3B로 바꾸려면 직접 고쳐야 한다. `LLM_MODEL=qwen2.5:7b-instruct`로 7B를 쓸 수 있지만, M1 Pro(16GB)에서는 1.2초 상한을 거의 지키지 못해 `/v1/edge/query`의 LLM 답변 대부분이 기본 안내로 바뀐다([실측](PHASE6_MODEL_BUDGET.md)). 3B는 확인 없이 실행되는 동작을 잘못 고를 때가 있다(같은 문서 6절). `network_state`가 `DEGRADED`인 요청은 LLM을 부르지 않는다.
+기본 모델은 `qwen2.5:3b-instruct`다. **이미 `.env`에 `LLM_MODEL`이 있으면 그 값이 쓰이므로** 3B로 바꾸려면 직접 고쳐야 한다. `LLM_MODEL=qwen2.5:7b-instruct`로 7B를 쓸 수 있지만, M1 Pro(16GB)에서는 1.2초 상한을 거의 지키지 못해 `/v1/edge/query`의 LLM 답변 대부분이 기본 안내로 바뀐다([실측](PHASE6_MODEL_BUDGET.md)). 3B는 확인 없이 실행되는 동작을 잘못 고를 때가 있다([실측](PHASE7_UNCONFIRMED_ACTIONS.md)). `network_state`가 `DEGRADED`인 요청은 LLM을 부르지 않는다.
 
 Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는 기본 안내로 답한다.
 

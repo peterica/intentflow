@@ -138,6 +138,8 @@ class StructuredFormatter(logging.Formatter):
         for key, value in record.__dict__.items():
             if key not in skip_attrs and not key.startswith('_'):
                 log_entry[key] = value
+        if isinstance(log_entry.get("span"), dict):
+            log_entry.update(log_entry.pop("span"))
 
         # Add exception info if present
         if record.exc_info:

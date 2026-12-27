@@ -1,4 +1,4 @@
-.PHONY: up down seed run web venv deps build logs ps health clean rebuild
+.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate
 
 # Python 환경
 venv:
@@ -45,3 +45,13 @@ run:
 
 web:
 	python -m http.server -d web 5500
+
+# 오프라인 평가 (docs/PHASE3_EVAL_REPORT.md) - 네트워크·모델·유료 API 불필요
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+
+eval:
+	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode both
+
+# 기준선보다 낮아진 지표가 있으면 exit 1
+eval-gate:
+	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode after --gate --baseline orchestrator/eval/baseline.json

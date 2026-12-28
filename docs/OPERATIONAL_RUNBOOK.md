@@ -236,19 +236,17 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ## 8. 릴리스 체크리스트
 
-`dev`와 `main`의 PR과 push에서는 GitHub Actions(`.github/workflows/ci.yml`)가 테스트와 `make eval-gate`를 실행한다. 아래의 레거시 테스트 파일 5개는 CI에서 제외했으므로 그 파일의 회귀는 직접 확인한다.
+`dev`와 `main`의 PR과 push에서는 GitHub Actions(`.github/workflows/ci.yml`)가 모든 테스트와 `make eval-gate`를 실행한다. 이전에 제외했던 레거시 5개 파일도 포함한다.
 
 - [ ] **CI**: PR의 `CI` 검사가 통과했다.
-- [ ] **전체 테스트**: 제외된 파일까지 보려면 파일별로 따로 실행하고 기준선과 비교한다.
+- [ ] **전체 테스트**: CI와 같은 명령으로 실행하고 기준선과 비교한다.
 
   ```bash
   pip install -r orchestrator/requirements-dev.txt
-  for f in orchestrator/tests/test_*.py; do
-    PYTHONPATH=.:orchestrator python -m pytest -q -rA -p no:cacheprovider "$f"
-  done
+  PYTHONPATH=.:orchestrator python -m pytest -q -rs orchestrator/tests
   ```
 
-  현재 기준선은 통과 922, 실패 25, 오류 15, 건너뜀 21이다. 실패·오류는 `test_llm_fallback`, `test_fallback_integration`, `test_monitoring`, `test_integration_b3`, `test_e2e_voice`에만 있어야 한다.
+  Phase 12 브랜치를 Phase 11 머지(`ddb87cc`) 위에 리베이스한 뒤 로컬 Python 3.11에서 **1421 passed, 21 skipped, 0 failed, 0 errors**를 확인했다. 이전 런북의 922와 CI 주석의 914는 오래된 수치라 현재 기준선에 쓰지 않는다. 복구 전 `ddb87cc`의 제외 파일 5개를 각각 실행하면 총 **34 passed, 25 failed, 15 errors, 1 skipped**였다. `test_llm_fallback`은 SDK 모의 경로, `test_fallback_integration`은 설정·전역 서비스 모의, `test_monitoring`은 Prometheus 가족 이름·전역 레지스트리, `test_integration_b3`는 `Mock` 누락, `test_e2e_voice`는 삭제된 `llm` 속성이 원인이었다. 모두 테스트 코드만 복구했다.
 - [ ] **회귀 게이트**: `make eval-gate`가 `GATE PASS`로 끝난다(CI에서도 실행한다).
 - [ ] **계약 검증**: 계약 문서나 `edge_contract.py`를 바꿨다면 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §10의 스크립트를 실행한다.
 - [ ] **비밀값**: 변경 내용에 키, 웹훅 주소, 개인정보가 없다.

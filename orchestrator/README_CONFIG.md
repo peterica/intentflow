@@ -107,7 +107,7 @@ TOOL_IDEMPOTENCY_TTL_S=300   # Idempotency-Key lifetime of /v1/tools/execute, se
 
 `POST /v1/edge/query` and `POST /v1/tools/execute` accept `Authorization: Bearer <key>` for any key in the list.
 Remove a key and restart to revoke that device. If the list is empty, every request
-is rejected with 401. `/health`, `/config` and `/voice/infer` do not use these keys.
+is rejected with 401. `/health` and `/config` do not use these keys. `/voice/infer` uses the separate optional `VOICE_API_KEYS` setting.
 
 ## Usage Examples
 

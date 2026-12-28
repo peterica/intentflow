@@ -11,7 +11,7 @@ This module orchestrates the complete voice inference workflow:
 5. Reply text → Audio output (TTS)
 """
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 import base64
 import os
 from importlib import import_module
@@ -78,8 +78,15 @@ INTENT_TOPK = int(os.getenv("INTENT_TOPK", "5"))
 logger.info(f"Voice Router configured: threshold={INTENT_THRESH}, topk={INTENT_TOPK}")
 
 
-@router.post("/infer", response_model=VoiceInferResponse)
-async def voice_infer(req: VoiceInferRequest, request: Request = None):
+def _require_voice_auth(request: Request) -> None:
+    """Preserve the local demo when no voice key is configured."""
+    voice_keys = [key.strip() for key in os.getenv("VOICE_API_KEYS", "").split(",") if key.strip()]
+    if voice_keys and not bearer_matches(request, voice_keys):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+@router.post("/infer", response_model=VoiceInferResponse, dependencies=[Depends(_require_voice_auth)])
+async def voice_infer(req: VoiceInferRequest):
     """
     Voice inference endpoint - Full pipeline integration.
 
@@ -96,10 +103,6 @@ async def voice_infer(req: VoiceInferRequest, request: Request = None):
     Returns:
         VoiceInferResponse with transcript, candidates, reply text, and TTS audio
     """
-    voice_keys = [key.strip() for key in os.getenv("VOICE_API_KEYS", "").split(",") if key.strip()]
-    if voice_keys and (request is None or not bearer_matches(request, voice_keys)):
-        raise HTTPException(status_code=401, detail="Unauthorized")
-
     pipeline_start = time.time()
     step_timings = {}
 

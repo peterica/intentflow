@@ -1,132 +1,208 @@
 {
   "uid": "intentflow-intent-analytics",
   "title": "IntentFlow - Intent Analytics",
-  "tags": ["intentflow", "intent", "business"],
+  "tags": [
+    "intentflow",
+    "intent",
+    "business"
+  ],
   "timezone": "browser",
-  "schemaVersion": 16,
-  "version": 1,
-  "refresh": "10s",
+  "schemaVersion": 38,
+  "version": 2,
+  "refresh": "15s",
   "time": {
     "from": "now-6h",
     "to": "now"
   },
   "panels": [
     {
-      "title": "Intent Match Rate",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "targets": [
-        {
-          "expr": "rate(intent_matches_total{source=\"vector_search\"}[5m])",
-          "legendFormat": "Vector Search Matches"
-        },
-        {
-          "expr": "rate(intent_matches_total{source=\"llm_fallback\"}[5m])",
-          "legendFormat": "LLM Fallback Matches"
-        }
-      ],
-      "yaxes": [
-        {"format": "ops", "label": "Matches/sec"},
-        {"format": "short"}
-      ]
-    },
-    {
-      "title": "LLM Fallback Rate",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "targets": [
-        {
-          "expr": "llm_fallback_rate",
-          "legendFormat": "Fallback Rate"
-        }
-      ],
-      "yaxes": [
-        {"format": "percentunit", "label": "Fallback Rate", "max": 1},
-        {"format": "short"}
-      ],
-      "alert": {
-        "conditions": [
-          {
-            "evaluator": {"params": [0.35], "type": "gt"},
-            "operator": {"type": "and"},
-            "query": {"params": ["A", "15m", "now"]},
-            "reducer": {"params": [], "type": "avg"},
-            "type": "query"
+      "title": "Answers by Source",
+      "type": "timeseries",
+      "description": "intent: stored intent. llm: model. guard: safety rule or question without the model. default: fixed reply.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
           }
-        ],
-        "name": "High Fallback Rate"
-      }
-    },
-    {
-      "title": "Intent Confidence Distribution",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, rate(intent_confidence_score_bucket[10m]))",
-          "legendFormat": "P95"
         },
+        "overrides": []
+      },
+      "targets": [
         {
-          "expr": "histogram_quantile(0.75, rate(intent_confidence_score_bucket[10m]))",
-          "legendFormat": "P75"
+          "refId": "A",
+          "expr": "sum by (source) (rate(edge_query_requests_total{source!=\"error\"}[5m]))",
+          "legendFormat": "{{source}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1
+    },
+    {
+      "title": "LLM Call Ratio",
+      "type": "timeseries",
+      "description": "Edge queries that neither a rule nor a stored intent answered.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
         },
-        {
-          "expr": "histogram_quantile(0.50, rate(intent_confidence_score_bucket[10m]))",
-          "legendFormat": "P50"
-        }
-      ],
-      "yaxes": [
-        {"format": "percentunit", "label": "Confidence Score", "max": 1},
-        {"format": "short"}
-      ]
-    },
-    {
-      "title": "Top Intents (Last Hour)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "topk(10, sum by (intent_id) (rate(intent_matches_total[1h])))",
-          "legendFormat": "{{ intent_id }}"
+          "refId": "A",
+          "expr": "sum(rate(edge_stage_duration_seconds_count{stage=\"llm\"}[5m])) / sum(rate(edge_query_duration_seconds_count[5m]))",
+          "legendFormat": "LLM called"
         }
       ],
-      "yaxes": [
-        {"format": "ops", "label": "Matches/sec"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2
     },
     {
-      "title": "LLM Token Usage",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
-      "targets": [
-        {
-          "expr": "rate(llm_token_usage_total{token_type=\"prompt\"}[5m])",
-          "legendFormat": "{{ model }} - Prompt Tokens"
+      "title": "Risk Grade Share",
+      "type": "timeseries",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
         },
-        {
-          "expr": "rate(llm_token_usage_total{token_type=\"completion\"}[5m])",
-          "legendFormat": "{{ model }} - Completion Tokens"
-        }
-      ],
-      "yaxes": [
-        {"format": "short", "label": "Tokens/sec"},
-        {"format": "short"}
-      ]
-    },
-    {
-      "title": "Intent Match Success Rate",
-      "type": "singlestat",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "sum(rate(intent_matches_total{source=\"vector_search\"}[1h])) / sum(rate(intent_matches_total[1h]))",
-          "legendFormat": ""
+          "refId": "A",
+          "expr": "sum by (risk_grade) (rate(edge_query_requests_total{source!=\"error\"}[5m])) / ignoring (risk_grade) group_left () sum(rate(edge_query_requests_total{source!=\"error\"}[5m]))",
+          "legendFormat": "{{risk_grade}}"
         }
       ],
-      "format": "percentunit",
-      "valueName": "current",
-      "thresholds": "0.5,0.7,0.9"
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3
+    },
+    {
+      "title": "Mock Tool Executions by Tool (Last Hour)",
+      "type": "timeseries",
+      "description": "Requests to /v1/tools/execute with any outcome. Intent IDs are not exported.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (tool) (increase(tool_executions_total[1h]))",
+          "legendFormat": "{{tool}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4
+    },
+    {
+      "title": "Degraded Answer Ratio",
+      "type": "timeseries",
+      "description": "Line: warning threshold of EdgeDegradedAnswers.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.3
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(edge_degraded_total[5m])) / sum(rate(edge_query_duration_seconds_count[5m]))",
+          "legendFormat": "degraded"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5
+    },
+    {
+      "title": "Stored Intent Match Rate (Last Hour)",
+      "type": "stat",
+      "description": "Vector searches that ended in an answer from a stored intent.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(edge_query_requests_total{source=\"intent\"}[1h])) or vector(0)) / sum(rate(edge_stage_duration_seconds_count{stage=\"search\"}[1h]))",
+          "legendFormat": "matched"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6
     }
   ]
 }

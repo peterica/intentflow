@@ -225,6 +225,7 @@ http://localhost:3000
 # Set ALERT_WEBHOOK_URL in .env (never commit it), then recreate the container:
 docker compose -f docker-compose.monitoring.yml up -d alertmanager
 # If it is empty, Alertmanager still runs but sends no notifications.
+# For Telegram see docs/OPERATIONAL_RUNBOOK.md, "Alertmanager".
 ```
 
 ### 3. Test End-to-End
@@ -340,26 +341,19 @@ Access: `http://localhost:3000`
 1. System Overview
 2. Pipeline Performance
 3. Intent Analytics
+4. Edge Cloud Tracing
 
 ### Prometheus Metrics
 
 Access: `http://localhost:9090`
 
-**Key Metrics**:
-- `api_requests_total`
-- `api_request_duration_seconds`
-- `intent_matches_total`
-- `llm_fallback_rate`
+**Key Metrics**: see [METRICS_GUIDE.md](monitoring/METRICS_GUIDE.md)
 
 ### AlertManager
 
 Access: `http://localhost:9093`
 
-**Configured Alerts**:
-- High Error Rate
-- High Latency
-- High Fallback Rate
-- Service Down
+**Configured Alerts**: see [METRICS_GUIDE.md](monitoring/METRICS_GUIDE.md#alerts)
 
 ## Troubleshooting
 

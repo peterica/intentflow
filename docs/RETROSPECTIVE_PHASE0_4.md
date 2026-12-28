@@ -86,8 +86,8 @@
 1. ~~실제 Ollama 모델 연결과 해석 품질 측정~~ Phase 5에서 측정했다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md))
 2. Edge 실기기 연동, 비행기 모드, `bench/LatencyBench.kt` v3
 3. 실제 지연을 재서 SLO, 마감 예산, 알림 임계값 보정
-4. ~~기존 Grafana 대시보드 3종(`intent_analytics`, `pipeline_performance`, `system_overview`)의 등록 결함 수정~~ Phase 8에서 `{"dashboard": ...}` 래퍼를 없앴다(이슈 #30). 3종과 알림 규칙을 앱이 내보내는 지표에 맞추는 일은 남아 있다
-5. 텔레그램 알림 전환(실제 모니터링 배포 시)
+4. ~~기존 Grafana 대시보드 3종(`intent_analytics`, `pipeline_performance`, `system_overview`)의 등록 결함 수정~~ Phase 8에서 `{"dashboard": ...}` 래퍼를 없앴다(이슈 #30). 3종과 알림 규칙은 이슈 #43에서 앱이 내보내는 지표에 맞췄다
+5. 텔레그램 알림 전환(실제 모니터링 배포 시). 템플릿은 이슈 #43에서 추가했다
 6. ~~GitHub Actions에서 테스트와 `make eval-gate` 실행~~ Phase 8에서 추가했다(`.github/workflows/ci.yml`). 레거시 테스트 파일 5개는 제외돼 있다
 7. 실제 amd64 장비 검증
 8. 세션·대화 이력(멀티턴), 비용 관측

@@ -149,6 +149,7 @@ Edge가 "음악 틀어"를 내비로 잘못 분류해 넘겼을 때 LLM도 같�
 | 지표 | 라벨 | 내용 |
 |---|---|---|
 | `edge_query_requests_total` | `risk_grade`, `source`, `degraded` | 요청 수. 오류는 `risk_grade="none"`, `source="error"` |
+| `edge_query_errors_total` | `code` | 오류 수를 계약의 오류 코드로 나눈 것(이슈 #43에서 추가) |
 | `edge_query_duration_seconds` | - | 요청을 받은 때부터 응답까지. 400·401은 제외 |
 | `edge_stage_duration_seconds` | `stage` | guard/embed/search/llm/decide/validate |
 | `edge_guardrail_blocked_total` | `reason` | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unsupported_command`, `unknown_tool`. 두 엔드포인트의 합 |
@@ -176,6 +177,6 @@ PYTHONPATH=.:orchestrator LOG_LEVEL=ERROR python -m orchestrator.eval.run_eval -
 - 골든셋과 보정 규칙을 같은 사람이 같은 때 만들었다. 규칙이 처음 보는 발화에서 얼마나 맞는지는 모른다.
 - 미디어 단어 자체가 오타이면 보정하지 못한다. "으막 트러"에 LLM이 `nav_destination {"dest": "음악"}`을 제안하면 "음악으로 안내를 시작할까요?"라고 되묻는다. 실행 전 확인은 거친다. 틀린 동작을 정답으로 굳히지 않으려고 골든셋에는 넣지 않았다.
 - 저장 인텐트 `intent_time_now`의 문구 `{time_now}`가 치환되지 않은 채 답변으로 나간다(`template_renderer`는 `{{now_hm}}` 형식을 쓴다). 이 작업 전부터 있던 결함이며 범위 밖이라 고치지 않았다.
-- 기존 Grafana 대시보드 3종은 `{"dashboard": ...}` 래퍼 때문에 자동 등록되지 않았다("Dashboard title cannot be empty"). Phase 8(이슈 #30)에서 고쳐 지금은 4종이 모두 등록된다. 그러나 이 3종과 기존 알림 규칙이 쓰는 지표(`api_requests_total` 등)는 앱이 아직 내보내지 않는다.
+- 기존 Grafana 대시보드 3종은 `{"dashboard": ...}` 래퍼 때문에 자동 등록되지 않았다("Dashboard title cannot be empty"). Phase 8(이슈 #30)에서 고쳐 지금은 4종이 모두 등록된다. 그러나 이 3종과 기존 알림 규칙이 쓰던 지표(`api_requests_total` 등)는 앱이 내보내지 않아, 이슈 #43에서 앱이 내보내는 지표로 다시 썼다.
 - `/metrics`는 프로세스 하나의 값이다. uvicorn 워커를 여러 개 띄우면 합산되지 않는다.
 - Edge 실기기, `bench/LatencyBench.kt` v3, 비행기 모드는 `car-voice-router` 저장소의 별도 작업이다.

@@ -1,4 +1,4 @@
-# Used when ALERT_WEBHOOK_URL is empty: alerts show in the Alertmanager UI
+# Used when neither Slack nor Telegram is configured: alerts show in the Alertmanager UI
 # but no notification is sent.
 route:
   receiver: 'none'

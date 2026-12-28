@@ -1,6 +1,6 @@
 global:
   resolve_timeout: 5m
-  # Written from ALERT_WEBHOOK_URL at startup (docker-compose.monitoring.yml)
+  # Written from ALERT_WEBHOOK_URL at startup (start.sh)
   slack_api_url_file: /tmp/slack_api_url
 
 # Route tree for alerts

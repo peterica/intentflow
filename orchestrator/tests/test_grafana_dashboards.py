@@ -3,7 +3,7 @@ Format of the provisioned Grafana dashboards (monitoring/grafana).
 
 Grafana reads each file as the dashboard itself. A {"dashboard": ...} wrapper, which
 the HTTP API uses, leaves the title empty and the file is skipped with "Dashboard
-title cannot be empty". Whether the app exports the queried metrics is not checked.
+title cannot be empty". test_monitoring_metrics.py checks the queried metrics.
 """
 
 import json

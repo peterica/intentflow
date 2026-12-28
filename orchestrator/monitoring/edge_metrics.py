@@ -5,21 +5,27 @@ Created once, when this module is imported. Every label takes its value from a
 fixed list, so neither an utterance nor a client can add a time series.
 """
 
-from typing import Optional
+from typing import Optional, get_args
 
 from prometheus_client import Counter, Histogram
+
+from orchestrator.edge_contract import ErrorCode
 
 STAGES = ("guard", "embed", "search", "llm", "decide", "validate")
 # Reason codes of edge_policy.blocked_reason, router_edge._guard and vehicle_tools.authorize.
 BLOCK_REASONS = (
     "blocked_pattern", "prompt_injection", "blocked_hint", "unsupported_command", "unknown_tool",
 )
+# Error codes of the contract (5.1), as router_edge returns them.
+ERROR_CODES = get_args(ErrorCode)
 
 _requests = Counter(
     "edge_query_requests_total",
     "Edge queries. Errors have risk_grade=none and source=error.",
     ["risk_grade", "source", "degraded"],
 )
+# source=error also counts 400 and 401, which a client causes. The code separates them.
+_errors = Counter("edge_query_errors_total", "Edge queries answered with an error", ["code"])
 _duration = Histogram(
     "edge_query_duration_seconds",
     "Time from receiving an edge query to its response, without 400 and 401",
@@ -43,6 +49,8 @@ for _stage in STAGES:
     _stage_duration.labels(_stage)
 for _reason in BLOCK_REASONS:
     _blocked.labels(_reason)
+for _code in ERROR_CODES:
+    _errors.labels(_code)
 
 
 def count_answer(risk_grade: str, source: str, degraded: bool) -> None:
@@ -51,8 +59,10 @@ def count_answer(risk_grade: str, source: str, degraded: bool) -> None:
         _degraded.inc()
 
 
-def count_error() -> None:
+def count_error(code: str) -> None:
+    """`code` is one of ERROR_CODES."""
     _requests.labels("none", "error", "false").inc()
+    _errors.labels(code).inc()
 
 
 def observe_query(seconds: float) -> None:

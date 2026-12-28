@@ -20,17 +20,39 @@ jobs:
           persist-credentials: false
 
       - uses: actions/setup-python@v7
+        id: python
         with:
           python-version: "3.11"  # same as orchestrator/Dockerfile
           cache: pip
           cache-dependency-path: orchestrator/requirements*.txt
 
-      # CPU-only torch first, as in orchestrator/Dockerfile: the default wheel pulls in
-      # several GB of CUDA packages.
+      # pip's cache saves downloads; this also reuses the installed CPU wheel and
+      # test dependencies. The exact Python version and every requirement are keyed.
+      - name: Restore installed Python environment
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ runner.arch }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('orchestrator/requirements*.txt') }}
+
+      - name: Prepare Python environment
+        run: |
+          if [ "${{ steps.venv.outputs.cache-hit }}" != "true" ]; then
+            python -m venv .venv
+          fi
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+
+      # Install the CPU wheel first so sentence-transformers does not pull CUDA wheels.
       - name: Install dependencies
         run: |
-          pip install "torch==2.*" --index-url https://download.pytorch.org/whl/cpu
-          pip install -r orchestrator/requirements-dev.txt
+          if [ "${{ steps.venv.outputs.cache-hit }}" = "true" ] && \
+             .venv/bin/python -c 'from importlib.metadata import version; assert version("torch") == "2.16.0+cpu"; version("pytest"); version("jsonschema")' && \
+             .venv/bin/python -m pip check; then
+            echo "Using cached Python environment"
+          else
+            .venv/bin/python -m pip install -r orchestrator/requirements-cpu.txt --index-url https://download.pytorch.org/whl/cpu
+            .venv/bin/python -m pip install -r orchestrator/requirements-dev.txt
+          fi
 
       # No secrets, model server, Weaviate or webhook: tests that need them skip themselves.
       #

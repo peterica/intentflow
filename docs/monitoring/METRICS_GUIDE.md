@@ -109,6 +109,7 @@ no production traffic and no SLO. Review them once real traffic has been measure
   of the LLM calls were over 1.2 s and 65-67% of the answers degraded, without a single HTTP error
   ([PHASE13_LOAD_TEST.md](../PHASE13_LOAD_TEST.md)). Such load should raise `EdgeLlmOverBudget` and
   `EdgeDegradedAnswers`, not `EdgeServerErrors`. The thresholds were not changed for it.
+  `OLLAMA_NUM_PARALLEL` 2 or 4 does not avoid it ([PHASE14_PARALLEL_AND_INTENTS.md](../PHASE14_PARALLEL_AND_INTENTS.md)).
 - Ratios and percentiles need 20 samples in 5 minutes. Below that only `IntentflowApiDown` can fire.
 - Queries sent with `network_state: "DEGRADED"` get no LLM call and often a degraded answer, so a
   poor vehicle network raises `EdgeDegradedAnswers` too. Look at `EdgeLlmOverBudget` to tell them apart.

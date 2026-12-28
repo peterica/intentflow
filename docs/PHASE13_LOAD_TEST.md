@@ -47,7 +47,7 @@
 
 ### 원인
 
-이 Ollama는 요청을 하나씩 처리한다(`OLLAMA_NUM_PARALLEL` 1). 하나씩 보내도 LLM 단계가 평균 845~879ms라, 둘이 겹치면 뒤의 요청은 앞의 요청을 기다리다 1.2초를 넘긴다. 설정과 수치에서 나온 해석이며, 병렬 수를 늘린 비교 측정은 하지 않았다. 늘리면 요청당 속도와 메모리가 달라지므로 재 보고 정해야 한다.
+이 Ollama는 요청을 하나씩 처리한다(`OLLAMA_NUM_PARALLEL` 1). 하나씩 보내도 LLM 단계가 평균 845~879ms라, 둘이 겹치면 뒤의 요청은 앞의 요청을 기다리다 1.2초를 넘긴다. 설정과 수치에서 나온 해석이며, 병렬 수를 늘린 비교 측정은 하지 않았다. 늘리면 요청당 속도와 메모리가 달라지므로 재 보고 정해야 한다. 이후 2와 4로 재 보니 나아지지 않았다([PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md)).
 
 ### 예열
 
@@ -70,7 +70,7 @@
 
 **차원 불일치**: `EMB_DIM`은 384, 실제 모델은 768차원이다. 적재와 검색은 정상이었다. `create_schema()`는 받은 차원을 쓰지 않고 Weaviate가 처음 저장한 벡터의 차원을 따르며, `EMB_DIM`은 `/config` 표시에만 쓰인다. 런북은 모델의 차원(`embed.embedding_dim`)을 넘기도록, `.env.sample`은 768로 고쳤다. 코드의 기본값과 동작은 그대로다.
 
-**저장된 발화도 모두 맞지는 않는다.** 인텐트 하나를 발화들의 평균 벡터로 저장하기 때문이다. 등록된 발화 127개 중 5개는 다른 인텐트가 1위였고("스킵", "뒤로", "요일" → `intent_goodbye` 등), 4개는 1위지만 0.85에 못 미쳤다. 동작 변경은 범위 밖이라 고치지 않았다.
+**저장된 발화도 모두 맞지는 않는다.** 인텐트 하나를 발화들의 평균 벡터로 저장하기 때문이다. 등록된 발화 127개 중 5개는 다른 인텐트가 1위였고("스킵", "뒤로", "요일" → `intent_goodbye` 등), 4개는 1위지만 0.85에 못 미쳤다. 동작 변경은 범위 밖이라 고치지 않았다. 이후 9건 중 7건을 고쳤다([PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md) 2절).
 
 ## 4. 재현
 
@@ -88,7 +88,7 @@ PYTHONPATH=.:orchestrator .venv/bin/python -m orchestrator.eval.load_test \
 
 ## 5. 미측정
 
-- `OLLAMA_NUM_PARALLEL`을 늘린 경우, 7B, 다른 장비
+- 7B, 다른 장비. `OLLAMA_NUM_PARALLEL`을 늘린 경우는 이후 [PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md)에서 쟀다
 - orchestrator 컨테이너로 띄운 경우(API는 호스트에서 실행했다), Linux·amd64
 - 네트워크 왕복, Edge 실기기, 실제 트래픽의 발화 비율과 도착 간격
 - 48건씩의 짧은 부하만 쟀다. 오래 이어지는 부하는 재지 않았다

@@ -39,7 +39,7 @@ _TIME_LIMIT = re.compile(rf"{_NUMBER_WORD}\s*(?:시간|시|분)(?:\s*반)?\s*까
 _CONTROLS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in {
     "aircon": r"에어\s?[컨콘]|냉방|난방|(?<!시트)(?<!시트\s)(?<!좌석\s)히터|(?<!열선\s)(?<!시트\s)온도",
     "audio": r"라디오|주파수|채널|방송(?!국)|(?<![a-z])fm|에프엠"
-             r"|(?:음악|노래|뮤직|재즈|클래식|발라드|팝송|힙합|트로트|(?:다음|이전|한)\s?곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|넘겨)",
+             r"|(?:음악|노래|뮤직|재즈|클래식|발라드|팝송|힙합|트로트|(?:다음|이전|한)\s?곡|(?<![가-힣])곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|넘[겨기])",
     "seat": r"열\s?[선썬]|엉뜨|(?:시트|좌석)\s*(?:히터|난방)",
     "phone": r"(?:전화|통화)\s*(?:를|도|좀)?\s*(?:걸|해|하(?!는|게|다)|연결)",
     "navigation": r"안내(?!\s*방송)|경로|목적지|길\s*찾|가는\s*길|[가-힣]까지"
@@ -64,6 +64,50 @@ def _requests(text: str) -> int:
     return len(_REQUEST_VERB.findall(_MEDIA_ASIDE.sub(" ", text)))
 
 
+# A complete request at the start of a clause: "틀어 ", "꺼줘, ". Not "틀어 놓은 노래" or "켜 볼까".
+_CLAUSE_REQUEST = re.compile(
+    r"(?P<verb>틀어|켜|꺼|끄자|넘겨|건너\s*뛰어|멈춰|맞춰|돌려|바꿔|올려|내려|높여|낮춰|들려|"
+    r"(?:재생|일시\s*정지|정지|중지|설정|조정|조절|변경)\s*해)"
+    r"(?:\s*(?:줘|주세요|줄래|봐))?요?(?=[\s.,!?])(?!\s*(?:놓|놨|둔|둘|뒀|두|있|본|볼|보|주|달|가면|가지))[\s.,!?]+"
+)
+_REQUEST_KINDS = [(kind, re.compile(pattern)) for kind, pattern in (
+    ("skip", r"넘겨|넘기|건너\s*뛰"),
+    ("off", r"꺼|끄|끌|멈|정지|중지"),
+    ("on", r"켜(?!져|졌)|켤|틀|들려|재생|듣고\s*싶"),
+    ("set", r"맞춰|맞추|돌려|돌리|바꿔|바꾸|올려|올리|내려|내리|높여|낮춰|낮추|설정|조정|조절|변경"),
+)]
+
+
+def _request_kind(text: str) -> Optional[str]:
+    return next((kind for kind, pattern in _REQUEST_KINDS if pattern.search(text)), None)
+
+
+def two_requests(utterance: str, name: str, slots: dict) -> bool:
+    """
+    True if two different requests for one control follow each other without a connective:
+    "음악 틀어 다음 곡으로 넘겨줘".
+
+    Unlike `_requests` this is safe without "complex": a request that is repeated, that
+    describes what is there ("안 켜져 있네 켜줘") or that one action covers ("에어컨 켜
+    22도로 맞춰줘") does not count, nor do two verbs in a row ("바꿔 틀어줘"), unless one
+    of them stops something ("넘겨 일시정지해줘").
+    """
+    if name not in ("aircon_set", "media_play", "radio_tune", "seat_heat"):
+        return False
+    text = _MEDIA_ASIDE.sub(" ", utterance)
+    for match in _CLAUSE_REQUEST.finditer(text):
+        rest = text[match.end():]
+        kinds = {_request_kind(match["verb"]), _request_kind(rest)}
+        if None in kinds or len(kinds) < 2:
+            continue
+        if "off" not in kinds and _REQUEST_VERB.match(rest):
+            continue
+        if kinds == {"on", "set"} and ("temp" in slots or name == "radio_tune"):
+            continue  # the value implies that it is on
+        return True
+    return False
+
+
 def several_commands(utterance: str, name: str, slots: dict) -> bool:
     """True if the action (name, slots) can only be a part of what the utterance asks for."""
     text = utterance
@@ -79,6 +123,8 @@ def several_commands(utterance: str, name: str, slots: dict) -> bool:
     if name in ("media_play", "radio_tune") and (
         _RADIO_NAMED.search(text) and _MUSIC_NAMED.search(text) and _requests(text) > 1
     ):
+        return True
+    if two_requests(utterance, name, slots):
         return True
     # A place or a person can be called after a control: "에어컨 수리점으로 안내해줘".
     for key in ("dest", "target"):
@@ -120,9 +166,17 @@ _NO_TARGET = re.compile(
 )
 
 
+# When to call, or how: "내일 엄마한테", "3시에 엄마한테". It is no part of the name.
+_CALL_ASIDE = re.compile(
+    r"^\s*(?:(?:오늘|내일|모레|지금|이제|당장|바로|빨리|얼른|다시|혹시|일단|이따가?|있다가|나중에|주말에|평일에"
+    r"|(?:(?:오늘|내일|모레)\s*)?(?:아침|점심|저녁|오전|오후|밤|새벽|낮)(?:에|(?=\s*\d))"
+    r"|(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*(?:시간|시|분)(?:\s*반)?(?:\s*(?:뒤|후))?에)[\s,]+)+"
+)
+
+
 def call_target(utterance: str) -> Optional[str]:
     """Whom a plain request for a call names, or None if that is not clear."""
-    match = _TARGET.search(utterance)
+    match = _TARGET.search(_CALL_ASIDE.sub("", utterance))
     if match is None or _NO_TARGET.search(match["target"]):
         return None
     return match["target"]
@@ -209,7 +263,9 @@ _MEDIA_ASIDE = re.compile(
     r"(?:일시\s*)?(?:재생|정지|중지)\s*(?:중인|중이던|되고\s*있는|된|되는|되던|한|했던|하던|해\s*(?:둔|놓은|놨던))(?=\s)"
     r"|(?:듣|틀|나오|멈추|끄|켜)(?:던|고\s*있(?:는|던))(?=\s)"
     r"|(?:들었던|틀었던|나온|나오는|멈춘|끈|튼|켠|꺼진|꺼져\s*있는|멈춰\s*있는|틀어\s*(?:둔|놓은|놨던))(?=\s)"
-    r"|(?:끄|멈추|틀|켜|넘기|건너뛰|(?:정지|중지|재생)\s*하)지\s*말고"
+    r"|(?:끄|멈추|틀|켜|넘기|건너뛰|(?:정지|중지|재생|취소)\s*하)지\s*말고|취소\s*(?:없이|말고)"
+    # Which music, not a refusal: "듣기 싫은 노래", "안 들어 본 노래".
+    r"|(?:듣기\s*)?싫은(?=\s)|(?<![가-힣])[안못]\s*(?:들어\s*(?:본|봤던)|들은|들었던|듣는|듣던|틀었던|튼)(?=\s)"
     r"|(?:(?:다음|이전|앞|이|그|지금)\s*)?(?:곡|노래|음악|거|것|꺼|건)\s*말고"
 )
 _MEDIA_REFUSED = re.compile(r"지\s*(?:마|말|않)|싫|(?<![가-힣])[안못]\s*(?:틀|켜|들|듣|꺼|끄|멈)")
@@ -234,7 +290,7 @@ _MEDIA_RETRACTED = re.compile(r"(?<![가-힣])아니|안\s*(?:돼|되|된|됨)|�
 
 def media_retracted(utterance: str) -> bool:
     """True if a part of the utterance takes a request back: "틀어줘 아니 됐어"."""
-    return _MEDIA_RETRACTED.search(utterance) is not None
+    return _MEDIA_RETRACTED.search(_MEDIA_ASIDE.sub(" ", utterance)) is not None
 
 
 def media_actions(utterance: str) -> Optional[tuple[str, ...]]:
@@ -288,6 +344,8 @@ _CLAUSE = re.compile(r"[아어여해줘고봐려켜꺼][\s,.]")
 _PLACE = re.compile(
     r"(?<![가-힣A-Za-z0-9])(?![가-힣A-Za-z0-9]*(?:모드|기능)(?:으로|로|까지))[가-힣A-Za-z0-9]+?(?=(?:으로|로|까지)"
     r"(?:\s*(?:가는\s*)?길)?\s*(?:좀\s*)?(?:안내|찾아|알려|출발|가(?=줘|자|고|\s|$))|까지[\s.,!?]*$)"
+    # "목적지를 서울역으로 설정해줘". Without 목적지 it may be anything: "시네마로 바꿔줘".
+    r"|(?:(?<=목적지\s)|(?<=목적지[를는]\s))[가-힣A-Za-z0-9]+?(?=(?:으로|로)\s*(?:설정|변경|바꿔|잡아))"
 )
 # The first word of "시청 별관으로": not one that ends like a command or an object.
 _PLACE_BEFORE = re.compile(r"[가-힣A-Za-z0-9]+(?<![고며서줘해어아여켜꺼도을를이가은는좀])\s*$")
@@ -456,6 +514,9 @@ _STATION_NOT_REQUESTED = re.compile(
 )
 
 
+_NUMBER_ONLY = re.compile(rf"(?:[\d.{_SINO}점쩜]|메가헤르츠|mhz|번)+(?:으?로|에)?")
+
+
 def _station_words(text: str) -> str:
     text = text.lower()
     for pattern, letters in _LETTERS:
@@ -470,7 +531,42 @@ def station_requested(utterance: str, station: str) -> bool:
     Words such as "라디오" and "방송" do not name one, so "라디오" alone is no station.
     """
     name, said = _station_words(station), _station_words(utterance)
+    if _NUMBER_ONLY.fullmatch(name):  # a frequency that could not be read: "구십일쩜구"
+        return False
     return len(name) > 1 and any(
         not _STATION_NOT_REQUESTED.match(said, match.end())
         for match in re.finditer(re.escape(name), said)
     )
+
+
+# --- An action for another control ------------------------------------------------
+
+_BROADCAST = re.compile(r"방송(?!국)")
+_FEELS = r"히터|난방|따뜻|따듯|춥|추[운워우위]"
+# Generous, also for typos: only an action without any such word is asked.
+_NAMED_BY = {
+    "aircon_set": re.compile(rf"{_FEELS}|에어|냉방|공조|온도|바람|송풍|환기|시원|차갑|덥|더[운워우위]|\d\s*도|습|김\s*서"),
+    "seat_heat": re.compile(rf"{_FEELS}|열|엉|시트|석|의자|자리"),
+}
+
+
+def radio_not_media(utterance: str, action: Optional[str]) -> bool:
+    """
+    True if media_play is proposed for a request about the radio: "라디오 95.1로 맞춰줘".
+
+    The radio can be stopped as media ("라디오 꺼줘"), and "라디오에서 음악 틀어줘" asks
+    for music, unless it also names a frequency.
+    """
+    # "95.1에서 음악 틀어줘": the number is where the music is to come from.
+    frequency = bool(requested_numbers(utterance.replace("에서", "에"), "freq"))
+    if not (_RADIO_NAMED.search(utterance) or _BROADCAST.search(utterance)):
+        return False
+    if action in ("pause", "stop"):
+        return action not in (media_actions(utterance) or ())
+    return frequency or not _MUSIC_NAMED.search(utterance)
+
+
+def control_named(utterance: str, name: str) -> bool:
+    """False if no word of the utterance can mean the air conditioner or the seat heating."""
+    pattern = _NAMED_BY.get(name)
+    return pattern is None or pattern.search(utterance) is not None

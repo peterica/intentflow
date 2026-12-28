@@ -16,11 +16,13 @@ from typing import Any, Optional
 
 from orchestrator.edge_policy import CLARIFY_REPLIES, ONE_AT_A_TIME_REPLY, Decision, clarify
 from orchestrator.edge_utterance import (
-    call_target, media_actions, media_retracted, only_known_commands, request_refused,
-    requested_numbers, seat_to_fill, several_commands, single_command, station_requested
+    call_target, control_named, media_actions, media_retracted, only_known_commands,
+    radio_not_media, request_refused, requested_numbers, seat_to_fill, several_commands,
+    single_command, station_requested
 )
 
 MIXED_REPLY = "음악과 길 안내 중에 무엇을 먼저 할까요?"
+UNCLEAR_REPLY = "무엇을 할까요? 원하시는 동작을 다시 말씀해 주세요."
 REFUSED_REPLY = "하지 말라는 말씀인가요? 원하시는 동작을 다시 말씀해 주세요."
 
 # Not "노래방", "음악당", "음악 학원" and the like: those are places.
@@ -138,6 +140,11 @@ def question_action(
     elif several_commands(utterance, action.name, action.slots):
         # The edge may send two commands with another reason than "complex".
         reason, reply = "command_lost", ONE_AT_A_TIME_REPLY
+    elif action.name == "media_play" and radio_not_media(utterance, action.slots["action"]):
+        reason, reply = "radio_as_media", CLARIFY_REPLIES["radio_tune"]
+    elif "temp" not in action.slots and not control_named(utterance, action.name):
+        # "시끄러워" is no request for the air conditioner. A temperature is checked below.
+        reason, reply = "control_not_named", UNCLEAR_REPLY
     elif action.name in ("aircon_set", "radio_tune"):
         slot = "temp" if action.name == "aircon_set" else "freq"
         if slot in action.slots:

@@ -151,7 +151,7 @@ Edge가 "음악 틀어"를 내비로 잘못 분류해 넘겼을 때 LLM도 같�
 | `edge_query_requests_total` | `risk_grade`, `source`, `degraded` | 요청 수. 오류는 `risk_grade="none"`, `source="error"` |
 | `edge_query_duration_seconds` | - | 요청을 받은 때부터 응답까지. 400·401은 제외 |
 | `edge_stage_duration_seconds` | `stage` | guard/embed/search/llm/decide/validate |
-| `edge_guardrail_blocked_total` | `reason` | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unknown_tool`. 두 엔드포인트의 합 |
+| `edge_guardrail_blocked_total` | `reason` | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unsupported_command`, `unknown_tool`. 두 엔드포인트의 합 |
 | `edge_degraded_total` | - | `degraded: true` 응답 수 |
 | `tool_executions_total` | `tool`, `outcome` | 목록 밖 이름은 `tool="unknown"` |
 

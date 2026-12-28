@@ -39,7 +39,10 @@ _TIME_LIMIT = re.compile(rf"{_NUMBER_WORD}\s*(?:시간|시|분)(?:\s*반)?\s*까
 _CONTROLS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in {
     "aircon": r"에어\s?[컨콘]|냉방|난방|(?<!시트)(?<!시트\s)(?<!좌석\s)히터|(?<!열선\s)(?<!시트\s)온도",
     "audio": r"라디오|주파수|채널|방송(?!국)|(?<![a-z])fm|에프엠"
-             r"|(?:음악|노래|뮤직|재즈|클래식|발라드|팝송|힙합|트로트|(?:다음|이전|한)\s?곡|(?<![가-힣])곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|넘[겨기])",
+             r"|(?:음악|노래|뮤직|재즈|클래식|발라드|팝송|힙합|트로트|(?:다음|이전|한)\s?곡|(?<![가-힣])곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|중지|중단|넘[겨기])"
+             # Without a word for music: "재생 중지", "일시정지". Not "에어컨 일시정지".
+             r"|재생\s*(?:을|를|좀|만)?\s*(?:일시\s*)?(?:정지|중지|중단|멈|꺼|끄|그만|해|시켜)"
+             r"|(?<![컨콘선썬내을를])(?<![컨콘선썬내을를]\s)일시\s*(?:정지|중지)",
     "seat": r"열\s?[선썬]|엉뜨|(?:시트|좌석)\s*(?:히터|난방)",
     "phone": r"(?:전화|통화)\s*(?:를|도|좀)?\s*(?:걸|해|하(?!는|게|다)|연결)",
     "navigation": r"안내(?!\s*방송)|경로|목적지|길\s*찾|가는\s*길|[가-힣]까지"
@@ -185,6 +188,15 @@ def call_target(utterance: str) -> Optional[str]:
 # --- Refused requests -------------------------------------------------------------
 
 _STEM = r"(?:켜|끄|틀|멈추|맞추|돌리|바꾸|올리|내리|높이|낮추|줄이|키우|넘기|건너뛰|걸|하|가|주|놓|두|듣|시키|보내)"
+# Only verbs of controls, so that "길이 막히면 곤란하니까 음악 틀어줘" stays a command.
+_UNWELCOME = (
+    r"(?:(?:켜|끄|틀|멈추|맞추|돌리|바꾸|올리|내리|높이|낮추|줄이|키우|넘기|들으|끊|"
+    r"(?:켜|꺼|틀어|멈춰|맞춰|돌려|바꿔|올려|내려|넘겨|들려|해)\s*(?:주|놓으|두)|켜지|꺼지|나오|"
+    r"(?:안내|전화|통화|연결|재생|정지|중지|설정|조정|조절|변경|작동)\s*(?:을|를)?\s*(?:하|되|시키))면"
+    r"|(?:켜|끄|트|멈추|돌리|바꾸|넘기|듣|(?:안내|재생|정지|중지|작동)\s*(?:하|되))는\s*(?:건|거는|것은|게))"
+    r"\s*(?:(?:좀|조금|너무|정말|진짜|많이|아주|매우|오히려|내가|제가)\s*)*"
+    r"(?:곤란|난감|난처|싫|별로|불편|거슬|짜증|큰일|민폐|방해|부담|안\s*좋|좋지\s*(?:않|못))"
+)
 # The request itself is refused or taken back, whatever the action: "켜지 마", "켜면 안 돼",
 # "안 켜도 돼", "켤 필요 없어", "켜줘 아니 됐어", "안내 취소해줘".
 _REFUSED = re.compile(
@@ -202,6 +214,8 @@ _REFUSED = re.compile(
     # "아까 없던 걸로 틀어줘".
     r"|(?:켜|꺼|틀어|맞춰|돌려|바꿔|올려|내려|높여|낮춰|넘겨|걸어|해|가)(?:서는|선)\s*안\s*(?:돼|된다|됩니다|됨)요?[\s.,!?~]*$"
     r"|금지(?:야|예요|입니다)?[\s.,!?~]*$"
+    # What would happen is unwelcome: "재생하면 곤란해", "켜는 건 별로야".
+    rf"|{_UNWELCOME}"
     r"|(?:줘|주세요|줄래|꺼|켜|틀어|해)요?[\s.,!?]+(?:아니\s*)?(?:그냥\s*)?없던\s*(?:걸|거|것으|일|얘기|이야기)로"
 )
 # What is over before the command starts: "이제 됐어 음악 틀어줘", "약속 취소됐어 집으로 안내해줘".
@@ -268,7 +282,14 @@ _MEDIA_ASIDE = re.compile(
     r"|(?:듣기\s*)?싫은(?=\s)|(?<![가-힣])[안못]\s*(?:들어\s*(?:본|봤던)|들은|들었던|듣는|듣던|틀었던|튼)(?=\s)"
     r"|(?:(?:다음|이전|앞|이|그|지금)\s*)?(?:곡|노래|음악|거|것|꺼|건)\s*말고"
 )
-_MEDIA_REFUSED = re.compile(r"지\s*(?:마|말|않)|싫|(?<![가-힣])[안못]\s*(?:틀|켜|들|듣|꺼|끄|멈)")
+_MEDIA_REFUSED = re.compile(
+    rf"지\s*(?:마|말|않)|싫|(?<![가-힣])[안못]\s*(?:틀|켜|들|듣|꺼|끄|멈)|{_UNWELCOME}"
+)
+# The verb names a case and not a request: "재생하면 어떻게 돼". Unlike "틀어주면 좋겠어".
+_MEDIA_CONDITION = re.compile(
+    r"(?:재생\s*(?:을|를)?\s*(?:하|되|시키)|틀|켜|들으|(?:틀어|켜|재생해|들려)\s*(?:주|놓으|두))면(?!서)"
+    r"\s*(?!(?:참|정말|더|너무)?\s*(?:좋겠|좋을|돼|된다|됩니다|고맙|감사|어때|어떨까|안\s*(?:될까|되나|돼요?\s*\?)))"
+)
 _TRACK = r"\s*(?:(?:의\s*)?(?:곡|노래|음악|꼭|트랙|거|것|꺼|걸로)|(?:으로|로)?\s*(?:넘|가(?=줘|자|\s)|돌|틀|재생|들려|좀|$|[.,!?]))"
 _NEXT = re.compile(rf"다음{_TRACK}|넘겨|넘어가|스킵|건너\s*뛰")
 _PREVIOUS = re.compile(rf"(?:이전|직전|바로\s*전|(?<![가-힣])전|지난){_TRACK}|(?<![가-힣])앞\s*(?:곡|노래|음악)|(?:곡|노래|음악)(?:으)?로\s*되?돌아가")
@@ -291,6 +312,18 @@ _MEDIA_RETRACTED = re.compile(r"(?<![가-힣])아니|안\s*(?:돼|되|된|됨)|�
 def media_retracted(utterance: str) -> bool:
     """True if a part of the utterance takes a request back: "틀어줘 아니 됐어"."""
     return _MEDIA_RETRACTED.search(_MEDIA_ASIDE.sub(" ", utterance)) is not None
+
+
+def media_only_supposed(utterance: str) -> bool:
+    """
+    True if playing is only spoken of as a case: "음악 재생하면 졸려".
+
+    Such words must not turn another proposal into `play`. A request elsewhere in the
+    utterance ("음악 틀면 졸리니까 꺼줘") is read as usual.
+    """
+    text = _MEDIA_ASIDE.sub(" ", utterance)
+    rest = _MEDIA_CONDITION.sub(" ", text)
+    return rest != text and not media_actions(rest)
 
 
 def media_actions(utterance: str) -> Optional[tuple[str, ...]]:
@@ -334,6 +367,7 @@ _CONTROL_WORDS = {name: words.split() for name, words in {
     "phone": "전화 통화 연결 걸어 걸고 걸면서 건 에게 한테 께",
     "navigation": "안내 길 경로 목적지 까지 가는 가 가고 가자 찾아 찾고 알려 출발 시작 가까운 근처",
 }.items()}
+_ALL_WORDS = _COMMON_WORDS + sum(_CONTROL_WORDS.values(), [])
 _ACTION_CONTROL = {
     "aircon_set": "aircon", "media_play": "audio", "radio_tune": "audio",
     "seat_heat": "seat", "phone_call": "phone", "nav_destination": "navigation",
@@ -404,6 +438,10 @@ def single_command(utterance: str, name: str, slots: dict) -> bool:
     return _consists_of(text, words, False)
 
 
+# "재생 중지 운전석 열선 켜 줘": a request of its own although nothing joins it.
+_STOP_THEN = re.compile(r"(?:음악|노래|재생|일시)\s*(?:을|를)?\s*(?:정지|중지)[\s,.]+(?!중|된|한|하던|해)\S")
+
+
 def only_known_commands(utterance: str) -> bool:
     """
     True if the utterance is certainly two or more commands for different known controls.
@@ -411,7 +449,8 @@ def only_known_commands(utterance: str) -> bool:
     Every word has to be known: something the voice may not control must still reach the
     rules that refuse it.
     """
-    if not _JOINED.search(utterance) or _CONTROLS["other"].search(utterance):
+    joined = _JOINED.search(utterance) or _STOP_THEN.search(utterance)
+    if not joined or _CONTROLS["other"].search(utterance):
         return False
     named = {name for name, pattern in _CONTROLS.items() if pattern.search(utterance)}
     if len(named) < 2:
@@ -422,6 +461,108 @@ def only_known_commands(utterance: str) -> bool:
         text = _PLACE_BEFORE.sub(" ", text[:place.start()]) + " " + text[place.end():]
     text = _STATION.sub(" ", _PERSON.sub(" ", text))
     return _consists_of(text, _COMMON_WORDS + sum((_CONTROL_WORDS[name] for name in named), []), True)
+
+
+# --- Requests for what the voice may not control -------------------------------------
+
+# What follows a verb that asks for something now. Not "열어 둔", "켜 주는" or "닫아 줄 필요".
+_ASKED = (
+    r"(?:\s*(?:줘|주세요|줄래|주라|봐|놔|둬|라|주고|놓고|두고|주면서))?요?(?=[\s.,!?~]|$)"
+    r"(?!\s*(?:주는|준|줄(?!래)|놓은|놨던|둔|뒀던|본|보고|볼|있|달라))"
+)
+_SWITCH = (
+    r"(?:(?:켜|꺼|끄자|(?:작동|실행)\s*(?:해|시켜))" + _ASKED +
+    r"|(?:켜|끄|(?:작동|실행)\s*(?:하|시키))(?:고|면서)(?=\s|$))"
+)
+_ADJUST = (
+    r"(?:(?:맞춰|돌려|바꿔|올려|내려|높여|낮춰|줄여|키워|(?:설정|조정|조절|변경|전환|연결|해제)\s*해)" + _ASKED +
+    r"|(?:맞추|돌리|바꾸|올리|내리|높이|낮추|줄이|키우|(?:설정|조정|조절|변경|전환|연결|해제)\s*하)(?:고|면서)(?=\s|$))"
+)
+# None of the six commands uses these verbs, so the object need not be known: "글로브박스 열어".
+_FOREIGN = (
+    r"(?:(?<![가-힣])(?:열어|닫아|접어|펴|펼쳐|쳐|닦아|잠가|잠궈|만져|눌러|눕혀|젖혀|뿌려|"
+    r"(?:예약|주문|결제|녹음|녹화|촬영|충전|제거)\s*해)" + _ASKED +
+    r"|(?<![가-힣])(?:열|닫|접|펴|펼치|닦|잠그|만지|누르|눕히|젖히|뿌리|(?:예약|주문|결제|녹음|녹화|촬영|제거)\s*하)"
+    r"(?:고|면서)(?=\s|$))"
+)
+# The map belongs to the navigation: "지도 열어줘".
+_FOREIGN_REQUEST = re.compile(r"(?<!지도\s)(?<!지도를\s)(?<!내비\s)(?<!네비\s)" + _FOREIGN)
+_UNSUPPORTED = (
+    r"(?:창문|차창|[선썬]루프|와이퍼|트렁크|비상등|비상\s?깜빡이|깜빡이|방향\s?지시등|실내등|무드등|독서등|안개등|"
+    r"전조등|상향등|하향등|미등|헤드라이트|라이트|조명|볼륨|음량|소리(?!로|\s*(?:켜|꺼|끄))|블루투스|와이파이|글로브\s?박스|콘솔\s?박스|"
+    r"(?:사이드|백|룸)\s?미러|앞\s?유리|뒷\s?유리|성에|워셔액|커튼|블라인드|선바이저|등받이|의자|통풍\s?시트|"
+    r"안마|마사지|공기\s?청정기|블랙박스|주유구|충전구|화면|디스플레이|밝기|속도|서스펜션|문자|메시지|카톡)"
+)
+# The object and its verb: "선루프 좀 만져", "볼륨을 두 칸만 올려", "조명 파란색으로 바꿔".
+_UNSUPPORTED_REQUEST = re.compile(
+    _UNSUPPORTED + r"(?P<between>[^.,!?]{0,14}?)(?<![가-힣])"
+    rf"(?:{_SWITCH}|{_ADJUST}|{_FOREIGN}|보내{_ASKED}|보내고(?=\s|$))"
+)
+_UNSUPPORTED_LAST = re.compile(_UNSUPPORTED + r"(?:도|를|을)?[\s.,!?~]*$")
+# A finished part or a reason in between: "창문 열려 있으니까 에어컨 끄고", "실내등 어둡네 켜줘".
+_OTHER_CLAUSE = re.compile(r"(?:니까|어서|아서|라서|면|고|지만|는데|은데|네|아|어|로는|에서)(?=\s)")
+# A known control in between: the verb belongs to that one. "까지" and "실내" name none.
+_KNOWN_OBJECT = re.compile("|".join(
+    word for word in sum(_CONTROL_WORDS.values(), []) if len(word) > 1 and word not in ("까지", "실내", "시트")
+))
+_MODE_REQUEST = re.compile(rf"(?:모드|기능)(?:을|를|으로|로|도)?\s*(?:좀\s*)?(?:{_SWITCH}|{_ADJUST}|가(?:자|줘)|주행\s*해)")
+# An object that no list has: "음악 틀고 향기 켜줘", "음악 끄고 분위기를 바꿔줘".
+_OBJECT_REQUEST = re.compile(
+    rf"(?<![가-힣A-Za-z0-9])(?:(?P<switched>[가-힣A-Za-z0-9]+?)(?:을|를|도|은|는)?\s*(?:(?:좀|다|한번|빨리|바로|다시)\s*)*{_SWITCH}"
+    rf"|(?P<adjusted>[가-힣A-Za-z0-9]+?)(?:을|를)\s+(?:(?:좀|더|조금|[가-힣A-Za-z0-9]+로)\s+)*{_ADJUST})"
+)
+# Not an object but a how, a why or a pointer: "조용하게 켜", "더우면 꺼", "그거 꺼".
+_NO_OBJECT = re.compile(
+    r"(?:게|히|면|서|고|니까|는데|은데|네|지|로|줘|야|에|만|요|같이|많이|이따가?|나중|[이그저]?(?:거|것|걸|건)|전부|모두|둘|하나|최대|최소|세기|단계?|때|뒤|후)$"
+)
+# Other words for the six commands, and what they play. The last part: KBS, MBC, tbn, YTN.
+_RELATED = re.compile(
+    r"풍량|풍향|[내네]비|지도|길|플레이\s*리스트|리스트|목록|앨범|가요|팝|pop|뉴스|[bcekmsty][bt][csn]", re.IGNORECASE
+)
+_ASKS_HOW = re.compile(r"어떻게|어떡|왜(?![가-힣])|언제|얼마|무슨|무엇|뭐|뭘")
+_ASKS_ABOUT = re.compile(r"\s*\S*\s*(?:방법|법|알려|설명|이유)")
+
+
+def _clauses(text: str) -> list[str]:
+    """The parts of the text, each with its own verb: "음악 틀고" and "선루프 좀 만져줘"."""
+    ends = [match.end() for match in _JOINED.finditer(text)]
+    return [text[start:end] for start, end in zip([0, *ends], [*ends, len(text)])]
+
+
+def unsupported_request(utterance: str) -> bool:
+    """
+    True if a part of the utterance asks for something outside the six commands.
+
+    Only for utterances that the edge reports as "complex". It reads the plain wordings
+    only. Anything else goes on to the model, whose answer edge_policy.decide checks.
+    """
+    if only_known_commands(utterance):
+        return False
+    # A place or a person may be called after anything: "조명 가게로 안내해줘".
+    text = _PERSON.sub(" ", _PLACE.sub(" ", utterance))
+    for clause in _clauses(text):
+        if _ASKS_HOW.search(clause):
+            continue
+        match = _FOREIGN_REQUEST.search(clause) or _UNSUPPORTED_LAST.search(clause)
+        if match and not _ASKS_ABOUT.match(clause, match.end()):
+            return True
+        for match in _UNSUPPORTED_REQUEST.finditer(clause):
+            between = match["between"]
+            if not (_KNOWN_OBJECT.search(between) or _OTHER_CLAUSE.search(between)):
+                return True
+        named = {name for name, pattern in _CONTROLS.items() if name != "other" and pattern.search(clause)}
+        if any(pattern.search(clause) for pattern in (_MUSIC_NAMED, *_NAMED_BY.values())):
+            continue  # the rest may be a detail of a known command: "에어컨 송풍 모드로 켜줘"
+        if named <= {"navigation"} and _MODE_REQUEST.search(clause):  # "스포츠모드로 가자" is no place
+            return True
+        if named:
+            continue
+        for match in _OBJECT_REQUEST.finditer(clause):
+            word = match["switched"] or match["adjusted"]
+            if not (_NO_OBJECT.search(word) or _RELATED.search(_station_words(word) + word)
+                    or _consists_of(word, _ALL_WORDS, True)):
+                return True
+    return False
 
 
 # --- Requested numbers -----------------------------------------------------------

@@ -10,8 +10,10 @@ from typing import Optional
 from prometheus_client import Counter, Histogram
 
 STAGES = ("guard", "embed", "search", "llm", "decide", "validate")
-# Reason codes of edge_policy.blocked_reason and vehicle_tools.authorize.
-BLOCK_REASONS = ("blocked_pattern", "prompt_injection", "blocked_hint", "unknown_tool")
+# Reason codes of edge_policy.blocked_reason, router_edge._guard and vehicle_tools.authorize.
+BLOCK_REASONS = (
+    "blocked_pattern", "prompt_injection", "blocked_hint", "unsupported_command", "unknown_tool",
+)
 
 _requests = Counter(
     "edge_query_requests_total",

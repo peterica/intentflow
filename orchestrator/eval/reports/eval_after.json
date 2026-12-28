@@ -1855,7 +1855,7 @@
     "action_name": null,
     "action_slots": null,
     "follow_up_type": null,
-    "source": "llm",
+    "source": "guard",
     "degraded": false
    },
    "matches": {

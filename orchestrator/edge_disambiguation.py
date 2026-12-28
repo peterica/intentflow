@@ -16,8 +16,8 @@ from typing import Any, Optional
 
 from orchestrator.edge_policy import CLARIFY_REPLIES, ONE_AT_A_TIME_REPLY, Decision, clarify
 from orchestrator.edge_utterance import (
-    call_target, control_named, media_actions, media_retracted, only_known_commands,
-    radio_not_media, request_refused, requested_numbers, seat_to_fill, several_commands,
+    call_target, control_named, media_actions, media_only_supposed, media_retracted,
+    only_known_commands, radio_not_media, request_refused, requested_numbers, seat_to_fill, several_commands,
     single_command, station_requested
 )
 
@@ -91,7 +91,7 @@ def correct(
         return proposals, clarify(CLARIFY_REPLIES["radio_tune"], "media_nav_unclear"), "clarified"
     # The model's own action was kept above, and question_action checks it for a refusal. One
     # that is read from the words needs plain words.
-    if not actions or not named or media_retracted(utterance):
+    if not actions or not named or media_retracted(utterance) or media_only_supposed(utterance):
         reason = "media_action_unclear" if is_media else "media_nav_unclear"
         return proposals, clarify(CLARIFY_REPLIES["media_play"], reason), "clarified"
     return [{"name": "media_play", "slots": {"action": actions[0]}}], None, "corrected"

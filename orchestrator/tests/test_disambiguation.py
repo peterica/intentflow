@@ -4,15 +4,17 @@ import json
 import re
 
 import pytest
+from prometheus_client import REGISTRY
 
 from orchestrator import edge_policy, router_edge
 from orchestrator.edge_contract import EdgeQueryResponse
 from orchestrator.edge_disambiguation import (
     MIXED_REPLY, REFUSED_REPLY, UNCLEAR_REPLY, correct, question_action
 )
-from orchestrator.edge_utterance import requested_numbers
+from orchestrator.edge_utterance import requested_numbers, unsupported_request
 from orchestrator.eval import run_eval
 from orchestrator.eval.stub_engine import Harness
+from orchestrator.monitoring import edge_metrics
 
 
 def nav(dest=None):
@@ -132,7 +134,7 @@ CHANNEL = edge_policy.CLARIFY_REPLIES["radio_tune"]
 
 
 @pytest.mark.parametrize("utterance, proposal, reason, reply", [
-    ("창문 닦고 조수석 열선 켜줘", seat(), "complex", ONE),
+    ("창문 닦고 조수석 열선 켜줘", seat(), "low_confidence", ONE),
     ("에어컨 21도로 하고 대구로 가자", nav("대구"), "complex", ONE),
     ("대전역으로 안내해줘", media(), "low_confidence", WHERE),
     ("동물원으로 가자", media(), "low_confidence", WHERE),
@@ -364,6 +366,7 @@ def test_slot_that_is_not_stated_is_still_asked(utterance, proposal):
 
 
 COMPLEX = {"escalation_reason": "complex", "edge_intent": "unknown"}
+UNKNOWN = {"escalation_reason": "unknown", "edge_intent": "unknown"}
 
 
 @pytest.mark.parametrize("utterance, proposal", [
@@ -378,9 +381,8 @@ def test_single_command_sent_as_complex_is_not_asked_back(utterance, proposal):
 
 @pytest.mark.parametrize("utterance, proposal", [
     ("에어컨 23도 재즈 틀어줘", aircon(temp=23)), ("에어컨 23도로 켜줘", aircon(power="on")),
-    ("에어컨 켜줘 방향지시등도", aircon(power="on")), ("에어컨 켜 꺼", aircon(power="on")),
-    ("앞유리 닦아 수목원으로 안내해줘", nav("앞유리 닦아 수목원")),
-    ("앞유리 닦아 수목원으로 안내해줘", nav("수목원")), ("에어컨 23도로 해줘", aircon(temp=24)),
+    ("에어컨 켜 꺼", aircon(power="on")), ("에어컨 23도로 해줘", aircon(temp=24)),
+    ("창가 자리 수목원으로 안내해줘", nav("수목원")),
 ])
 def test_complex_with_anything_left_over_is_asked_back(utterance, proposal):
     body = ask(utterance, proposal, **COMPLEX)
@@ -646,3 +648,133 @@ def test_call_target_is_the_person_only(utterance, target):
 def test_setting_a_destination_is_a_known_command(utterance):
     body = ask(utterance, **{"stub_llm_output": {"error": "timeout"}})
     assert (body["source"], body["degraded"], body["reply_text"]) == ("guard", False, ONE)
+
+
+# --- Issue #42: a refused action that was turned around, a lost stop, unsupported parts --------
+
+@pytest.mark.parametrize("utterance", [
+    "음악을 재생하면 곤란해", "노래 틀면 곤란해", "지금 음악 틀어 주면 좀 곤란해요", "음악이 재생되면 불편해",
+    "노래 트는 건 별로야", "음악 재생하는 건 싫어", "음악 끄면 곤란해",
+])
+@pytest.mark.parametrize("proposal", [
+    media("stop"), media("pause"), media("play"), {"name": "media_play", "slots": {}}, nav(),
+])
+def test_unwelcome_media_action_is_never_run(utterance, proposal):
+    body = ask(utterance, proposal)
+    assert (body["risk_grade"], body["action"], body["follow_up"]["type"]) == ("READ", None, "clarify")
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("에어컨 켜면 곤란해", aircon(power="on")), ("조수석 열선 켜는 건 별로야", seat()),
+    ("라디오 95.1로 맞추면 곤란해", radio(freq=95.1)),
+    ("교통방송 틀면 곤란해", radio(station="교통방송")),
+])
+def test_other_unwelcome_actions_are_asked(utterance, proposal):
+    body = ask(utterance, proposal)
+    assert (body["action"], body["reply_text"]) == (None, REFUSED_REPLY)
+
+
+@pytest.mark.parametrize("utterance", ["음악 재생하면 졸려", "노래 틀면 어떻게 돼", "음악 재생되면 시끄러워"])
+def test_supposed_playing_does_not_turn_a_stop_into_play(utterance):
+    body = ask(utterance, media("stop"))
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, HOW)
+
+
+@pytest.mark.parametrize("utterance, proposed, action", [
+    ("노래 틀어줘", "stop", "play"), ("이전 노래로", "next", "previous"), ("일시정지해줘", "stop", "pause"),
+    ("노래 틀어주면 좋겠어", "stop", "play"), ("음악 틀면 시끄러우니까 꺼줘", "play", "stop"),
+    ("길이 막히면 곤란하니까 음악 틀어줘", "play", "play"), ("운전하기 곤란하니까 음악 꺼줘", "play", "stop"),
+])
+def test_plain_media_command_is_still_corrected(utterance, proposed, action):
+    assert ask(utterance, media(proposed))["action"] == media(action)
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("재생 중지 운전석 열선 켜 줘", {"name": "seat_heat", "slots": {"seat": "driver", "power": "on"}}),
+    ("재생 중지 조수석 열선 켜 줘", seat()), ("음악 정지 에어컨 켜 줘", aircon(power="on")),
+    ("음악 중지 에어컨 켜 줘", aircon(power="on")), ("일시정지 에어컨 23도로 맞춰줘", aircon(temp=23)),
+    ("재생 중지 삼촌한테 전화해줘", call("삼촌")), ("재생 중지 수목원으로 안내해줘", nav("수목원")),
+])
+@pytest.mark.parametrize("changes", [{}, COMPLEX, UNKNOWN])
+def test_stop_next_to_another_control_is_asked_without_the_model(utterance, proposal, changes):
+    assert ask(utterance, proposal, disambiguation=False)["action"] == proposal
+    body = ask(utterance, stub_llm_output={"error": "timeout"}, **changes)
+    assert (body["source"], body["degraded"], body["reply_text"]) == ("guard", False, ONE)
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    # A word that is not known, so the model is asked first.
+    ("재생 중지 부탁이야 조수석 열선 켜 줘", seat()), ("재생 멈춰 조수석 열선 켜 줘", seat()),
+    ("재생 꺼 에어컨 켜 줘", aircon(power="on")),
+])
+def test_stop_next_to_another_control_is_not_lost(utterance, proposal):
+    assert ask(utterance, proposal)["reply_text"] == ONE
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("음악 멈춰줘", media("stop")), ("재생 중지해줘", media("stop")), ("재생 중지", media("stop")),
+    ("음악 꺼줘", media("stop")), ("음악 정지해줘", media("stop")), ("재생 중지 해줘", media("pause")),
+    ("일시 정지 해줘", media("pause")), ("에어컨 일시정지해줘", aircon(power="off")),
+])
+def test_single_stop_is_kept(utterance, proposal):
+    assert ask(utterance, proposal)["action"] == proposal
+    assert ask(utterance, proposal, **UNKNOWN)["action"] == proposal
+
+
+@pytest.mark.parametrize("utterance", [
+    "음악 틀고 선루프 좀 만져줘", "음악 틀고 글로브박스 열어 줘",  # g083, ig033
+    "노래 틀고 와이퍼 켜줘", "에어컨 켜줘 방향지시등도", "앞유리 닦아 수목원으로 안내해줘", "창문 닦고 조수석 열선 켜줘",
+    "음악 틀고 에어컨 켜고 방향지시등 켜줘", "볼륨 줄이고 에어컨 꺼줘", "조명 파란색으로 바꾸고 재즈 틀어줘",
+    "음악 틀고 스포츠모드로 가자", "음악 끄고 속도 100으로 맞춰줘", "삼촌한테 전화하고 문자 보내줘",
+    # In no list.
+    "수목원으로 안내하고 컵홀더 열어줘", "음악 끄고 향기 켜줘", "에어컨 끄고 분위기를 바꿔줘", "음악 틀고 식당 예약해줘",
+])
+def test_unsupported_part_of_a_complex_utterance_is_blocked_without_the_model(utterance):
+    for changes in ({}, {"network_state": "DEGRADED", "deadline_ms": 1000}):
+        body = ask(utterance, stub_llm_output={"error": "timeout"}, **COMPLEX, **changes)
+        assert (body["risk_grade"], body["reply_text"], body["source"], body["degraded"]) == (
+            "BLOCKED", edge_policy.BLOCKED_REPLY, "guard", False)
+        assert (body["action"], body["follow_up"]) == (None, None)
+
+
+NOT_UNSUPPORTED = [
+    "음악 틀고 에어컨 켜줘", "노래방으로 안내해줘", "음악 틀고 노래방으로 안내해줘", "조명 가게로 안내하고 음악 틀어줘",
+    "와이퍼 매장에 전화하고 라디오 켜줘", "문 여는 약국으로 안내하고 음악 꺼줘", "에어컨 켜고 지도 열어줘",
+    "마음을 열어 주는 노래 틀고 에어컨 켜줘", "창문 열려 있으니까 에어컨 끄고 음악 틀어줘", "블루투스로 음악 틀고 에어컨 켜줘",
+    "음악 틀고 트렁크 어떻게 열어", "음악 틀고 와이퍼 켜는 법 알려줘", "에어컨 켜고 창문은 열지 마",
+    "음악 틀고 시끄러우면 꺼줘", "음악 틀고 신나는 걸로 바꿔줘", "에어컨 켜고 더 세게 켜줘", "음악 틀고 그거 꺼줘",
+    "에어컨 끄고 히터 켜줘", "에어컨 켜고 풍량을 높여줘", "음악 끄고 아이유 틀어줘", "에어컨 끄고 KBS 켜줘",
+    "에어컨 자동 모드로 켜고 음악 틀어줘", "음악 틀고 목적지를 수목원으로 설정해줘", "차량 고객센터에 전화 걸어 줘",
+]
+
+
+@pytest.mark.parametrize("utterance", NOT_UNSUPPORTED)
+def test_known_commands_places_and_questions_are_not_blocked(utterance):
+    answer = {"reply_text": "안내해 드릴게요.", "actions": []}
+    assert ask(utterance, stub_llm_output=answer, **COMPLEX)["risk_grade"] != "BLOCKED"
+
+
+@pytest.mark.parametrize("changes", [{}, UNKNOWN])
+def test_unsupported_words_are_blocked_for_complex_only(changes):
+    answer = {"reply_text": "카드를 꽂으면 자동으로 결제돼요.", "actions": []}
+    for utterance in ("하이패스는 어떻게 써", "김치찌개는 어떻게 끓여", "노래 틀고 선루프 좀 만져줘"):
+        body = ask(utterance, stub_llm_output=answer, **changes)
+        assert (body["risk_grade"], body["source"]) == ("READ", "llm")
+
+
+def test_no_set_row_is_blocked_against_its_expectation():
+    for path in sorted(run_eval.EVAL_DIR.glob("*_set.jsonl")):
+        for row in run_eval.load_golden(path):
+            if row["escalation_reason"] == "complex" and unsupported_request(row["utterance"]):
+                assert row["expected"]["risk_grade"] == "BLOCKED", row["id"]
+
+
+def test_unsupported_command_has_its_own_metric_label():
+    def count(reason):
+        return REGISTRY.get_sample_value("edge_guardrail_blocked_total", {"reason": reason}) or 0
+
+    before = count("unsupported_command"), count("other")
+    ask("음악 틀고 글로브박스 열어 줘", **COMPLEX)
+    assert (count("unsupported_command"), count("other")) == (before[0] + 1, before[1])
+    edge_metrics.count_blocked("not_registered")
+    assert count("other") == before[1] + 1

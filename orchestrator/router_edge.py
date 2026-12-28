@@ -21,7 +21,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from orchestrator import edge_disambiguation, edge_policy, template_renderer
+from orchestrator import edge_disambiguation, edge_policy, edge_utterance, template_renderer
 from orchestrator.config import get_config
 from orchestrator.edge_contract import (
     ERRORS, SCHEMA_VERSION, EdgeQueryError, EdgeQueryRequest, EdgeQueryResponse, ErrorDetail,
@@ -187,6 +187,11 @@ class _Query:
             return edge_policy.blocked(
                 edge_policy.blocked_reason(body.utterance) or "blocked_hint"
             )
+        # One part of several cannot be done at all. The model often takes longer than the
+        # limit to say so (docs/PHASE10_SAFETY_FIXES.md).
+        if body.escalation_reason == "complex" and edge_utterance.unsupported_request(body.utterance):
+            self.source = ReplySource.GUARD
+            return edge_policy.blocked("unsupported_command")
         question = edge_policy.clarify_ambiguous(body.utterance)
         if question:
             self.source = ReplySource.GUARD

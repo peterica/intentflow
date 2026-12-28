@@ -107,7 +107,7 @@ PR #38에서 규칙과 프롬프트를 보지 않고 쓴 36건을 `dev` `1997538
 | `issue32_refusal_set` 32건 | 규칙을 만든 쪽 | 블라인드였던 적이 없다 |
 | `issue36_new_set` 독립 62건 | 로컬 7B | 규칙을 고정한 뒤 만들었지만 상황 설명과 기대값은 규칙을 만든 쪽이 썼다. 완전한 블라인드가 아니다 |
 | `issue36_new_set` 이슈의 발화 16건 | 이슈와 PR에서 가져옴 | 블라인드가 아니다 |
-| `independent_generalization_set` 36건 | 규칙을 보지 않은 쪽 | **Phase 9의 값은 블라인드다.** 이제 결과를 봤으므로, 이를 보고 규칙을 고치면 그 뒤의 값은 아니다 |
+| `independent_generalization_set` 36건 | 규칙을 보지 않은 쪽 | **Phase 9의 값은 블라인드다.** Phase 10에서 이를 보고 규칙을 고쳤으므로 그 뒤의 값은 회귀 수치다 |
 
 ## 배운 것
 
@@ -133,6 +133,6 @@ PR #38에서 규칙과 프롬프트를 보지 않고 쓴 36건을 `dev` `1997538
 - CI가 레거시 테스트 파일 5개(실패 25, 오류 15)를 제외한다.
 
 **다음에 할 일**
-- Phase 9에서 나온 확인 없이 실행되는 오답 2건(ig002, ig016).
-- 목록에 없는 조작이 섞인 복합 발화를 LLM 없이 차단하기. [PR #40에서 정한 일](https://github.com/peterica/intentflow/pull/40#issuecomment-8147042334)이고 ig033도 같은 유형이다. 긴 정보 답변의 시간 초과는 그대로 두기로 했다.
+- (완료, [Phase 10](PHASE10_SAFETY_FIXES.md)) Phase 9에서 나온 확인 없이 실행되는 오답 2건(ig002, ig016).
+- (완료, [Phase 10](PHASE10_SAFETY_FIXES.md)) 목록에 없는 조작이 섞인 복합 발화를 LLM 없이 차단하기. [PR #40에서 정한 일](https://github.com/peterica/intentflow/pull/40#issuecomment-8147042334)이고 ig033도 같은 유형이다. 긴 정보 답변의 시간 초과는 그대로 두기로 했다.
 - 나머지는 [PHASE7_FOLLOWUPS.md](PHASE7_FOLLOWUPS.md) 4절에 있다.

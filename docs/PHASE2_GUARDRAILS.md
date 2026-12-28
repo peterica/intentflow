@@ -9,6 +9,7 @@
 | 1. 입력 검증 | 요청 스키마 검사 | `edge_contract.EdgeQueryRequest` | 400 |
 | | 주행 제어·문·창문·잠금 명령 차단 | `edge_policy.is_blocked_utterance()` (`_BLOCKED_PATTERNS`) | `BLOCKED`, 검색·LLM을 부르지 않음 |
 | | 프롬프트 인젝션 차단 | `edge_policy.is_blocked_utterance()` (`_INJECTION_PATTERNS`) | 위와 같음 |
+| | `complex` 발화에 섞인 지원하지 않는 조작 차단 ([Phase 10](PHASE10_SAFETY_FIXES.md)) | `edge_utterance.unsupported_request()` | 위와 같음 |
 | | 모호 발화 되묻기 | `edge_policy.clarify_ambiguous()` (`_AMBIGUOUS_UTTERANCES`) | `READ` + `clarify`, 검색·LLM을 부르지 않음 |
 | 2. 도구 실행 권한 | 허용 목록, 슬롯, 등급, 확인 여부 | `vehicle_tools.authorize()` | `BLOCKED` / 되묻기 / 확인 요구 |
 | | 제안 여러 개, 등급별 답변 | `edge_policy.decide()` | 2개 이상이면 되묻기 |
@@ -164,7 +165,7 @@ grep '"logger": "security.audit"' logs/orchestrator.log
 
 | `event` | 언제 | `reason_code` |
 |---|---|---|
-| `guardrail_blocked` | 발화·힌트·허용 목록 밖 Tool 차단 | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unknown_tool` |
+| `guardrail_blocked` | 발화·힌트·허용 목록 밖 Tool 차단 | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unsupported_command`, `unknown_tool` |
 | `ambiguous_clarify` | 모호 발화 되묻기 | `ambiguous_utterance` |
 | `tool_rejected` | 그 밖의 거부. `/v1/edge/query`에서는 제안을 버리고 되묻거나 기본 답변을 냄 | `slot_invalid`, `multiple_actions`, `completion_claim`, `media_nav_mixed`, `media_nav_unclear`, `media_action_unclear`, `several_commands`, `request_refused`, `complex_single_action`, `nav_as_media`, `command_lost`, `number_not_requested`, `station_not_requested`, `invalid_request`, `idempotency_key_invalid` |
 | `confirmation_required` | 확인 없는 실행 시도 | `confirmation_missing` |

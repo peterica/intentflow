@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 import time
 
-from orchestrator.router_voice import router as voice_router, _require_voice_auth
+from orchestrator.router_voice import router as voice_router, _require_voice_auth, warn_if_open
 from orchestrator.router_edge import router as edge_router, warn_if_no_api_keys
 from orchestrator.router_tools import router as tools_router
 from orchestrator.config import get_config
@@ -28,6 +28,7 @@ logger.info("Configuration loaded", extra={
     "tts_backend": config.tts.backend
 })
 warn_if_no_api_keys()
+warn_if_open()
 
 app = FastAPI(
     title="IntentFlow Orchestrator",

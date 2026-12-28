@@ -4,10 +4,14 @@ import base64
 import json
 import logging
 from io import StringIO
+from types import SimpleNamespace
 from unittest.mock import patch
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
+from orchestrator import router_voice
 from orchestrator.app import app
 from orchestrator.fallback_handler import FallbackHandler, FallbackResult, FallbackSource
 from orchestrator.log_system.structured_logger import StructuredFormatter
@@ -137,3 +141,117 @@ def test_transcript_absent_from_json_logs_and_error(monkeypatch):
     assert any("Attempting LLM fallback" in record.get("message", "") for record in records)
     assert any("LLM cache hit" in record.get("message", "") for record in records)
     assert sentinel not in output.getvalue()
+
+
+KEY_A, KEY_B = "voice-test-a", "voice-test-b"
+UTTERANCE = "엄마한테 비밀번호 사칠이구라고 전해줘"
+
+
+@pytest.fixture
+def voice(monkeypatch):
+    """Stub services with the real fallback handler and LLM service; `voice.ollama` answers its requests."""
+    monkeypatch.delenv("VOICE_API_KEYS", raising=False)
+    for name, value in (("INTENT_THRESH", "0.75"), ("FALLBACK_THRESH", "0.50"),
+                        ("FALLBACK_ENABLED", "true"), ("LLM_BASE_URL", "http://ollama.invalid")):
+        monkeypatch.setenv(name, value)
+    stt, embed, vdb, _, tts = _stub_pipeline(UTTERANCE)
+    # Between the two thresholds, so the LLM is asked.
+    vdb.search.return_value = [{"id": "intent_unknown", "score": 0.6, "meta": {}}]
+    llm = LLMService(provider="ollama")
+    with patch("orchestrator.fallback_handler.get_llm_service", return_value=llm):
+        fallback = FallbackHandler()
+    services = {"stt": stt, "embed": embed, "vdb": vdb, "tts": tts, "fallback_handler": fallback}
+    for name, service in services.items():
+        monkeypatch.setattr(router_voice, name, service)
+    with patch("httpx.HTTPTransport.handle_request") as ollama, TestClient(app) as client:
+        yield SimpleNamespace(client=client, ollama=ollama, **services)
+
+
+@pytest.fixture
+def log_records(voice):
+    """Every record of every logger, in the JSON form the app writes."""
+    records = []
+
+    class Collect(logging.Handler):
+        def emit(self, record):
+            records.append(json.loads(StructuredFormatter().format(record)))
+
+    handler, root = Collect(), logging.getLogger()
+    level = root.level
+    root.addHandler(handler)
+    root.setLevel(logging.DEBUG)
+    yield records
+    root.removeHandler(handler)
+    root.setLevel(level)
+
+
+def assert_no_utterance(records):
+    assert records
+    text = json.dumps(records, ensure_ascii=False)
+    for word in UTTERANCE.split():
+        assert word not in text
+
+
+@pytest.mark.parametrize("header", [
+    "", "Bearer", "Bearer ", KEY_A, f"Basic {KEY_A}", f"Bearer {KEY_A}x", f"Bearer {KEY_A[:-1]}",
+    f"Bearer {KEY_A}, {KEY_B}", f"Bearer {KEY_A},{KEY_B}", "Bearer \u00e9".encode("latin-1"),
+])
+def test_bad_authorization_headers_are_rejected(voice, monkeypatch, header):
+    monkeypatch.setenv("VOICE_API_KEYS", f"{KEY_A},{KEY_B}")
+    response = voice.client.post("/voice/infer", json=PAYLOAD, headers={"Authorization": header})
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Unauthorized"}
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    voice.stt.transcribe.assert_not_called()
+
+
+def test_edge_key_does_not_open_the_voice_endpoint(voice, monkeypatch):
+    monkeypatch.setenv("VOICE_API_KEYS", KEY_A)
+    monkeypatch.setenv("EDGE_API_KEYS", KEY_B)
+    response = voice.client.post(
+        "/voice/infer", json=PAYLOAD, headers={"Authorization": f"Bearer {KEY_B}"})
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize("service, method", [
+    ("stt", "transcribe"), ("embed", "encode"), ("vdb", "search"), ("tts", "speak"),
+])
+def test_failed_step_reveals_only_the_exception_type(voice, log_records, service, method):
+    voice.ollama.return_value = httpx.Response(200, json={"message": {"content": "네"}})
+    getattr(getattr(voice, service), method).side_effect = ValueError(f"bad input: {UTTERANCE}")
+    response = voice.client.post("/voice/infer", json=PAYLOAD)
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Voice inference failed"}
+    failed = next(r for r in log_records if r["message"] == "Pipeline failed with exception")
+    assert failed["error_type"] == "ValueError"
+    assert_no_utterance(log_records)
+
+
+def _http_error(status):
+    """An error response whose body echoes the utterance."""
+    return {"return_value": httpx.Response(status, text=UTTERANCE)}
+
+
+@pytest.mark.parametrize("ollama, logged", [
+    (_http_error(404), "LLMProviderError, HTTPStatusError, HTTP 404"),
+    (_http_error(429), "LLMRateLimitError, HTTPStatusError, HTTP 429"),
+    ({"side_effect": httpx.ConnectError(UTTERANCE)}, "LLMProviderError, ConnectError"),
+    ({"side_effect": httpx.ReadTimeout(UTTERANCE)}, "LLMTimeoutError, ReadTimeout"),
+])
+def test_llm_error_logs_cause_and_status_only(voice, log_records, ollama, logged):
+    voice.ollama.configure_mock(**ollama)
+    response = voice.client.post("/voice/infer", json=PAYLOAD)
+    assert response.status_code == 200
+    assert response.json()["fallback_source"] == "default"
+    failed = [r["message"] for r in log_records if r["message"].startswith("LLM generation failed")]
+    assert len(failed) == 1
+    assert failed[0].endswith(f"ms: {logged}")
+    assert_no_utterance(log_records)
+
+
+def test_backoff_logs_cause_and_status_only(voice, log_records):
+    voice.ollama.configure_mock(**_http_error(503))
+    voice.fallback_handler.llm_service.backoff(UTTERANCE)
+    assert "LLM backoff failed: LLMProviderError, HTTPStatusError, HTTP 503" in [
+        r["message"] for r in log_records]
+    assert_no_utterance(log_records)

@@ -119,7 +119,7 @@ grep '"logger": "orchestrator.trace"' orchestrator/logs/orchestrator.log # 단�
 
 - `EDGE_API_KEYS`는 쉼표로 구분하고 **기기마다 하나씩** 발급한다: `openssl rand -hex 32`
 - 비어 있으면 `/v1/edge/query`와 `/v1/tools/execute`가 모두 401이고, 기동할 때 경고 로그가 남는다.
-- `VOICE_API_KEYS`도 쉼표 구분 Bearer 키다. 비어 있으면 로컬 웹 테스트 페이지를 위해 `/voice/infer`는 인증 없이 동작한다. 값은 있지만 쓸 키가 없으면(예: `,`) 401로 닫는다. 키를 설정하면 본문을 읽기 전에 인증하고, 401에 `WWW-Authenticate: Bearer`를 보낸다. 외부에 노출하기 전 키를 설정하고 `Authorization: Bearer <키>`를 보내야 한다. 기본 웹 페이지는 이 헤더를 보내지 않는다.
+- `VOICE_API_KEYS`도 쉼표 구분 Bearer 키다. 비어 있으면 로컬 웹 테스트 페이지를 위해 `/voice/infer`는 인증 없이 동작하고, 기동할 때 경고 로그가 남는다. 값은 있지만 쓸 키가 없으면(예: `,`) 401로 닫는다. 키를 설정하면 본문을 읽기 전에 인증하고, 401에 `WWW-Authenticate: Bearer`를 보낸다. 외부에 노출하기 전 키를 설정하고 `Authorization: Bearer <키>`를 보내야 한다. 기본 웹 페이지는 이 헤더를 보내지 않는다.
 - **회수**: 해당 키를 `.env`에서 지우고 `docker compose up -d orchestrator`로 컨테이너를 다시 만든다. `docker compose restart`는 바뀐 `.env`를 읽지 않는다.
 - **교체**: 새 키를 추가해 적용하고, 기기를 바꾼 뒤 옛 키를 지운다.
 - `.env`는 커밋하지 않는다(`.gitignore`에 있음). 유출이 의심되면 바로 회수한다.
@@ -209,7 +209,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 | 증상 | 원인 | 조치 |
 |---|---|---|
 | 기동 직후 첫 `/v1/edge/query`가 503 또는 504 | 임베딩 모델을 처음 불러오느라 마감을 넘김 | 모델 로딩이 끝난 뒤 다시 요청한다. 스팬 로그의 `retrieval.embed`가 끝났는지 본다. 자동 예열은 없다 |
-| 200이지만 `degraded: true`, `source: "default"` | 요청이 `DEGRADED`(LLM을 부르지 않는 정상 동작), Ollama 미기동, 모델 없음, 시간 초과(7B에서는 흔하다) | 로그의 "Edge LLM call failed"에서 `error_type`을 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
+| 200이지만 `degraded: true`, `source: "default"` | 요청이 `DEGRADED`(LLM을 부르지 않는 정상 동작), Ollama 미기동, 모델 없음, 시간 초과(7B에서는 흔하다) | 로그의 "Edge LLM call failed"에서 `error_type`을, "LLM generation failed"에서 원인 예외 종류와 HTTP 상태를 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
 | `degraded: true`, `source: "llm"` | 검색 실패 | 로그의 "Edge retrieval failed"와 Weaviate의 ready 상태를 확인한다 |
 | 503 `UNAVAILABLE` 지속 | 검색과 LLM이 모두 실패 | 위 두 항목을 확인한다. Weaviate만 살려도 저장 인텐트는 답한다 |
 | 모든 발화가 LLM으로 감 | 인텐트 미적재 | 1절의 적재 명령을 실행한다 |

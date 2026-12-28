@@ -45,6 +45,19 @@ class LLMRateLimitError(LLMProviderError):
     pass
 
 
+def _error_types(error: BaseException) -> str:
+    """For logs: exception types and the HTTP status, never the text, which can hold the utterance."""
+    names = [type(error).__name__]
+    cause = error.__cause__ or error.__context__
+    if cause:
+        names.append(type(cause).__name__)
+    # httpx, openai and anthropic status errors all carry the response.
+    status = getattr(getattr(cause, "response", None), "status_code", None)
+    if status:
+        names.append(f"HTTP {status}")
+    return ", ".join(names)
+
+
 class LLMService:
     """
     LLM service with multi-provider support and fallback logic.
@@ -150,7 +163,7 @@ class LLMService:
             response = self.generate_response(user_text, conversation_history, context)
             return response.text
         except Exception as e:
-            logger.error("LLM backoff failed: %s", type(e).__name__)
+            logger.error("LLM backoff failed: %s", _error_types(e))
             # Graceful degradation
             return self._default_fallback_message(user_text)
 
@@ -221,7 +234,7 @@ class LLMService:
 
         except Exception as e:
             latency_ms = (time.time() - start_time) * 1000
-            logger.error("LLM generation failed after %.0fms: %s", latency_ms, type(e).__name__)
+            logger.error("LLM generation failed after %.0fms: %s", latency_ms, _error_types(e))
             raise
 
     def _call_openai(

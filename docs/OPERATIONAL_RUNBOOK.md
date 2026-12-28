@@ -128,7 +128,9 @@ docker compose -f docker-compose.monitoring.yml up -d
 ```
 
 - Prometheus는 호스트의 8000 포트에 뜬 API를 수집한다. `http://localhost:9090/targets`에서 `intentflow`가 `UP`인지 본다.
-- Grafana에는 "IntentFlow - Edge Cloud Tracing"만 자동 등록된다. 나머지 대시보드 3종은 `{"dashboard": …}` 래퍼 때문에 "Dashboard title cannot be empty" 오류로 등록되지 않는다. 기본 계정(admin/admin)은 외부에 열기 전에 `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`로 바꾼다.
+- Grafana에는 대시보드 4종이 자동 등록된다. **지금은 "IntentFlow - Edge Cloud Tracing"만 본다.** 나머지 3종(System Overview, Pipeline Performance, Intent Analytics)은 앱이 내보내지 않는 지표를 조회해 패널이 비어 있다. 비어 있다고 장애는 아니다.
+- 대시보드 JSON은 최상위가 대시보드 객체여야 한다. `{"dashboard": …}`로 감싸면 "Dashboard title cannot be empty" 오류로 등록되지 않는다. `test_grafana_dashboards.py`가 형식을 검사한다.
+- 기본 계정(admin/admin)은 외부에 열기 전에 `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`로 바꾼다.
 - **알림 규칙은 아직 쓸모가 없다.** `monitoring/prometheus/alerts/intentflow_alerts.yml`은 앱이 내보내지 않는 지표(`api_errors_total` 등)를 본다. 그동안은 아래 쿼리를 직접 확인한다.
 
 | 확인할 것 | PromQL |
@@ -181,9 +183,10 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ## 8. 릴리스 체크리스트
 
-CI가 없으므로 사람이 직접 실행한다.
+`dev`와 `main`의 PR과 push에서는 GitHub Actions(`.github/workflows/ci.yml`)가 테스트와 `make eval-gate`를 실행한다. 아래의 레거시 테스트 파일 5개는 CI에서 제외했으므로 그 파일의 회귀는 직접 확인한다.
 
-- [ ] **기존 테스트**: 파일별로 따로 실행하고 기준선과 비교한다.
+- [ ] **CI**: PR의 `CI` 검사가 통과했다.
+- [ ] **전체 테스트**: 제외된 파일까지 보려면 파일별로 따로 실행하고 기준선과 비교한다.
 
   ```bash
   pip install -r orchestrator/requirements-dev.txt
@@ -192,8 +195,8 @@ CI가 없으므로 사람이 직접 실행한다.
   done
   ```
 
-  현재 기준선은 통과 662, 실패 25, 오류 15, 건너뜀 21이다. 실패·오류는 `test_llm_fallback`, `test_fallback_integration`, `test_monitoring`, `test_integration_b3`, `test_e2e_voice`에만 있어야 한다.
-- [ ] **회귀 게이트**: `make eval-gate`가 `GATE PASS`로 끝난다.
+  현재 기준선은 통과 922, 실패 25, 오류 15, 건너뜀 21이다. 실패·오류는 `test_llm_fallback`, `test_fallback_integration`, `test_monitoring`, `test_integration_b3`, `test_e2e_voice`에만 있어야 한다.
+- [ ] **회귀 게이트**: `make eval-gate`가 `GATE PASS`로 끝난다(CI에서도 실행한다).
 - [ ] **계약 검증**: 계약 문서나 `edge_contract.py`를 바꿨다면 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §10의 스크립트를 실행한다.
 - [ ] **비밀값**: 변경 내용에 키, 웹훅 주소, 개인정보가 없다.
 - [ ] **PR**: `dev`를 대상으로 열고, 사람이 검토해 머지한다.

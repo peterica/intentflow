@@ -139,7 +139,7 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 - 로그는 stdout과 `logs/orchestrator.log`에 JSON으로 남는다.
 - 스팬은 OTEL 호환 형식이다: trace 32자리 hex, span 16자리 hex. `trace_id`는 응답의 `X-Trace-Id`와 같아 Edge 로그와 이을 수 있다. 한 대화는 `session_id`로 묶는다. 외부 OTLP 전송은 없다.
 - Prometheus는 `host.docker.internal:8000/metrics`를 수집한다(`monitoring/prometheus/prometheus.yml`).
-- Grafana 대시보드 파일은 4개지만 **자동 등록되는 것은 `edge_cloud_tracing.json` 하나다.** 기존 3종은 파일 형식 문제로 등록되지 않는다. 또 그 3종과 알림 규칙 14개가 기대하는 지표(`api_requests_total` 등)를 앱이 내보내지 않으므로, 앱 지표에 기반한 알림은 아직 울리지 않는다.
+- Grafana 대시보드 4종은 모두 자동 등록된다. 다만 **데이터가 나오는 것은 `edge_cloud_tracing.json` 하나다.** 나머지 3종과 알림 규칙 14개가 기대하는 지표(`api_requests_total` 등)를 앱이 내보내지 않으므로, 3종의 패널은 비어 있고 앱 지표에 기반한 알림은 아직 울리지 않는다.
 - Alertmanager는 Slack 웹훅 기준이다. 텔레그램(`telegram_configs`) 전환은 실제 모니터링 배포 시점으로 미뤄 두었다.
 
 스팬과 지표의 이름·속성은 [PHASE3_EVAL_REPORT.md](PHASE3_EVAL_REPORT.md) 6절에 있다.

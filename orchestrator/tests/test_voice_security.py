@@ -49,6 +49,8 @@ def test_voice_bearer_optional_and_configured(monkeypatch):
         client = TestClient(app)
         monkeypatch.delenv("VOICE_API_KEYS", raising=False)
         assert client.post("/voice/infer", json=PAYLOAD).status_code == 200
+        monkeypatch.setenv("VOICE_API_KEYS", "")
+        assert client.post("/voice/infer", json=PAYLOAD).status_code == 200
 
         monkeypatch.setenv("VOICE_API_KEYS", "voice-test-a, voice-test-b")
         assert client.post("/voice/infer", json=PAYLOAD).status_code == 401
@@ -60,7 +62,35 @@ def test_voice_bearer_optional_and_configured(monkeypatch):
         })
         assert response.status_code == 200
         assert response.json()["final_transcript"] == "private transcript"
-        assert stt.transcribe.call_count == 2
+        assert stt.transcribe.call_count == 3
+
+
+def test_configured_but_empty_key_list_fails_closed(monkeypatch):
+    monkeypatch.setenv("VOICE_API_KEYS", " , , ")
+    response = TestClient(app).post("/voice/infer", json={})
+    assert response.status_code == 401
+
+
+def test_missing_bearer_rejected_before_malformed_body(monkeypatch):
+    monkeypatch.setenv("VOICE_API_KEYS", "voice-test-a")
+    client = TestClient(app)
+    missing = client.post("/voice/infer", content=b"{")
+    wrong = client.post("/voice/infer", content=b"{", headers={
+        "Authorization": "Bearer wrong-test-key",
+    })
+    matched = client.post("/voice/infer", content=b"{", headers={
+        "Authorization": "Bearer voice-test-a",
+    })
+    assert missing.status_code == 401
+    assert wrong.status_code == 401
+    assert matched.status_code == 422
+
+
+def test_voice_401_has_bearer_challenge(monkeypatch):
+    monkeypatch.setenv("VOICE_API_KEYS", "voice-test-a")
+    response = TestClient(app).post("/voice/infer", json=PAYLOAD)
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
 def test_transcript_absent_from_json_logs_and_error(monkeypatch):

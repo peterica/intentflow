@@ -1,9 +1,9 @@
-from fastapi import FastAPI, UploadFile, WebSocket, Request
+from fastapi import FastAPI, HTTPException, UploadFile, WebSocket, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 import time
 
-from orchestrator.router_voice import router as voice_router
+from orchestrator.router_voice import router as voice_router, _require_voice_auth
 from orchestrator.router_edge import router as edge_router, warn_if_no_api_keys
 from orchestrator.router_tools import router as tools_router
 from orchestrator.config import get_config
@@ -52,7 +52,21 @@ async def logging_middleware(request: Request, call_next):
     })
 
     try:
-        response = await call_next(request)
+        if request.method == "POST" and request.url.path == "/voice/infer":
+            # Starlette parses the body before route dependencies. Authenticate
+            # here so malformed or large unauthenticated bodies are rejected first.
+            try:
+                _require_voice_auth(request)
+            except HTTPException as exc:
+                response = JSONResponse(
+                    status_code=exc.status_code,
+                    content={"detail": exc.detail},
+                    headers=exc.headers,
+                )
+            else:
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
         duration_ms = (time.time() - start_time) * 1000
 
         logger.info("Request completed", extra={

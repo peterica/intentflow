@@ -80,9 +80,16 @@ logger.info(f"Voice Router configured: threshold={INTENT_THRESH}, topk={INTENT_T
 
 def _require_voice_auth(request: Request) -> None:
     """Preserve the local demo when no voice key is configured."""
-    voice_keys = [key.strip() for key in os.getenv("VOICE_API_KEYS", "").split(",") if key.strip()]
-    if voice_keys and not bearer_matches(request, voice_keys):
-        raise HTTPException(status_code=401, detail="Unauthorized")
+    configured = os.getenv("VOICE_API_KEYS", "")
+    if not configured:
+        return
+    voice_keys = [key.strip() for key in configured.split(",") if key.strip()]
+    if not bearer_matches(request, voice_keys):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
 
 @router.post("/infer", response_model=VoiceInferResponse, dependencies=[Depends(_require_voice_auth)])

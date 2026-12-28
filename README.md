@@ -64,7 +64,7 @@ intentflow/
 ## 개발 계획
 
 ### 🎯 현재 상태
-- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4), 실제 Ollama 골든셋 [실측](docs/PHASE5_OLLAMA_EVAL.md)(Phase 5), 기본 모델 3B [결정](docs/PHASE6_MODEL_BUDGET.md)(Phase 6), 확인 없이 실행되는 오답 [감소](docs/PHASE7_UNCONFIRMED_ACTIONS.md)와 후속 [1](docs/PHASE7_MEDIA_CLARIFY.md), [2](docs/PHASE7_FOLLOWUPS.md)(Phase 7), Grafana 대시보드 등록 수정과 [CI](.github/workflows/ci.yml)(Phase 8)
+- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4), 실제 Ollama 골든셋 [실측](docs/PHASE5_OLLAMA_EVAL.md)(Phase 5), 기본 모델 3B [결정](docs/PHASE6_MODEL_BUDGET.md)(Phase 6), 확인 없이 실행되는 오답 [감소](docs/PHASE7_UNCONFIRMED_ACTIONS.md)와 후속 [1](docs/PHASE7_MEDIA_CLARIFY.md), [2](docs/PHASE7_FOLLOWUPS.md)(Phase 7), Grafana 대시보드 등록 수정과 [CI](.github/workflows/ci.yml)(Phase 8), 처음 보는 36건의 3B [실측](orchestrator/eval/reports/phase9_independent_runs.md)(Phase 9)
 - **남은 것**: 3B의 남은 오답과 시간 초과, Edge 실기기, amd64 장비, 기존 대시보드·알림 규칙의 지표, 텔레그램 알림 ([목록](docs/BLOG_PHASE4_SUMMARY.md))
 - 아래 로드맵은 초기 계획의 기록입니다.
 
@@ -172,5 +172,6 @@ docker compose up -d  # 모든 서비스 컨테이너로
 - **가드레일과 모의 Tool**: [PHASE2_GUARDRAILS.md](docs/PHASE2_GUARDRAILS.md)
 - **평가 보고서**: [PHASE3_EVAL_REPORT.md](docs/PHASE3_EVAL_REPORT.md)
 - **Phase 0~4 회고**: [RETROSPECTIVE_PHASE0_4.md](docs/RETROSPECTIVE_PHASE0_4.md)
+- **Phase 5~8 회고와 Phase 9 실측**: [PHASE5_TO_8_SUMMARY.md](docs/PHASE5_TO_8_SUMMARY.md)
 - **핵심 지표 요약**: [BLOG_PHASE4_SUMMARY.md](docs/BLOG_PHASE4_SUMMARY.md)
 - **API 명세**: [API_SPEC.md](docs/API_SPEC.md)

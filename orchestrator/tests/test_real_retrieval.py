@@ -20,6 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from orchestrator import config, router_edge
+from orchestrator.eval import intent_coverage
 from orchestrator.intent_loader import IntentLoader
 
 WEAVIATE_URL = os.getenv("WEAVIATE_TEST_URL", "").rstrip("/")
@@ -104,6 +105,18 @@ def test_utterance_finds_its_intent(stack, utterance, intent_id):
     stored = next(i for i in stack["intents"] if i["intent_id"] == intent_id)
     assert hits[0]["meta"]["reply_template"] == stored["reply_template"]
     assert hits[0]["meta"]["utterances"] == stored["utterances"]
+
+
+def test_registered_utterances_find_their_intent(stack):
+    """All of them. The model puts the two known misses nearer to words of other intents, and
+    more examples did not change that (docs/PHASE14_PARALLEL_AND_INTENTS.md)."""
+    rows = intent_coverage.measure(
+        stack["vector"].engine, stack["embed"], stack["intents"], len(stack["intents"])
+    )
+    result = intent_coverage.summarize(rows)
+    assert result["utterances"] == sum(len(i["utterances"]) for i in stack["intents"])
+    assert {r["utterance"] for r in result["wrong"]} == {"반갑습니다", "요일"}
+    assert result["below"] == []
 
 
 def test_unrelated_utterance_finds_nothing(stack):

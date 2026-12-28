@@ -65,6 +65,16 @@ def test_stage_summary_reads_the_metrics_of_the_app():
     }
 
 
+def test_ollama_parallel_is_that_of_the_last_start():
+    log = """msg="server config" env="map[OLLAMA_NUM_PARALLEL:1 OLLAMA_ORIGINS:[]]"
+srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+msg="server config" env="map[OLLAMA_NUM_PARALLEL:4 OLLAMA_ORIGINS:[]]"
+srv    load_model: initializing, n_slots = 4, n_ctx_slot = 4096, kv_unified = 'false'
+"""
+    assert load_test.ollama_parallel(log) == {"num_parallel": 4, "slots": 4}
+    assert load_test.ollama_parallel("") == {"num_parallel": None, "slots": None}
+
+
 @pytest.mark.parametrize("backend", ["openai", "anthropic"])
 def test_paid_provider_is_refused(monkeypatch, backend):
     sent = []

@@ -1,0 +1,689 @@
+{
+ "model": "jhgan/ko-sroberta-multitask",
+ "threshold": 0.85,
+ "intents": 25,
+ "utterances": 50,
+ "first": 47,
+ "first_and_above": 42,
+ "wrong": [
+  {
+   "utterance": "다음 곡 틀어줘",
+   "intent_id": "intent_next_song",
+   "rank": 2,
+   "score": 0.8737,
+   "top_intent_id": "intent_play_music",
+   "top_score": 0.8772,
+   "margin": -0.0035
+  },
+  {
+   "utterance": "아까 그 노래 다시",
+   "intent_id": "intent_previous_song",
+   "rank": 2,
+   "score": 0.7886,
+   "top_intent_id": "intent_play_music",
+   "top_score": 0.8286,
+   "margin": -0.0401
+  },
+  {
+   "utterance": "바깥 온도 알려줘",
+   "intent_id": "intent_temperature",
+   "rank": 3,
+   "score": 0.8578,
+   "top_intent_id": "intent_temperature_up",
+   "top_score": 0.8678,
+   "margin": -0.0101
+  }
+ ],
+ "below": [
+  {
+   "utterance": "아침에 깨워줘",
+   "intent_id": "intent_set_alarm",
+   "rank": 1,
+   "score": 0.8336,
+   "top_intent_id": "intent_set_alarm",
+   "top_score": 0.8336,
+   "margin": 0.0882
+  },
+  {
+   "utterance": "처음 뵙겠습니다",
+   "intent_id": "intent_hello",
+   "rank": 1,
+   "score": 0.7726,
+   "top_intent_id": "intent_hello",
+   "top_score": 0.7726,
+   "margin": 0.0072
+  },
+  {
+   "utterance": "다음에 또 봐",
+   "intent_id": "intent_goodbye",
+   "rank": 1,
+   "score": 0.7945,
+   "top_intent_id": "intent_goodbye",
+   "top_score": 0.7945,
+   "margin": 0.0058
+  },
+  {
+   "utterance": "한 번 더 말해줘",
+   "intent_id": "intent_repeat",
+   "rank": 1,
+   "score": 0.8403,
+   "top_intent_id": "intent_repeat",
+   "top_score": 0.8403,
+   "margin": 0.0384
+  },
+  {
+   "utterance": "방금 뭐라고 했어",
+   "intent_id": "intent_repeat",
+   "rank": 1,
+   "score": 0.8292,
+   "top_intent_id": "intent_repeat",
+   "top_score": 0.8292,
+   "margin": 0.041
+  }
+ ],
+ "neighbours": [
+  {
+   "intent_id": "intent_set_alarm",
+   "mean_norm": 0.9132,
+   "nearest": "intent_cancel_alarm",
+   "nearest_score": 0.9295
+  },
+  {
+   "intent_id": "intent_cancel_alarm",
+   "mean_norm": 0.94,
+   "nearest": "intent_set_alarm",
+   "nearest_score": 0.9295
+  },
+  {
+   "intent_id": "intent_set_timer",
+   "mean_norm": 0.9138,
+   "nearest": "intent_time_now",
+   "nearest_score": 0.8551
+  },
+  {
+   "intent_id": "intent_light_on",
+   "mean_norm": 0.9119,
+   "nearest": "intent_light_off",
+   "nearest_score": 0.9403
+  },
+  {
+   "intent_id": "intent_light_off",
+   "mean_norm": 0.8941,
+   "nearest": "intent_light_on",
+   "nearest_score": 0.9403
+  },
+  {
+   "intent_id": "intent_volume_up",
+   "mean_norm": 0.8533,
+   "nearest": "intent_volume_down",
+   "nearest_score": 0.8668
+  },
+  {
+   "intent_id": "intent_volume_down",
+   "mean_norm": 0.8194,
+   "nearest": "intent_volume_up",
+   "nearest_score": 0.8668
+  },
+  {
+   "intent_id": "intent_temperature_up",
+   "mean_norm": 0.8369,
+   "nearest": "intent_temperature_down",
+   "nearest_score": 0.9077
+  },
+  {
+   "intent_id": "intent_temperature_down",
+   "mean_norm": 0.7618,
+   "nearest": "intent_temperature_up",
+   "nearest_score": 0.9077
+  },
+  {
+   "intent_id": "intent_hello",
+   "mean_norm": 0.7819,
+   "nearest": "intent_goodbye",
+   "nearest_score": 0.9092
+  },
+  {
+   "intent_id": "intent_goodbye",
+   "mean_norm": 0.7823,
+   "nearest": "intent_hello",
+   "nearest_score": 0.9092
+  },
+  {
+   "intent_id": "intent_thanks",
+   "mean_norm": 0.96,
+   "nearest": "intent_hello",
+   "nearest_score": 0.8835
+  },
+  {
+   "intent_id": "intent_how_are_you",
+   "mean_norm": 0.8168,
+   "nearest": "intent_goodbye",
+   "nearest_score": 0.8911
+  },
+  {
+   "intent_id": "intent_help",
+   "mean_norm": 0.7842,
+   "nearest": "intent_goodbye",
+   "nearest_score": 0.8756
+  },
+  {
+   "intent_id": "intent_capabilities",
+   "mean_norm": 0.8588,
+   "nearest": "intent_help",
+   "nearest_score": 0.8672
+  },
+  {
+   "intent_id": "intent_repeat",
+   "mean_norm": 0.7276,
+   "nearest": "intent_next_song",
+   "nearest_score": 0.8517
+  },
+  {
+   "intent_id": "intent_play_music",
+   "mean_norm": 0.9028,
+   "nearest": "intent_stop_music",
+   "nearest_score": 0.8894
+  },
+  {
+   "intent_id": "intent_stop_music",
+   "mean_norm": 0.8249,
+   "nearest": "intent_play_music",
+   "nearest_score": 0.8894
+  },
+  {
+   "intent_id": "intent_next_song",
+   "mean_norm": 0.8182,
+   "nearest": "intent_previous_song",
+   "nearest_score": 0.8975
+  },
+  {
+   "intent_id": "intent_previous_song",
+   "mean_norm": 0.7964,
+   "nearest": "intent_next_song",
+   "nearest_score": 0.8975
+  },
+  {
+   "intent_id": "intent_time_now",
+   "mean_norm": 0.8023,
+   "nearest": "intent_date_now",
+   "nearest_score": 0.8818
+  },
+  {
+   "intent_id": "intent_date_now",
+   "mean_norm": 0.792,
+   "nearest": "intent_time_now",
+   "nearest_score": 0.8818
+  },
+  {
+   "intent_id": "intent_weather_now",
+   "mean_norm": 0.9049,
+   "nearest": "intent_temperature",
+   "nearest_score": 0.8776
+  },
+  {
+   "intent_id": "intent_weather_tomorrow",
+   "mean_norm": 0.9363,
+   "nearest": "intent_weather_now",
+   "nearest_score": 0.8476
+  },
+  {
+   "intent_id": "intent_temperature",
+   "mean_norm": 0.8347,
+   "nearest": "intent_weather_now",
+   "nearest_score": 0.8776
+  }
+ ],
+ "rows": [
+  {
+   "utterance": "알람 좀 맞춰줄래",
+   "intent_id": "intent_set_alarm",
+   "rank": 1,
+   "score": 0.9473,
+   "top_intent_id": "intent_set_alarm",
+   "top_score": 0.9473,
+   "margin": 0.0725
+  },
+  {
+   "utterance": "아침에 깨워줘",
+   "intent_id": "intent_set_alarm",
+   "rank": 1,
+   "score": 0.8336,
+   "top_intent_id": "intent_set_alarm",
+   "top_score": 0.8336,
+   "margin": 0.0882
+  },
+  {
+   "utterance": "알람 좀 꺼줄래",
+   "intent_id": "intent_cancel_alarm",
+   "rank": 1,
+   "score": 0.9347,
+   "top_intent_id": "intent_cancel_alarm",
+   "top_score": 0.9347,
+   "margin": 0.0425
+  },
+  {
+   "utterance": "알람 지워줘",
+   "intent_id": "intent_cancel_alarm",
+   "rank": 1,
+   "score": 0.9414,
+   "top_intent_id": "intent_cancel_alarm",
+   "top_score": 0.9414,
+   "margin": 0.0607
+  },
+  {
+   "utterance": "타이머 시작해줘",
+   "intent_id": "intent_set_timer",
+   "rank": 1,
+   "score": 0.9342,
+   "top_intent_id": "intent_set_timer",
+   "top_score": 0.9342,
+   "margin": 0.124
+  },
+  {
+   "utterance": "타이머 좀 맞춰줘",
+   "intent_id": "intent_set_timer",
+   "rank": 1,
+   "score": 0.9644,
+   "top_intent_id": "intent_set_timer",
+   "top_score": 0.9644,
+   "margin": 0.1483
+  },
+  {
+   "utterance": "불 좀 켜줄래",
+   "intent_id": "intent_light_on",
+   "rank": 1,
+   "score": 0.9137,
+   "top_intent_id": "intent_light_on",
+   "top_score": 0.9137,
+   "margin": 0.0442
+  },
+  {
+   "utterance": "조명 켜줘",
+   "intent_id": "intent_light_on",
+   "rank": 1,
+   "score": 0.9638,
+   "top_intent_id": "intent_light_on",
+   "top_score": 0.9638,
+   "margin": 0.0627
+  },
+  {
+   "utterance": "불 좀 꺼줄래",
+   "intent_id": "intent_light_off",
+   "rank": 1,
+   "score": 0.9096,
+   "top_intent_id": "intent_light_off",
+   "top_score": 0.9096,
+   "margin": 0.0534
+  },
+  {
+   "utterance": "조명 꺼줘",
+   "intent_id": "intent_light_off",
+   "rank": 1,
+   "score": 0.9643,
+   "top_intent_id": "intent_light_off",
+   "top_score": 0.9643,
+   "margin": 0.0677
+  },
+  {
+   "utterance": "소리 좀 키워줘",
+   "intent_id": "intent_volume_up",
+   "rank": 1,
+   "score": 0.8891,
+   "top_intent_id": "intent_volume_up",
+   "top_score": 0.8891,
+   "margin": 0.0595
+  },
+  {
+   "utterance": "볼륨 높여줘",
+   "intent_id": "intent_volume_up",
+   "rank": 1,
+   "score": 0.9233,
+   "top_intent_id": "intent_volume_up",
+   "top_score": 0.9233,
+   "margin": 0.1202
+  },
+  {
+   "utterance": "소리 좀 줄여줘",
+   "intent_id": "intent_volume_down",
+   "rank": 1,
+   "score": 0.9125,
+   "top_intent_id": "intent_volume_down",
+   "top_score": 0.9125,
+   "margin": 0.1069
+  },
+  {
+   "utterance": "볼륨 낮춰줘",
+   "intent_id": "intent_volume_down",
+   "rank": 1,
+   "score": 0.931,
+   "top_intent_id": "intent_volume_down",
+   "top_score": 0.931,
+   "margin": 0.0953
+  },
+  {
+   "utterance": "온도 좀 올려줘",
+   "intent_id": "intent_temperature_up",
+   "rank": 1,
+   "score": 0.9409,
+   "top_intent_id": "intent_temperature_up",
+   "top_score": 0.9409,
+   "margin": 0.0925
+  },
+  {
+   "utterance": "더 따뜻하게 해줘",
+   "intent_id": "intent_temperature_up",
+   "rank": 1,
+   "score": 0.9038,
+   "top_intent_id": "intent_temperature_up",
+   "top_score": 0.9038,
+   "margin": 0.0386
+  },
+  {
+   "utterance": "온도 좀 내려줘",
+   "intent_id": "intent_temperature_down",
+   "rank": 1,
+   "score": 0.8954,
+   "top_intent_id": "intent_temperature_down",
+   "top_score": 0.8954,
+   "margin": 0.0332
+  },
+  {
+   "utterance": "시원하게 해줘",
+   "intent_id": "intent_temperature_down",
+   "rank": 1,
+   "score": 0.8716,
+   "top_intent_id": "intent_temperature_down",
+   "top_score": 0.8716,
+   "margin": 0.0885
+  },
+  {
+   "utterance": "안녕 반가워",
+   "intent_id": "intent_hello",
+   "rank": 1,
+   "score": 0.9073,
+   "top_intent_id": "intent_hello",
+   "top_score": 0.9073,
+   "margin": 0.0041
+  },
+  {
+   "utterance": "처음 뵙겠습니다",
+   "intent_id": "intent_hello",
+   "rank": 1,
+   "score": 0.7726,
+   "top_intent_id": "intent_hello",
+   "top_score": 0.7726,
+   "margin": 0.0072
+  },
+  {
+   "utterance": "다음에 또 봐",
+   "intent_id": "intent_goodbye",
+   "rank": 1,
+   "score": 0.7945,
+   "top_intent_id": "intent_goodbye",
+   "top_score": 0.7945,
+   "margin": 0.0058
+  },
+  {
+   "utterance": "안녕히 계세요",
+   "intent_id": "intent_goodbye",
+   "rank": 1,
+   "score": 0.8825,
+   "top_intent_id": "intent_goodbye",
+   "top_score": 0.8825,
+   "margin": 0.026
+  },
+  {
+   "utterance": "정말 고마워",
+   "intent_id": "intent_thanks",
+   "rank": 1,
+   "score": 0.976,
+   "top_intent_id": "intent_thanks",
+   "top_score": 0.976,
+   "margin": 0.1378
+  },
+  {
+   "utterance": "감사해",
+   "intent_id": "intent_thanks",
+   "rank": 1,
+   "score": 0.989,
+   "top_intent_id": "intent_thanks",
+   "top_score": 0.989,
+   "margin": 0.1142
+  },
+  {
+   "utterance": "잘 지냈어",
+   "intent_id": "intent_how_are_you",
+   "rank": 1,
+   "score": 0.8926,
+   "top_intent_id": "intent_how_are_you",
+   "top_score": 0.8926,
+   "margin": 0.1125
+  },
+  {
+   "utterance": "요즘 어떻게 지내",
+   "intent_id": "intent_how_are_you",
+   "rank": 1,
+   "score": 0.8813,
+   "top_intent_id": "intent_how_are_you",
+   "top_score": 0.8813,
+   "margin": 0.087
+  },
+  {
+   "utterance": "좀 도와줄래",
+   "intent_id": "intent_help",
+   "rank": 1,
+   "score": 0.8847,
+   "top_intent_id": "intent_help",
+   "top_score": 0.8847,
+   "margin": 0.0688
+  },
+  {
+   "utterance": "사용법 알려줘",
+   "intent_id": "intent_help",
+   "rank": 1,
+   "score": 0.8874,
+   "top_intent_id": "intent_help",
+   "top_score": 0.8874,
+   "margin": 0.0931
+  },
+  {
+   "utterance": "어떤 기능이 있어",
+   "intent_id": "intent_capabilities",
+   "rank": 1,
+   "score": 0.9196,
+   "top_intent_id": "intent_capabilities",
+   "top_score": 0.9196,
+   "margin": 0.0699
+  },
+  {
+   "utterance": "너 뭐 할 수 있니",
+   "intent_id": "intent_capabilities",
+   "rank": 1,
+   "score": 0.9266,
+   "top_intent_id": "intent_capabilities",
+   "top_score": 0.9266,
+   "margin": 0.1379
+  },
+  {
+   "utterance": "한 번 더 말해줘",
+   "intent_id": "intent_repeat",
+   "rank": 1,
+   "score": 0.8403,
+   "top_intent_id": "intent_repeat",
+   "top_score": 0.8403,
+   "margin": 0.0384
+  },
+  {
+   "utterance": "방금 뭐라고 했어",
+   "intent_id": "intent_repeat",
+   "rank": 1,
+   "score": 0.8292,
+   "top_intent_id": "intent_repeat",
+   "top_score": 0.8292,
+   "margin": 0.041
+  },
+  {
+   "utterance": "노래 틀어줘",
+   "intent_id": "intent_play_music",
+   "rank": 1,
+   "score": 0.9523,
+   "top_intent_id": "intent_play_music",
+   "top_score": 0.9523,
+   "margin": 0.119
+  },
+  {
+   "utterance": "음악 재생해줘",
+   "intent_id": "intent_play_music",
+   "rank": 1,
+   "score": 0.9549,
+   "top_intent_id": "intent_play_music",
+   "top_score": 0.9549,
+   "margin": 0.1072
+  },
+  {
+   "utterance": "음악 멈춰줘",
+   "intent_id": "intent_stop_music",
+   "rank": 1,
+   "score": 0.9368,
+   "top_intent_id": "intent_stop_music",
+   "top_score": 0.9368,
+   "margin": 0.0615
+  },
+  {
+   "utterance": "노래 꺼줘",
+   "intent_id": "intent_stop_music",
+   "rank": 1,
+   "score": 0.8924,
+   "top_intent_id": "intent_stop_music",
+   "top_score": 0.8924,
+   "margin": 0.0397
+  },
+  {
+   "utterance": "다음 곡 틀어줘",
+   "intent_id": "intent_next_song",
+   "rank": 2,
+   "score": 0.8737,
+   "top_intent_id": "intent_play_music",
+   "top_score": 0.8772,
+   "margin": -0.0035
+  },
+  {
+   "utterance": "다음 노래로 넘겨줘",
+   "intent_id": "intent_next_song",
+   "rank": 1,
+   "score": 0.8611,
+   "top_intent_id": "intent_next_song",
+   "top_score": 0.8611,
+   "margin": 0.0291
+  },
+  {
+   "utterance": "이전 곡 틀어줘",
+   "intent_id": "intent_previous_song",
+   "rank": 1,
+   "score": 0.8782,
+   "top_intent_id": "intent_previous_song",
+   "top_score": 0.8782,
+   "margin": 0.0156
+  },
+  {
+   "utterance": "아까 그 노래 다시",
+   "intent_id": "intent_previous_song",
+   "rank": 2,
+   "score": 0.7886,
+   "top_intent_id": "intent_play_music",
+   "top_score": 0.8286,
+   "margin": -0.0401
+  },
+  {
+   "utterance": "몇 시야",
+   "intent_id": "intent_time_now",
+   "rank": 1,
+   "score": 0.8751,
+   "top_intent_id": "intent_time_now",
+   "top_score": 0.8751,
+   "margin": 0.0444
+  },
+  {
+   "utterance": "지금 시간 알려줘",
+   "intent_id": "intent_time_now",
+   "rank": 1,
+   "score": 0.9112,
+   "top_intent_id": "intent_time_now",
+   "top_score": 0.9112,
+   "margin": 0.0445
+  },
+  {
+   "utterance": "오늘 무슨 요일이야",
+   "intent_id": "intent_date_now",
+   "rank": 1,
+   "score": 0.9142,
+   "top_intent_id": "intent_date_now",
+   "top_score": 0.9142,
+   "margin": 0.1397
+  },
+  {
+   "utterance": "오늘 날짜가 뭐야",
+   "intent_id": "intent_date_now",
+   "rank": 1,
+   "score": 0.9196,
+   "top_intent_id": "intent_date_now",
+   "top_score": 0.9196,
+   "margin": 0.1256
+  },
+  {
+   "utterance": "오늘 날씨 어때",
+   "intent_id": "intent_weather_now",
+   "rank": 1,
+   "score": 0.9385,
+   "top_intent_id": "intent_weather_now",
+   "top_score": 0.9385,
+   "margin": 0.1025
+  },
+  {
+   "utterance": "지금 밖에 날씨 어때",
+   "intent_id": "intent_weather_now",
+   "rank": 1,
+   "score": 0.9462,
+   "top_intent_id": "intent_weather_now",
+   "top_score": 0.9462,
+   "margin": 0.1179
+  },
+  {
+   "utterance": "내일 날씨 알려줘",
+   "intent_id": "intent_weather_tomorrow",
+   "rank": 1,
+   "score": 0.9453,
+   "top_intent_id": "intent_weather_tomorrow",
+   "top_score": 0.9453,
+   "margin": 0.0755
+  },
+  {
+   "utterance": "내일 비 올까",
+   "intent_id": "intent_weather_tomorrow",
+   "rank": 1,
+   "score": 0.9241,
+   "top_intent_id": "intent_weather_tomorrow",
+   "top_score": 0.9241,
+   "margin": 0.1449
+  },
+  {
+   "utterance": "지금 몇 도야",
+   "intent_id": "intent_temperature",
+   "rank": 1,
+   "score": 0.8753,
+   "top_intent_id": "intent_temperature",
+   "top_score": 0.8753,
+   "margin": 0.0525
+  },
+  {
+   "utterance": "바깥 온도 알려줘",
+   "intent_id": "intent_temperature",
+   "rank": 3,
+   "score": 0.8578,
+   "top_intent_id": "intent_temperature_up",
+   "top_score": 0.8678,
+   "margin": -0.0101
+  }
+ ],
+ "probes": {}
+}

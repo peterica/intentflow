@@ -69,6 +69,7 @@ items:
       - "따뜻하게"
       - "난방 강하게"
       - "온도 높여줘"
+      - "난방 올려줘"
     reply_template: "온도를 올립니다."
     metadata:
       category: "device_control"
@@ -83,6 +84,8 @@ items:
       - "냉방 강하게"
       - "온도 낮춰줘"
       - "춥게"
+      - "춥게 해"
+      - "더 시원하게"
     reply_template: "온도를 내립니다."
     metadata:
       category: "device_control"

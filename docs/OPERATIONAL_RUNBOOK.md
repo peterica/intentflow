@@ -43,7 +43,7 @@ print(loader.get_stats())
 PY
 ```
 
-`total_intents`가 25면 정상이다(실제 Weaviate와 임베딩 모델로 확인). 처음에는 임베딩 모델(약 420MB)을 내려받는다. **두 번 실행하면 중복으로 들어간다.** 다시 넣을 때는 `create_schema` 앞에 `loader.clear_collection()`을 추가한다. 이 호출은 컬렉션을 통째로 지운다.
+`total_intents`가 25면 정상이다(실제 Weaviate와 임베딩 모델로 확인). 처음에는 임베딩 모델(약 420MB)을 내려받는다. **두 번 실행하면 중복으로 들어간다.** 다시 넣을 때는 `create_schema` 앞에 `loader.clear_collection()`을 추가한다. 이 호출은 컬렉션을 통째로 지운다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때도 다시 적재하고, `orchestrator.eval.intent_coverage`로 모든 등록 발화가 제 인텐트를 찾는지 확인한다([PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md) 3절).
 
 벡터의 차원은 `EMB_MODEL_NAME`의 모델이 정한다(기본 모델은 768). `EMB_DIM`은 `/config` 표시용이다. 모델을 바꾸면 컬렉션을 지우고 다시 적재한다. 차원이 다른 채로 검색하면 오류가 나고 응답은 `degraded`가 된다.
 
@@ -146,7 +146,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 | `EdgeServerErrors` | 500·503·504가 5%(critical 10%)를 넘는다 | System Overview의 "Edge Errors by Code", 6절 |
 | `EdgeDegradedAnswers` | 기본 안내로 답한 비율이 30%(critical 60%)를 넘는다 | `EdgeLlmOverBudget`도 울리면 LLM이 느린 것이다. 아니면 LLM 연결 실패나 차량의 `DEGRADED` 요청이 많은 것이다 |
 | `EdgeQuerySlow` | P95가 1.75초를 넘어 마감 2초에 가깝다 | Pipeline Performance에서 느린 단계 |
-| `EdgeLlmOverBudget` | LLM 호출의 30% 이상이 1.2초를 넘는다 | Ollama의 부하와 모델 크기. 동시 2요청에서도 넘는다([실측](PHASE13_LOAD_TEST.md)) |
+| `EdgeLlmOverBudget` | LLM 호출의 30% 이상이 1.2초를 넘는다 | Ollama의 부하와 모델 크기. 동시 2요청에서도 넘고, `OLLAMA_NUM_PARALLEL`을 늘려도 풀리지 않는다([실측](PHASE14_PARALLEL_AND_INTENTS.md)) |
 | `EdgeRetrievalSlow` | 임베딩이나 벡터 검색의 P95가 150ms를 넘는다 | Weaviate 상태, API의 CPU |
 
 직접 확인할 때 쓰는 쿼리:
@@ -250,7 +250,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 
   Phase 12 브랜치를 Phase 11 머지(`ddb87cc`) 위에 리베이스한 뒤 로컬 Python 3.11에서 **1424 passed, 21 skipped, 0 failed, 0 errors**를 확인했다. 이전 런북의 922와 CI 주석의 914는 오래된 수치라 현재 기준선에 쓰지 않는다. 복구 전 `ddb87cc`의 제외 파일 5개를 각각 실행하면 총 **34 passed, 25 failed, 15 errors, 1 skipped**였다. `test_llm_fallback`은 SDK 모의 경로, `test_fallback_integration`은 설정·전역 서비스 모의, `test_monitoring`은 Prometheus 가족 이름·전역 레지스트리, `test_integration_b3`는 `Mock` 누락, `test_e2e_voice`는 삭제된 `llm` 속성이 원인이었다. 모두 테스트 코드만 복구했다.
 
-  Phase 13에서는 **1431 passed, 33 skipped, 0 failed**다. 늘어난 skip 12건은 `WEAVIATE_TEST_URL`이 있어야 실행되는 `test_real_retrieval.py`다([PHASE13_LOAD_TEST.md](PHASE13_LOAD_TEST.md) 3절).
+  Phase 13에서는 **1431 passed, 33 skipped, 0 failed**다. 늘어난 skip 12건은 `WEAVIATE_TEST_URL`이 있어야 실행되는 `test_real_retrieval.py`다([PHASE13_LOAD_TEST.md](PHASE13_LOAD_TEST.md) 3절). Phase 14에서는 **1436 passed, 34 skipped, 0 failed**다.
 - [ ] **회귀 게이트**: `make eval-gate`가 `GATE PASS`로 끝난다(CI에서도 실행한다).
 - [ ] **계약 검증**: 계약 문서나 `edge_contract.py`를 바꿨다면 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §10의 스크립트를 실행한다.
 - [ ] **비밀값**: 변경 내용에 키, 웹훅 주소, 개인정보가 없다.
@@ -272,6 +272,6 @@ Weaviate 데이터는 `weav-data` 볼륨에 있다. `make clean`은 이 볼륨�
 
 - 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
 - 실제 트래픽의 지연을 재지 않아 SLO가 없고, 알림 임계값은 잠정값이다.
-- **동시 요청에 약하다.** Mac 한 대에서 실제 임베딩·Weaviate·3B로 재면 동시 2요청부터 LLM 호출의 86% 이상이 1.2초를 넘어 기본 안내로 바뀐다. HTTP 오류는 나지 않는다. 저장 인텐트 답변은 동시 8요청에서도 유지된다([PHASE13_LOAD_TEST.md](PHASE13_LOAD_TEST.md)). 컨테이너로 띄운 API, 네트워크 왕복, 오래 이어지는 부하는 재지 않았다.
+- **동시 요청에 약하다.** Mac 한 대에서 실제 임베딩·Weaviate·3B로 재면 동시 2요청부터 LLM 호출의 86% 이상이 1.2초를 넘어 기본 안내로 바뀐다. HTTP 오류는 나지 않는다. 저장 인텐트 답변은 동시 8요청에서도 유지된다([PHASE13_LOAD_TEST.md](PHASE13_LOAD_TEST.md)). `OLLAMA_NUM_PARALLEL`을 2나 4로 늘려도 동시 2요청에서 LLM 호출의 69% 이상이 1.2초를 넘고, 4는 스왑 쓰기를 일으켰다. 16GB 장비에서는 1을 유지한다([PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md)). 컨테이너로 띄운 API, 네트워크 왕복, 오래 이어지는 부하는 재지 않았다.
 - `/voice/infer`의 Bearer 인증은 `VOICE_API_KEYS`를 설정할 때만 켜진다. 발화 원문과 예외 원문은 로그·500 응답에 남기지 않는다. `/metrics`, `/config`에는 인증이 없다.
 - 전체 목록은 [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md)의 "남은 과제"에 있다.

@@ -405,3 +405,58 @@ def test_known_commands_are_asked_back_without_the_model(utterance):
 def test_unknown_words_still_reach_the_model_and_its_refusal(utterance):
     unsupported = {"name": "unsupported", "slots": {}}
     assert ask(utterance, media(), unsupported)["risk_grade"] == "BLOCKED"
+
+
+# --- Review of PR #33: part of two audio commands, a refused command that was completed -----
+
+@pytest.mark.parametrize("changes", [COMPLEX, {}])
+@pytest.mark.parametrize("utterance, proposal", [
+    ("음악 틀어 라디오 91.9로 맞춰줘", radio(freq=91.9)), ("라디오 91.9로 맞춰 음악 틀어줘", radio(freq=91.9)),
+    ("음악 틀어 라디오 91.9로 맞춰줘", media()), ("재즈 틀어 FM 95.1 맞춰줘", radio(freq=95.1)),
+])
+def test_part_of_two_audio_commands_is_not_run(utterance, proposal, changes):
+    assert ask(utterance, proposal, disambiguation=False)["risk_grade"] == "SAFE_ACTION"
+    body = ask(utterance, proposal, **changes)
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, ONE)
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("음악 틀어 다음 곡으로 넘겨줘", media("next")), ("이전 곡 틀어 일시정지해줘", media("previous")),
+    ("에어컨 켜 온도 내려줘", aircon(power="on")),
+])
+def test_two_requests_for_one_control_sent_as_complex_are_asked_back(utterance, proposal):
+    body = ask(utterance, proposal, **COMPLEX)
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, ONE)
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("라디오에서 음악 틀어줘", media()), ("클래식 에프엠 틀어줘", radio(station="클래식FM")),
+    ("지금 라디오에서 나오는 노래 꺼줘", media("stop")),
+])
+def test_one_command_that_names_music_and_radio_is_kept(utterance, proposal):
+    assert ask(utterance, proposal)["action"] == proposal
+
+
+@pytest.mark.parametrize("seat_slot", [{}, {"seat": "조수석"}, {"seat": None}])
+@pytest.mark.parametrize("utterance, power", [
+    ("조수석 열선 켜지 마", "on"), ("조수석 열선 켜지 말아줘", "on"), ("조수석 열선 켜면 안 돼", "on"),
+    ("조수석 열선 안 켜도 돼", "on"), ("조수석 열선 켜줘 아니 됐어", "on"), ("조수석 열선 끌 필요 없어", "off"),
+    ("조수석 열선 켜줘 아니 운전석", "on"), ("조수석 열선 꺼줘", "on"), ("조수석 열선", "on"),
+])
+def test_seat_is_not_filled_for_a_refused_or_other_command(utterance, power, seat_slot):
+    body = ask(utterance, {"name": "seat_heat", "slots": {"power": power, **seat_slot}})
+    assert (body["risk_grade"], body["action"], body["follow_up"]["type"]) == ("READ", None, "clarify")
+
+
+@pytest.mark.parametrize("utterance, power", [
+    ("조수석 열선 좀 꺼줘", "off"), ("보조석 열선 켜줄래", "on"), ("조수석 시트 열선 작동시켜 줘", "on"),
+])
+def test_seat_of_a_plain_command_is_filled(utterance, power):
+    body = ask(utterance, {"name": "seat_heat", "slots": {"power": power}})
+    assert (body["risk_grade"], body["action"]) == ("SAFE_ACTION", seat(power))
+
+
+@pytest.mark.parametrize("utterance", ["음악 틀어줘 아니 됐어", "음악 틀면 안 돼", "노래 틀 필요 없어", "음악 틀지 마"])
+def test_media_action_is_not_filled_for_a_refused_command(utterance):
+    body = ask(utterance, {"name": "media_play", "slots": {}})
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, HOW)

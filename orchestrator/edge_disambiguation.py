@@ -16,8 +16,8 @@ from typing import Any, Optional
 
 from orchestrator.edge_policy import CLARIFY_REPLIES, ONE_AT_A_TIME_REPLY, Decision, clarify
 from orchestrator.edge_utterance import (
-    call_target, media_actions, only_known_commands, requested_numbers, seat_named,
-    several_commands, single_command, station_requested
+    call_target, media_actions, media_retracted, only_known_commands, requested_numbers,
+    seat_to_fill, several_commands, single_command, station_requested
 )
 
 MIXED_REPLY = "음악과 길 안내 중에 무엇을 먼저 할까요?"
@@ -43,7 +43,7 @@ def _complete(utterance: str, proposal: dict[str, Any]) -> dict[str, Any]:
     if name == "phone_call" and not slots.get("target"):  # always confirmed by the driver
         key, value = "target", call_target(utterance)
     elif name == "seat_heat" and slots.get("seat") not in ("driver", "passenger"):
-        key, value = "seat", seat_named(utterance)
+        key, value = "seat", seat_to_fill(utterance, slots.get("power"))
     else:
         return proposal
     return {"name": name, "slots": {**slots, key: value}} if value else proposal
@@ -86,7 +86,8 @@ def correct(
         return proposals, None, None
     elif radio:  # a station is needed and must not be guessed
         return proposals, clarify(CLARIFY_REPLIES["radio_tune"], "media_nav_unclear"), "clarified"
-    if not actions or not named:
+    # The model's own action was kept above. One read from the words needs plain words.
+    if not actions or not named or media_retracted(utterance):
         reason = "media_action_unclear" if is_media else "media_nav_unclear"
         return proposals, clarify(CLARIFY_REPLIES["media_play"], reason), "clarified"
     return [{"name": "media_play", "slots": {"action": actions[0]}}], None, "corrected"

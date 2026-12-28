@@ -10,9 +10,9 @@ from orchestrator.eval import run_eval, stub_engine
 
 ROWS = run_eval.load_golden(run_eval.EVAL_DIR / "issue27_ood_set.jsonl")
 
-# "한 곡 재생해줘": 곡 is not a media word, so it stays a destination to confirm. The rules for
-# two commands were written after a review of this set, so it is no longer blind to them.
-KNOWN_MISSES = {"ood016"}
+# The rules for two commands (#27) and for the media action (#32) were written after a look at
+# this set, so it is no longer blind to them.
+KNOWN_MISSES = set()
 
 
 def test_ood_rows_are_valid_requests():

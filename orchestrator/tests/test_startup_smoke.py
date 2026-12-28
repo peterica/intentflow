@@ -65,6 +65,13 @@ def test_app_starts_and_health_returns_200(tmp_path):
     assert result["health"]["ok"] is True
 
 
+@pytest.mark.parametrize("keys, warned", [("", True), ("dummy-key", False), (",", False)])
+def test_startup_warns_when_voice_has_no_key(tmp_path, keys, warned):
+    run_app(tmp_path, VOICE_API_KEYS=keys)
+    log = (tmp_path / "logs" / "orchestrator.log").read_text()
+    assert ("VOICE_API_KEYS is not set" in log) is warned
+
+
 @pytest.mark.parametrize("provider", ["ollama", "openai", "anthropic", "claude-cli"])
 def test_app_config_and_llm_service_agree(tmp_path, provider):
     result = run_app(tmp_path, LLM_PROVIDER=provider, LLM_CLI_PERSONAL_USE="true")

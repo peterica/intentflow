@@ -78,6 +78,11 @@ INTENT_TOPK = int(os.getenv("INTENT_TOPK", "5"))
 logger.info(f"Voice Router configured: threshold={INTENT_THRESH}, topk={INTENT_TOPK}")
 
 
+def warn_if_open() -> None:
+    if not os.getenv("VOICE_API_KEYS", ""):
+        logger.warning("VOICE_API_KEYS is not set; /voice/infer accepts requests without a key")
+
+
 def _require_voice_auth(request: Request) -> None:
     """Preserve the local demo when no voice key is configured."""
     configured = os.getenv("VOICE_API_KEYS", "")

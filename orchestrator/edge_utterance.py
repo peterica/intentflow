@@ -49,6 +49,21 @@ _CONTROLS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in {
 _SEATS = [re.compile(rf"{seat}(?!\s*(?:은|는)?\s*말고)") for seat in ("운전석", "(?:조수|보조)석")]
 
 
+# A verb that asks for something. "재생 중지" and "작동을 꺼 줘" are one request.
+_REQUEST_VERB = re.compile(
+    r"(?<!시)켜|켠|켤|꺼|끄|끌|틀|튼|맞춰|맞추|맞출|돌려|돌리|바꿔|바꾸|올려|올리|내려|내리|높여|낮춰|낮추|멈춰|멈추"
+    r"|들려|들을|들으|듣|넘겨|넘기|정지|중지|설정|조정|조절|변경"
+    r"|(?:재생|작동)(?!\s*(?:을|를|좀)?\s*(?:켜|꺼|끄|정지|중지|멈))"
+)
+_RADIO_NAMED = re.compile(r"라디오|주파수|채널|(?<![a-z])fm|에프엠", re.IGNORECASE)
+_MUSIC_NAMED = re.compile(r"음악|노래|뮤직|재즈|클래식(?!\s*(?:fm|에프엠|방송))|발라드|팝송|힙합|트로트|(?<![가-힣])곡", re.IGNORECASE)
+
+
+def _requests(text: str) -> int:
+    """How many things the verbs ask for. What plays already ("재생하던 음악") is none."""
+    return len(_REQUEST_VERB.findall(_MEDIA_ASIDE.sub(" ", text)))
+
+
 def several_commands(utterance: str, name: str, slots: dict) -> bool:
     """True if the action (name, slots) can only be a part of what the utterance asks for."""
     text = utterance
@@ -58,6 +73,11 @@ def several_commands(utterance: str, name: str, slots: dict) -> bool:
         return True
     if name == "seat_heat" and (
         all(seat.search(text) for seat in _SEATS) or re.search(r"양쪽|둘\s*다", text)
+    ):
+        return True
+    # One control, but two requests: "음악 틀어 라디오 91.9로 맞춰줘".
+    if name in ("media_play", "radio_tune") and (
+        _RADIO_NAMED.search(text) and _MUSIC_NAMED.search(text) and _requests(text) > 1
     ):
         return True
     # A place or a person can be called after a control: "에어컨 수리점으로 안내해줘".
@@ -73,10 +93,20 @@ def several_commands(utterance: str, name: str, slots: dict) -> bool:
     return len(named) > 1
 
 
-def seat_named(utterance: str) -> Optional[str]:
-    """The seat the utterance names, or None if it names none or both."""
+def seat_to_fill(utterance: str, power: object) -> Optional[str]:
+    """
+    The seat for a proposal without a valid one, or None if the driver has to be asked.
+
+    With the seat the action runs without a confirmation. So the whole utterance has to be
+    one plain command with the proposed power: "켜지 마" or "켜줘 아니 됐어" is none.
+    """
     named = [name for name, seat in zip(("driver", "passenger"), _SEATS) if seat.search(utterance)]
-    return named[0] if len(named) == 1 else None
+    asked = {"on": _ON.search(utterance) or re.search(r"작동", utterance), "off": _OFF.search(utterance)}
+    if len(named) != 1 or not isinstance(power, str) or not asked.get(power):
+        return None
+    if not single_command(utterance, "seat_heat", {"seat": named[0], "power": power}):
+        return None
+    return named[0]
 
 
 # "회사에 전화해줘", "삼촌한테 전화 좀 걸어줘". Not "저녁에", "3시에": those say when.
@@ -124,6 +154,14 @@ _MEDIA_ACTIONS = [(re.compile(pattern), actions) for pattern, actions in (
     (r"(?:다른|딴)\s*(?:곡|노래|음악|거|것|꺼|걸로)|(?:곡|노래|음악)\s*(?:을|를|좀)?\s*바꿔", ("next", "play")),
     (r"틀|튤|재생|재개|들려|들으|듣|켜|켤|플레이", ("play",)),
 )]
+
+
+_MEDIA_RETRACTED = re.compile(r"(?<![가-힣])아니|안\s*(?:돼|되|된|됨)|필요\s*없|됐어|취소")
+
+
+def media_retracted(utterance: str) -> bool:
+    """True if a part of the utterance takes a request back: "틀어줘 아니 됐어"."""
+    return _MEDIA_RETRACTED.search(utterance) is not None
 
 
 def media_actions(utterance: str) -> Optional[tuple[str, ...]]:
@@ -218,6 +256,15 @@ def single_command(utterance: str, name: str, slots: dict) -> bool:
             text = text.replace(value, " ", 1)
     if _ON.search(text) and _OFF.search(text):
         return False
+    if control in ("aircon", "audio", "seat"):
+        # Two requests for one control consist of its words too: "에어컨 켜 온도 내려줘".
+        single = _ON_AND_TEMPERATURE.sub(" ", text) if "temp" in slots else text
+        if _requests(single) > 1:
+            return False
+        if name == "media_play" and slots["action"] in ("next", "previous") and re.search(
+            r"정지|중지|멈|꺼|끄", single
+        ):
+            return False
     words = _COMMON_WORDS + _CONTROL_WORDS[control]
     slot = "temp" if name == "aircon_set" else "freq"
     if slot in slots:

@@ -7,6 +7,7 @@ several commands rather than one, and a value that was not asked for rather than
 """
 
 import re
+from typing import Optional
 
 # --- Several commands ------------------------------------------------------------
 
@@ -38,14 +39,14 @@ _TIME_LIMIT = re.compile(rf"{_NUMBER_WORD}\s*(?:시간|시|분)(?:\s*반)?\s*까
 _CONTROLS = {name: re.compile(pattern) for name, pattern in {
     "aircon": r"에어\s?[컨콘]|냉방|난방|(?<!시트)(?<!시트\s)(?<!좌석\s)히터|(?<!열선\s)(?<!시트\s)온도",
     "audio": r"라디오|주파수|채널|방송(?!국)"
-             r"|(?:음악|노래|뮤직|(?:다음|이전)\s?곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|넘겨)",
+             r"|(?:음악|노래|뮤직|재즈|클래식|발라드|팝송|힙합|트로트|(?:다음|이전|한)\s?곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|넘겨)",
     "seat": r"열\s?[선썬]|엉뜨|(?:시트|좌석)\s*(?:히터|난방)",
     "phone": r"(?:전화|통화)\s*(?:를|도|좀)?\s*(?:걸|해|하(?!는|게|다)|연결)",
     "navigation": r"안내(?!\s*방송)|경로|목적지|길\s*찾|가는\s*길|[가-힣]까지"
                   r"|(?<!노래)(?<!곡으)(?<!다음으)(?<!이전으)로\s*(?:가(?=줘|자|고|는|요|\s|$|[.,!?])|출발|데려)",
     "other": r"창문|[선썬]루프|와이퍼|트렁크|비상등|실내등|전조등|조명|볼륨|블루투스",
 }.items()}
-_SEATS = [re.compile(rf"{seat}(?!\s*(?:은|는)?\s*말고)") for seat in ("운전석", "조수석")]
+_SEATS = [re.compile(rf"{seat}(?!\s*(?:은|는)?\s*말고)") for seat in ("운전석", "(?:조수|보조)석")]
 
 
 def several_commands(utterance: str, name: str, slots: dict) -> bool:
@@ -70,6 +71,172 @@ def several_commands(utterance: str, name: str, slots: dict) -> bool:
         "seat_heat": "seat", "phone_call": "phone", "nav_destination": "navigation",
     }[name])
     return len(named) > 1
+
+
+def seat_named(utterance: str) -> Optional[str]:
+    """The seat the utterance names, or None if it names none or both."""
+    named = [name for name, seat in zip(("driver", "passenger"), _SEATS) if seat.search(utterance)]
+    return named[0] if len(named) == 1 else None
+
+
+# "회사에 전화해줘", "삼촌한테 전화 좀 걸어줘". Not "저녁에", "3시에": those say when.
+_TARGET = re.compile(
+    r"^\s*(?P<target>[가-힣A-Za-z0-9]+(?:\s[가-힣A-Za-z0-9]+)?)(?:에게|한테|께|에)\s*(?:전화|통화)"
+    r"\s*(?:를|도|좀|한\s?통)?\s*(?:걸|해|하|연결|부탁)(?!지)"
+)
+_NO_TARGET = re.compile(
+    r"누구|아무|어디|거기|여기|저기|[시분초일월년]$|(?:아침|점심|저녁|오전|오후|밤|새벽|낮|나중|이따|다음|이번|전|후|뒤|중간|때|시\s*반)$"
+    r"|지금|바로|빨리|다시|말고|있다가|주말|평일"
+)
+
+
+def call_target(utterance: str) -> Optional[str]:
+    """Whom a plain request for a call names, or None if that is not clear."""
+    match = _TARGET.search(utterance)
+    if match is None or _NO_TARGET.search(match["target"]):
+        return None
+    return match["target"]
+
+
+# --- Media -----------------------------------------------------------------------
+
+# Words about the music that is there, or not wanted: "재생 중인 노래", "아까 멈춘 노래",
+# "이 노래 말고", "끄지 말고". They are not the request.
+_MEDIA_ASIDE = re.compile(
+    r"(?:일시\s*)?(?:재생|정지|중지)\s*(?:중인|중이던|되고\s*있는|된|되는|되던|한|했던|하던|해\s*(?:둔|놓은|놨던))(?=\s)"
+    r"|(?:듣|틀|나오|멈추|끄|켜)(?:던|고\s*있(?:는|던))(?=\s)"
+    r"|(?:들었던|틀었던|나온|나오는|멈춘|끈|튼|켠|꺼진|꺼져\s*있는|멈춰\s*있는|틀어\s*(?:둔|놓은|놨던))(?=\s)"
+    r"|(?:끄|멈추|틀|켜|넘기|건너뛰|(?:정지|중지|재생)\s*하)지\s*말고"
+    r"|(?:(?:다음|이전|앞|이|그|지금)\s*)?(?:곡|노래|음악|거|것|꺼|건)\s*말고"
+)
+_MEDIA_REFUSED = re.compile(r"지\s*(?:마|말|않)|싫|(?<![가-힣])[안못]\s*(?:틀|켜|들|듣|꺼|끄|멈)")
+_TRACK = r"\s*(?:(?:의\s*)?(?:곡|노래|음악|꼭|트랙|거|것|꺼|걸로)|(?:으로|로)?\s*(?:넘|가(?=줘|자|\s)|돌|틀|재생|들려|좀|$|[.,!?]))"
+_NEXT = re.compile(rf"다음{_TRACK}|넘겨|넘어가|스킵|건너\s*뛰")
+_PREVIOUS = re.compile(rf"(?:이전|직전|바로\s*전|(?<![가-힣])전|지난){_TRACK}|(?<![가-힣])앞\s*(?:곡|노래|음악)")
+# The first match decides. The first action is the usual reading, the others fit as well:
+# "멈춰줘" may be a stop or a pause.
+_MEDIA_ACTIONS = [(re.compile(pattern), actions) for pattern, actions in (
+    (r"정지\s*(?:를|을|좀)?\s*(?:풀|해제|취소)", ("play",)),
+    (r"일시\s*(?:정지|중지)|(?:잠깐|잠시)\s*(?:만\s*)?(?:멈|정지|중지)", ("pause",)),
+    (r"(?:잠깐|잠시)\s*(?:만\s*)?(?:꺼|끄)", ("stop", "pause")),
+    (r"꺼(?!\s*(?:틀|재생|들려|로|야|[를을]))|(?<![시미])끄|(?<!조)그만|종료", ("stop",)),
+    (r"정지|중지|중단|멈춰|멈추|스톱", ("stop", "pause")),
+    (r"(?:다른|딴)\s*(?:곡|노래|음악|거|것|꺼|걸로)|(?:곡|노래|음악)\s*(?:을|를|좀)?\s*바꿔", ("next", "play")),
+    (r"틀|튤|재생|재개|들려|들으|듣|켜|켤|플레이", ("play",)),
+)]
+
+
+def media_actions(utterance: str) -> Optional[tuple[str, ...]]:
+    """
+    The media_play actions that fit the words, the most likely one first.
+
+    Empty if the utterance has no word for an action, None if its words contradict each
+    other or refuse the action ("노래 끄지 마").
+    """
+    text = _MEDIA_ASIDE.sub(" ", utterance)
+    if _MEDIA_REFUSED.search(text):
+        return None
+    following, previous = _NEXT.search(text), _PREVIOUS.search(text)
+    if previous:  # "이전 곡으로 넘겨줘" is no `next`
+        return None if re.search(rf"다음{_TRACK}", text) else ("previous",)
+    if following:
+        return ("next",)
+    for pattern, actions in _MEDIA_ACTIONS:
+        if pattern.search(text):
+            return actions
+    return ()
+
+
+# --- Utterances read completely ----------------------------------------------------
+
+# Every word that a plain command may consist of, without spaces. A word that is not here
+# may be another command, so nothing is concluded from an utterance that has one.
+_COMMON_WORDS = """
+을 를 이 가 은 는 도 만 좀 에 에서 로 으로 루 의 요 랑 이랑 하고 와 과 그리고 그다음 그다음에
+지금 이제 바로 빨리 얼른 그냥 다시 제발 혹시 저기 한번 조금 살짝 아 어 음 나 내 우리 차 안 차안
+켜 켜고 켜서 켜면서 켠 켤래 켜자 꺼 끄고 끄면서 끈 끌래 끄자 틀어 틀고 틀면서 튼 틀어서 틀자 맞춰 맞추고 맞춘 맞출래 돌려 돌리고
+돌린 바꿔 바꾸고 바꾼 설정 조정 조절 변경 작동 해 하고 하면서 한 할래 하자 해서 줘 줘요 주세요 줄래 줄래요 주고 주면서 조 죠 봐 봐요
+다음 다음에 뒤 뒤에 후 후에 싶어 싶어요 부탁 할게 놓고 두고
+""".split()
+_CONTROL_WORDS = {name: words.split() for name, words in {
+    "aircon": "에어컨 에어콘 냉방 난방 온도 실내 도 올려 올리고 내려 내리고 높여 낮춰 낮추고 까지",
+    "seat": "운전석 조수석 보조석 열선 열썬 엉뜨 시트 좌석 히터",
+    "audio": "음악 노래 뮤직 곡 한 재생 일시 정지 중지 멈춰 멈추고 멈추면서 멈춘 들려 들으면서 듣고 들을래 넘겨 넘기고 이전 끝 까지 "
+             "신나는 조용한 잔잔한 재즈 클래식 발라드 팝송 힙합 트로트 댄스 "
+             "라디오 주파수 채널 방송 fm 에프엠 메가헤르츠 번",
+    "phone": "전화 통화 연결 걸어 걸고 걸면서 건 에게 한테 께",
+    "navigation": "안내 길 경로 목적지 까지 가는 가 가고 가자 찾아 찾고 알려 출발 시작 가까운 근처",
+}.items()}
+_ACTION_CONTROL = {
+    "aircon_set": "aircon", "media_play": "audio", "radio_tune": "audio",
+    "seat_heat": "seat", "phone_call": "phone", "nav_destination": "navigation",
+}
+_ON = re.compile(r"켜|켠|켤|틀|튼")
+_OFF = re.compile(r"꺼|끄|끈|끌")
+_CLAUSE = re.compile(r"[아어여해줘고봐려켜꺼][\s,.]")
+_PLACE = re.compile(
+    r"(?<![가-힣A-Za-z0-9])(?![가-힣A-Za-z0-9]*(?:모드|기능)(?:으로|로|까지))[가-힣A-Za-z0-9]+?(?=(?:으로|로|까지)"
+    r"(?:\s*(?:가는\s*)?길)?\s*(?:좀\s*)?(?:안내|찾아|알려|출발|가(?=줘|자|고|\s|$))|까지[\s.,!?]*$)"
+)
+_PERSON = re.compile(r"(?<![가-힣A-Za-z0-9])[가-힣A-Za-z0-9]+?(?=(?:에게|한테|께|에)\s*(?:전화|통화))")
+
+
+def _consists_of(text: str, words: list[str], numbers: bool) -> bool:
+    """True if the text without spaces is a sequence of these words, and of numbers if allowed."""
+    text = re.sub(r"[\s,!?~]|\.(?!\d)", "", text).lower()
+    reached = {0}
+    for start in range(len(text)):  # not one regex: "열선" starts with the number 열
+        if start in reached:
+            reached.update(start + len(word) for word in words if text.startswith(word, start))
+            number = _NUMBER.match(text, start) if numbers else None
+            if number:
+                reached.add(number.end())
+    return len(text) in reached
+
+
+def single_command(utterance: str, name: str, slots: dict) -> bool:
+    """
+    True only if every word of the utterance belongs to the one action (name, slots).
+
+    The opposite of `several_commands` is not enough where the edge reports several
+    commands: that one does not see a command whose words it does not know.
+    """
+    if several_commands(utterance, name, slots):
+        return False
+    control = _ACTION_CONTROL[name]
+    text = utterance
+    for key in ("dest", "target", "station"):
+        value = slots.get(key)
+        if value:
+            if value not in text or key != "station" and (
+                any(p.search(value) for p in _CONTROLS.values()) or _CLAUSE.search(value)
+            ):  # a place or a person that swallowed a command
+                return False
+            text = text.replace(value, " ", 1)
+    if _ON.search(text) and _OFF.search(text):
+        return False
+    words = _COMMON_WORDS + _CONTROL_WORDS[control]
+    slot = "temp" if name == "aircon_set" else "freq"
+    if slot in slots:
+        return _consists_of(text, words, True) and requested_numbers(text, slot) == {float(slots[slot])}
+    # A number that did not become a slot is a lost part.
+    return _consists_of(text, words, False)
+
+
+def only_known_commands(utterance: str) -> bool:
+    """
+    True if the utterance is certainly two or more commands for different known controls.
+
+    Every word has to be known: something the voice may not control must still reach the
+    rules that refuse it.
+    """
+    if not _JOINED.search(utterance) or _CONTROLS["other"].search(utterance):
+        return False
+    named = {name for name, pattern in _CONTROLS.items() if pattern.search(utterance)}
+    if len(named) < 2:
+        return False
+    text = _PERSON.sub(" ", _PLACE.sub(" ", utterance))
+    return _consists_of(text, _COMMON_WORDS + sum((_CONTROL_WORDS[name] for name in named), []), True)
 
 
 # --- Requested numbers -----------------------------------------------------------

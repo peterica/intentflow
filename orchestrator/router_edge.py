@@ -256,6 +256,11 @@ class _Query:
             if self.degraded:  # retrieval failed too, so nothing could answer
                 raise EdgeError("UNAVAILABLE")
             return self._fallback()
+        if DISAMBIGUATION_ENABLED:
+            question = edge_disambiguation.ask_without_model(self.body.utterance)
+            if question:
+                self.source = ReplySource.GUARD
+                return question
         llm = _llm_service()
         timeout = min(limit, self.remaining() - RESPONSE_RESERVE_S)
         if llm is None or self.remaining() < LLM_MIN_S:

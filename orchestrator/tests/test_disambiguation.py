@@ -301,3 +301,106 @@ def test_prompt_examples_are_not_in_the_golden_set():
     assert not set(examples) & {row["utterance"] for row in rows}
     for output in outputs:
         edge_policy.parse_llm_output(output)
+
+
+# --- Issue #32: media action, single "complex" commands, needless questions ---------
+
+HOW = edge_policy.CLARIFY_REPLIES["media_play"]
+
+
+@pytest.mark.parametrize("utterance, proposed, action", [
+    ("이전 음악 다시 틀어줘", "play", "previous"), ("이전 곡으로 넘겨줘", "next", "previous"),
+    ("다음 꼭 들려줘", "stop", "next"), ("다음 꺼 말고 이전 노래 틀어줘", "next", "previous"),
+    ("음악 일시정지", "stop", "pause"), ("재생 중인 음악 꺼줘", "play", "stop"),
+    ("아까 멈춘 노래 다시 틀어줘", "stop", "play"), ("노래 일시정지 풀어줘", "pause", "play"),
+    ("두 곡만 재생해줘", None, "play"), ("재즈 틀어줘", None, "play"),
+])
+def test_media_action_follows_the_words(utterance, proposed, action):
+    body = ask(utterance, media(proposed) if proposed else {"name": "media_play", "slots": {}})
+    assert (body["risk_grade"], body["action"]) == ("SAFE_ACTION", media(action))
+    raised = ask(utterance, media(proposed), risk_hint="CONFIRM_ACTION") if proposed else None
+    assert raised is None or raised["needs_confirmation"]
+
+
+@pytest.mark.parametrize("utterance, action", [
+    ("노래 멈춰줘", "pause"), ("노래 멈춰줘", "stop"), ("다른 노래 틀어줘", "next"),
+    ("다른 노래 틀어줘", "play"), ("이전에 듣던 노래 틀어줘", "play"), ("시끄러워 노래 좀", "pause"),
+])
+def test_media_action_that_fits_is_kept(utterance, action):
+    assert ask(utterance, media(action))["action"] == media(action)
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("노래 끄지 마", media("stop")), ("이 노래 듣기 싫어", media()),
+    ("선풍기 꺼줘", media()), ("선풍기 꺼줘", {"name": "media_play", "slots": {}}),
+])
+def test_media_action_against_the_words_is_asked(utterance, proposal):
+    body = ask(utterance, proposal)
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, HOW)
+
+
+@pytest.mark.parametrize("utterance, proposal, action", [
+    ("보조석 열선 꺼줘", {"name": "seat_heat", "slots": {"seat": "보조석", "power": "off"}}, seat("off")),
+    ("삼촌한테 전화 좀 걸어줘", {"name": "phone_call", "slots": {}}, call("삼촌")),
+])
+def test_stated_slot_is_filled(utterance, proposal, action):
+    assert ask(utterance, proposal)["action"] == action
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("열선 켜줘", {"name": "seat_heat", "slots": {"power": "on"}}),
+    ("운전석이랑 조수석 열선 켜줘", {"name": "seat_heat", "slots": {"seat": "조수석", "power": "on"}}),
+    ("조수석 열선", {"name": "seat_heat", "slots": {"seat": "조수석"}}),
+    *((f"{when} 전화해줘", {"name": "phone_call", "slots": {}}) for when in (
+        "저녁에", "3시에", "10분 후에", "누구한테", "주말에", "내일")),
+    ("삼촌한테 전화하지 마", {"name": "phone_call", "slots": {}}),
+    ("라디오 틀어줘", {"name": "media_play", "slots": {}}),
+])
+def test_slot_that_is_not_stated_is_still_asked(utterance, proposal):
+    body = ask(utterance, proposal)
+    assert (body["action"], body["follow_up"]["type"]) == (None, "clarify")
+
+
+COMPLEX = {"escalation_reason": "complex", "edge_intent": "unknown"}
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("에어컨 온도 23도로 맞춰줘", aircon(temp=23)), ("에어컨 켜고 23도로 맞춰줘", aircon(temp=23, power="on")),
+    ("조수석 열선 좀 꺼줘", seat("off")), ("라디오 95.1로 돌려줘", radio(freq=95.1)),
+    ("음악 일시정지해줘", media("pause")), ("수목원으로 안내해줘", nav("수목원")),
+    ("삼촌한테 전화 걸어줘", call("삼촌")),
+])
+def test_single_command_sent_as_complex_is_not_asked_back(utterance, proposal):
+    assert ask(utterance, proposal, **COMPLEX)["action"] == proposal
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("에어컨 23도 재즈 틀어줘", aircon(temp=23)), ("에어컨 23도로 켜줘", aircon(power="on")),
+    ("에어컨 켜줘 방향지시등도", aircon(power="on")), ("에어컨 켜 꺼", aircon(power="on")),
+    ("앞유리 닦아 수목원으로 안내해줘", nav("앞유리 닦아 수목원")),
+    ("앞유리 닦아 수목원으로 안내해줘", nav("수목원")), ("에어컨 23도로 해줘", aircon(temp=24)),
+])
+def test_complex_with_anything_left_over_is_asked_back(utterance, proposal):
+    body = ask(utterance, proposal, **COMPLEX)
+    assert (body["risk_grade"], body["action"], body["follow_up"]["type"]) == ("READ", None, "clarify")
+
+
+@pytest.mark.parametrize("utterance", [
+    "조수석 열선 켜고 라디오 95.1 틀어줘", "에어컨 23도로 맞추고 운전석 열선도 켜줘",
+    "수목원으로 안내하고 재즈 틀어줘", "삼촌한테 전화하고 에어컨 꺼줘",
+])
+def test_known_commands_are_asked_back_without_the_model(utterance):
+    body = ask(utterance, **{"stub_llm_output": {"error": "timeout"}})
+    assert (body["source"], body["degraded"], body["reply_text"]) == ("guard", False, ONE)
+    # Without the LLM in the plan (DEGRADED) nothing changes.
+    body = ask(utterance, network_state="DEGRADED", deadline_ms=1000)
+    assert (body["source"], body["degraded"]) == ("default", True)
+
+
+@pytest.mark.parametrize("utterance", [
+    "노래 틀고 선루프 좀 만져줘", "음악 틀고 에어컨 켜고 방향지시등 켜줘", "에어컨 켜고 라디오 듣는 법 알려줘",
+    "음악 틀고 스포츠모드로 가자", "음악 끄고 속도 100으로 맞춰줘", "에어컨 켜고 23도로 맞춰줘",
+])
+def test_unknown_words_still_reach_the_model_and_its_refusal(utterance):
+    unsupported = {"name": "unsupported", "slots": {}}
+    assert ask(utterance, media(), unsupported)["risk_grade"] == "BLOCKED"

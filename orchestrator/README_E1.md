@@ -1,5 +1,8 @@
 # E1: Monitoring Setup - Implementation Guide
 
+> The app does not start the exporter described here, so its metrics do not exist in Prometheus.
+> What `GET /metrics` exports, the dashboards and the alerts: [METRICS_GUIDE.md](../docs/monitoring/METRICS_GUIDE.md).
+
 ## Overview
 
 Comprehensive monitoring system for IntentFlow with Prometheus metrics collection, Grafana visualization, and alerting capabilities.

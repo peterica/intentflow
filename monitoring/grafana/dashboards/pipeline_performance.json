@@ -1,138 +1,314 @@
 {
   "uid": "intentflow-pipeline-performance",
   "title": "IntentFlow - Pipeline Performance",
-  "tags": ["intentflow", "pipeline", "performance"],
+  "tags": [
+    "intentflow",
+    "pipeline",
+    "performance"
+  ],
   "timezone": "browser",
-  "schemaVersion": 16,
-  "version": 1,
-  "refresh": "5s",
+  "schemaVersion": 38,
+  "version": 2,
+  "refresh": "15s",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
   "panels": [
     {
-      "title": "STT Processing Duration (P95)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "title": "Guardrail Duration",
+      "type": "timeseries",
+      "description": "Line: 50 ms, contract 7.2.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(stt_duration_seconds_bucket[5m]))",
-          "legendFormat": "STT P95"
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"guard\"}[5m])))",
+          "legendFormat": "P95"
         },
         {
-          "expr": "histogram_quantile(0.50, rate(stt_duration_seconds_bucket[5m]))",
-          "legendFormat": "STT P50"
+          "refId": "B",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"guard\"}[5m])))",
+          "legendFormat": "P50"
         }
       ],
-      "yaxes": [
-        {"format": "s", "label": "Duration"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1
     },
     {
-      "title": "Embedding Generation Duration (P95)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "title": "Embedding Duration",
+      "type": "timeseries",
+      "description": "Line: 150 ms, contract 7.2 and EdgeRetrievalSlow.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.15
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(embedding_duration_seconds_bucket[5m]))",
-          "legendFormat": "Embedding P95"
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"embed\"}[5m])))",
+          "legendFormat": "P95"
         },
         {
-          "expr": "histogram_quantile(0.50, rate(embedding_duration_seconds_bucket[5m]))",
-          "legendFormat": "Embedding P50"
+          "refId": "B",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"embed\"}[5m])))",
+          "legendFormat": "P50"
         }
       ],
-      "yaxes": [
-        {"format": "s", "label": "Duration"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2
     },
     {
-      "title": "Vector Search Duration (P95)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "title": "Vector Search Duration",
+      "type": "timeseries",
+      "description": "Line: 150 ms, contract 7.2 and EdgeRetrievalSlow.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.15
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(vector_search_duration_seconds_bucket[5m]))",
-          "legendFormat": "Vector Search P95"
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"search\"}[5m])))",
+          "legendFormat": "P95"
         },
         {
-          "expr": "histogram_quantile(0.50, rate(vector_search_duration_seconds_bucket[5m]))",
-          "legendFormat": "Vector Search P50"
+          "refId": "B",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"search\"}[5m])))",
+          "legendFormat": "P50"
         }
       ],
-      "yaxes": [
-        {"format": "s", "label": "Duration"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3
     },
     {
-      "title": "TTS Synthesis Duration (P95)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "title": "LLM Duration",
+      "type": "timeseries",
+      "description": "Line: 1.2 s, contract 7.2. Includes calls whose answer came too late and was dropped.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1.2
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(tts_duration_seconds_bucket[5m]))",
-          "legendFormat": "TTS P95"
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"llm\"}[5m])))",
+          "legendFormat": "P95"
         },
         {
-          "expr": "histogram_quantile(0.50, rate(tts_duration_seconds_bucket[5m]))",
-          "legendFormat": "TTS P50"
+          "refId": "B",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"llm\"}[5m])))",
+          "legendFormat": "P50"
         }
       ],
-      "yaxes": [
-        {"format": "s", "label": "Duration"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4
     },
     {
-      "title": "LLM Fallback Duration (P95)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "title": "Decision and Validation Duration (P95)",
+      "type": "timeseries",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(llm_fallback_duration_seconds_bucket[5m]))",
-          "legendFormat": "LLM Fallback P95"
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"decide\"}[5m])))",
+          "legendFormat": "decide"
         },
         {
-          "expr": "histogram_quantile(0.50, rate(llm_fallback_duration_seconds_bucket[5m]))",
-          "legendFormat": "LLM Fallback P50"
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(edge_stage_duration_seconds_bucket{stage=\"validate\"}[5m])))",
+          "legendFormat": "validate"
         }
       ],
-      "yaxes": [
-        {"format": "s", "label": "Duration"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5
     },
     {
-      "title": "Pipeline Breakdown (Stacked)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "title": "LLM Calls over 1.2 s",
+      "type": "timeseries",
+      "description": "Line: threshold of EdgeLlmOverBudget.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.3
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(stt_duration_seconds_bucket[5m]))",
-          "legendFormat": "STT"
-        },
-        {
-          "expr": "histogram_quantile(0.95, rate(embedding_duration_seconds_bucket[5m]))",
-          "legendFormat": "Embedding"
-        },
-        {
-          "expr": "histogram_quantile(0.95, rate(vector_search_duration_seconds_bucket[5m]))",
-          "legendFormat": "Vector Search"
-        },
-        {
-          "expr": "histogram_quantile(0.95, rate(tts_duration_seconds_bucket[5m]))",
-          "legendFormat": "TTS"
+          "refId": "A",
+          "expr": "1 - sum(rate(edge_stage_duration_seconds_bucket{stage=\"llm\",le=\"1.2\"}[5m])) / sum(rate(edge_stage_duration_seconds_count{stage=\"llm\"}[5m]))",
+          "legendFormat": "over the limit"
         }
       ],
-      "yaxes": [
-        {"format": "s", "label": "Duration"},
-        {"format": "short"}
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6
+    },
+    {
+      "title": "Average Time per Query by Stage (Stacked)",
+      "type": "timeseries",
+      "description": "Averages, because percentiles do not add up. A dropped call counts in full, so the total can be more than the response time.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (stage) (rate(edge_stage_duration_seconds_sum[5m])) / ignoring (stage) group_left () sum(rate(edge_query_duration_seconds_count[5m]))",
+          "legendFormat": "{{stage}}"
+        }
       ],
-      "stack": true
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 7
     }
   ]
 }

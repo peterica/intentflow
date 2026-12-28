@@ -296,6 +296,8 @@ def test_metrics_count_requests(harness):
     assert increase(requests + '{degraded="true",risk_grade="READ",source="default"}') == 1
     assert increase(requests + '{degraded="false",risk_grade="BLOCKED",source="guard"}') == 1
     assert increase(requests + '{degraded="false",risk_grade="none",source="error"}') == 1
+    assert increase('edge_query_errors_total{code="UNAUTHORIZED"}') == 1
+    assert increase('edge_query_errors_total{code="INTERNAL"}') == 0
     assert increase("edge_query_duration_seconds_count") == 3  # not the 401
     assert increase("edge_degraded_total") == 1
     assert increase('edge_guardrail_blocked_total{reason="blocked_pattern"}') == 1

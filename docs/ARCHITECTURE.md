@@ -133,14 +133,14 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 요청 --+-> 스팬 (trace_context.start_span) ----> JSON 로그: orchestrator.trace
        +-> 감사 이벤트 (audit_event) ----------> JSON 로그: security.audit
        +-> 지표 (edge_metrics) -> GET /metrics -> Prometheus -+-> Grafana
-                                                              +-> Alertmanager -> Slack 웹훅
+                                                              +-> Alertmanager -> Slack 또는 텔레그램
 ```
 
 - 로그는 stdout과 `logs/orchestrator.log`에 JSON으로 남는다.
 - 스팬은 OTEL 호환 형식이다: trace 32자리 hex, span 16자리 hex. `trace_id`는 응답의 `X-Trace-Id`와 같아 Edge 로그와 이을 수 있다. 한 대화는 `session_id`로 묶는다. 외부 OTLP 전송은 없다.
 - Prometheus는 `host.docker.internal:8000/metrics`를 수집한다(`monitoring/prometheus/prometheus.yml`).
-- Grafana 대시보드 4종은 모두 자동 등록된다. 다만 **데이터가 나오는 것은 `edge_cloud_tracing.json` 하나다.** 나머지 3종과 알림 규칙 14개가 기대하는 지표(`api_requests_total` 등)를 앱이 내보내지 않으므로, 3종의 패널은 비어 있고 앱 지표에 기반한 알림은 아직 울리지 않는다.
-- Alertmanager는 Slack 웹훅 기준이다. 텔레그램(`telegram_configs`) 전환은 실제 모니터링 배포 시점으로 미뤄 두었다.
+- Grafana 대시보드 4종은 모두 자동 등록되고, 대시보드와 알림 규칙은 앱이 내보내는 지표만 조회한다(`test_monitoring_metrics.py`가 검사한다). 알림 임계값은 실제 트래픽을 재기 전의 잠정값이다. 지표 목록과 근거는 [METRICS_GUIDE.md](monitoring/METRICS_GUIDE.md)에 있다.
+- Alertmanager는 `.env`에 따라 텔레그램, Slack, 전송 없음 중 하나로 뜬다. 텔레그램 전환 방법은 [런북 5절](OPERATIONAL_RUNBOOK.md#5-모니터링)에 있고, 실제 토큰으로는 아직 확인하지 않았다.
 
 스팬과 지표의 이름·속성은 [PHASE3_EVAL_REPORT.md](PHASE3_EVAL_REPORT.md) 6절에 있다.
 
@@ -163,6 +163,7 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 | `EDGE_API_KEYS` | 비어 있음 | `/v1` 엔드포인트의 기기별 키. **비어 있으면 모두 401** | **예** |
 | `TOOL_IDEMPOTENCY_TTL_S` | `300` | `Idempotency-Key` 유효 시간(초) | |
 | `ALERT_WEBHOOK_URL` | 비어 있음 | Alertmanager의 Slack 웹훅 | **예** |
+| `ALERT_TELEGRAM_BOT_TOKEN`, `ALERT_TELEGRAM_CHAT_ID` | 비어 있음 | 둘 다 있으면 Slack 대신 텔레그램으로 알린다 | **예** |
 
 `.env.sample`에 없지만 코드가 읽는 것 중 운영에 필요한 것:
 

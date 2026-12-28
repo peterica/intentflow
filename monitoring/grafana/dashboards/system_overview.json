@@ -1,11 +1,15 @@
 {
   "uid": "intentflow-system-overview",
   "title": "IntentFlow - System Overview",
-  "tags": ["intentflow", "system", "overview"],
+  "tags": [
+    "intentflow",
+    "system",
+    "overview"
+  ],
   "timezone": "browser",
-  "schemaVersion": 16,
-  "version": 1,
-  "refresh": "5s",
+  "schemaVersion": 38,
+  "version": 2,
+  "refresh": "15s",
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -13,128 +17,237 @@
   "panels": [
     {
       "title": "Request Rate",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "type": "timeseries",
+      "description": "/voice/infer is not measured.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "rate(api_requests_total[5m])",
-          "legendFormat": "{{ method }} {{ endpoint }} ({{ status }})"
+          "refId": "A",
+          "expr": "sum(rate(edge_query_requests_total[5m]))",
+          "legendFormat": "/v1/edge/query"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(tool_executions_total[5m]))",
+          "legendFormat": "/v1/tools/execute"
         }
       ],
-      "yaxes": [
-        {"format": "reqps", "label": "Requests/sec"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1
     },
     {
-      "title": "Error Rate",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "targets": [
-        {
-          "expr": "rate(api_errors_total[5m])",
-          "legendFormat": "{{ endpoint }} - {{ error_type }}"
-        }
-      ],
-      "yaxes": [
-        {"format": "percentunit", "label": "Error Rate"},
-        {"format": "short"}
-      ],
-      "alert": {
-        "conditions": [
-          {
-            "evaluator": {"params": [0.05], "type": "gt"},
-            "operator": {"type": "and"},
-            "query": {"params": ["A", "5m", "now"]},
-            "reducer": {"params": [], "type": "avg"},
-            "type": "query"
+      "title": "Server Error Ratio",
+      "type": "timeseries",
+      "description": "Of the edge queries that passed authentication and validation. Line: warning threshold of EdgeServerErrors.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
           }
-        ],
-        "name": "High Error Rate"
-      }
-    },
-    {
-      "title": "Request Latency (P50, P95, P99)",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, rate(api_request_duration_seconds_bucket[5m]))",
+          "refId": "A",
+          "expr": "sum(rate(edge_query_errors_total{code=~\"INTERNAL|UNAVAILABLE|DEADLINE_EXCEEDED\"}[5m])) / sum(rate(edge_query_duration_seconds_count[5m]))",
+          "legendFormat": "500, 503, 504"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2
+    },
+    {
+      "title": "Edge Query Latency (P50, P95, P99)",
+      "type": "timeseries",
+      "description": "Without 400 and 401. Line: the 2 s deadline of contract 7.2.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(edge_query_duration_seconds_bucket[5m])))",
           "legendFormat": "P50"
         },
         {
-          "expr": "histogram_quantile(0.95, rate(api_request_duration_seconds_bucket[5m]))",
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(edge_query_duration_seconds_bucket[5m])))",
           "legendFormat": "P95"
         },
         {
-          "expr": "histogram_quantile(0.99, rate(api_request_duration_seconds_bucket[5m]))",
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(edge_query_duration_seconds_bucket[5m])))",
           "legendFormat": "P99"
         }
       ],
-      "yaxes": [
-        {"format": "s", "label": "Latency"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3
     },
     {
-      "title": "Active Connections",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "title": "Edge Errors by Code",
+      "type": "timeseries",
+      "description": "Includes 400 (INVALID_REQUEST) and 401 (UNAUTHORIZED).",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "active_connections",
-          "legendFormat": "Active Connections"
+          "refId": "A",
+          "expr": "sum by (code) (increase(edge_query_errors_total[5m]))",
+          "legendFormat": "{{code}}"
         }
       ],
-      "yaxes": [
-        {"format": "short", "label": "Connections"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4
     },
     {
-      "title": "CPU Usage",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 16},
+      "title": "Process CPU",
+      "type": "timeseries",
+      "description": "100% = one core. Linux only: the app exports process_* in the container, not when it runs directly on macOS.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "cpu_usage_percent",
-          "legendFormat": "CPU %"
+          "refId": "A",
+          "expr": "rate(process_cpu_seconds_total{job=\"intentflow\"}[5m])",
+          "legendFormat": "{{instance}}"
         }
       ],
-      "yaxes": [
-        {"format": "percent", "label": "CPU Usage", "max": 100},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5
     },
     {
-      "title": "Memory Usage",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 16},
+      "title": "Process Memory",
+      "type": "timeseries",
+      "description": "Linux only: the app exports process_* in the container, not when it runs directly on macOS.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "memory_usage_bytes / (1024 * 1024 * 1024)",
-          "legendFormat": "Memory GB"
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"intentflow\"}",
+          "legendFormat": "{{instance}}"
         }
       ],
-      "yaxes": [
-        {"format": "decgbytes", "label": "Memory"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 16
+      },
+      "id": 6
     },
     {
-      "title": "Disk Usage",
-      "type": "graph",
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 16},
+      "title": "Scrape Target Up",
+      "type": "timeseries",
+      "description": "1 while Prometheus can read GET /metrics.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
       "targets": [
         {
-          "expr": "disk_usage_bytes / (1024 * 1024 * 1024)",
-          "legendFormat": "Disk GB"
+          "refId": "A",
+          "expr": "up{job=\"intentflow\"}",
+          "legendFormat": "{{instance}}"
         }
       ],
-      "yaxes": [
-        {"format": "decgbytes", "label": "Disk"},
-        {"format": "short"}
-      ]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 16
+      },
+      "id": 7
     }
   ]
 }

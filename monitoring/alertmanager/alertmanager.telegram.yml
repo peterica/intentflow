@@ -1,0 +1,33 @@
+# Template. start.sh replaces __ALERT_TELEGRAM_CHAT_ID__ and writes the bot token to the
+# file below when ALERT_TELEGRAM_BOT_TOKEN and ALERT_TELEGRAM_CHAT_ID are set.
+# Never write a real token or chat ID here.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: 'telegram'
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 12h
+
+receivers:
+  - name: 'telegram'
+    telegram_configs:
+      - bot_token_file: /tmp/telegram_bot_token
+        chat_id: __ALERT_TELEGRAM_CHAT_ID__
+        send_resolved: true
+        # Plain text: a "<" or "_" in a description cannot break the message.
+        parse_mode: ''
+        message: |-
+          {{ range .Alerts }}[{{ .Status }}] {{ .Labels.severity }}: {{ .Labels.alertname }}
+          {{ .Annotations.description }}
+          {{ end }}
+
+# Inhibition rules
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'cluster', 'service']

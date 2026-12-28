@@ -1,0 +1,162 @@
+# Unit tests of alerts/intentflow_alerts.yml. Kept outside alerts/, which Prometheus loads.
+#   docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" --entrypoint promtool \
+#     prom/prometheus:v2.48.0 test rules /p/alerts_test.yml
+rule_files:
+  - alerts/intentflow_alerts.yml
+
+evaluation_interval: 30s
+
+tests:
+  # 40 queries per minute, 8 of them (20%) fail: both levels of EdgeServerErrors.
+  - interval: 1m
+    input_series:
+      - series: 'edge_query_duration_seconds_count'
+        values: '0+40x30'
+      - series: 'edge_query_errors_total{code="UNAVAILABLE"}'
+        values: '0+8x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EdgeServerErrors
+        exp_alerts:
+          - exp_labels: {severity: warning, component: api}
+            exp_annotations:
+              summary: "Edge queries fail on the server"
+              description: "20% of edge queries ended in 500, 503 or 504 (threshold: 5%)."
+          - exp_labels: {severity: critical, component: api}
+            exp_annotations:
+              summary: "Many edge queries fail on the server"
+              description: "20% of edge queries ended in 500, 503 or 504 (threshold: 10%)."
+
+  # Any number of 401s is not a server error.
+  - interval: 1m
+    input_series:
+      - series: 'edge_query_duration_seconds_count'
+        values: '0+40x30'
+      - series: 'edge_query_errors_total{code="UNAUTHORIZED"}'
+        values: '0+400x30'
+      - series: 'edge_query_errors_total{code="INTERNAL"}'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EdgeServerErrors
+        exp_alerts: []
+
+  # Every query fails, but there are only 2 per minute: too few for a ratio.
+  - interval: 1m
+    input_series:
+      - series: 'edge_query_duration_seconds_count'
+        values: '0+2x30'
+      - series: 'edge_query_errors_total{code="INTERNAL"}'
+        values: '0+2x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EdgeServerErrors
+        exp_alerts: []
+
+  # 22.5% degraded is about the highest share measured with the 3B model: no alert.
+  - interval: 1m
+    input_series:
+      - series: 'edge_query_duration_seconds_count'
+        values: '0+40x30'
+      - series: 'edge_degraded_total'
+        values: '0+9x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: EdgeDegradedAnswers
+        exp_alerts: []
+
+  # 40% degraded: the warning only, and only after `for: 10m`.
+  - interval: 1m
+    input_series:
+      - series: 'edge_query_duration_seconds_count'
+        values: '0+40x30'
+      - series: 'edge_degraded_total'
+        values: '0+16x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: EdgeDegradedAnswers
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: EdgeDegradedAnswers
+        exp_alerts:
+          - exp_labels: {severity: warning, component: edge}
+            exp_annotations:
+              summary: "Many edge queries get the default reply"
+              description: "40% of edge queries were answered with degraded=true (threshold: 30%)."
+
+  # Half of the LLM calls take 1.2-2 s; a tenth of all queries take 1.75-2 s.
+  - interval: 1m
+    input_series:
+      - series: 'edge_stage_duration_seconds_bucket{stage="llm",le="1.2"}'
+        values: '0+20x30'
+      - series: 'edge_stage_duration_seconds_bucket{stage="llm",le="2.0"}'
+        values: '0+40x30'
+      - series: 'edge_stage_duration_seconds_bucket{stage="llm",le="+Inf"}'
+        values: '0+40x30'
+      - series: 'edge_stage_duration_seconds_count{stage="llm"}'
+        values: '0+40x30'
+      - series: 'edge_query_duration_seconds_bucket{le="1.75"}'
+        values: '0+36x30'
+      - series: 'edge_query_duration_seconds_bucket{le="2.0"}'
+        values: '0+40x30'
+      - series: 'edge_query_duration_seconds_bucket{le="+Inf"}'
+        values: '0+40x30'
+      - series: 'edge_query_duration_seconds_count'
+        values: '0+40x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: EdgeLlmOverBudget
+        exp_alerts:
+          - exp_labels: {severity: warning, component: llm}
+            exp_annotations:
+              summary: "The LLM often misses its 1.2 s limit"
+              description: "50% of LLM calls took longer than 1.2s (threshold: 30%)."
+      - eval_time: 25m
+        alertname: EdgeQuerySlow
+        exp_alerts:
+          - exp_labels: {severity: warning, component: edge}
+            exp_annotations:
+              summary: "Edge queries are close to the 2 s deadline"
+              description: "P95 latency is 1.875s (threshold: 1.75s, deadline: 2s)."
+
+  # A slow vector search alerts for that stage only.
+  - interval: 1m
+    input_series:
+      - series: 'edge_stage_duration_seconds_bucket{stage="search",le="0.15"}'
+        values: '0+0x30'
+      - series: 'edge_stage_duration_seconds_bucket{stage="search",le="0.2"}'
+        values: '0+40x30'
+      - series: 'edge_stage_duration_seconds_bucket{stage="search",le="+Inf"}'
+        values: '0+40x30'
+      - series: 'edge_stage_duration_seconds_count{stage="search"}'
+        values: '0+40x30'
+      - series: 'edge_stage_duration_seconds_bucket{stage="embed",le="0.15"}'
+        values: '0+40x30'
+      - series: 'edge_stage_duration_seconds_bucket{stage="embed",le="+Inf"}'
+        values: '0+40x30'
+      - series: 'edge_stage_duration_seconds_count{stage="embed"}'
+        values: '0+40x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: EdgeRetrievalSlow
+        exp_alerts:
+          - exp_labels: {severity: warning, component: retrieval, stage: search}
+            exp_annotations:
+              summary: "Retrieval stage search is over its budget"
+              description: "P95 of search is 197.5ms (threshold: 150ms)."
+
+  - interval: 15s
+    input_series:
+      - series: 'up{job="intentflow", instance="host.docker.internal:8000"}'
+        values: '1x8 0x40'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: IntentflowApiDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: IntentflowApiDown
+        exp_alerts:
+          - exp_labels: {severity: critical, component: api, job: intentflow, instance: "host.docker.internal:8000"}
+            exp_annotations:
+              summary: "IntentFlow API cannot be scraped"
+              description: "Prometheus has not reached /metrics of host.docker.internal:8000 for 2 minutes."

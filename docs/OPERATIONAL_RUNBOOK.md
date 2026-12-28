@@ -128,26 +128,78 @@ docker compose -f docker-compose.monitoring.yml up -d
 ```
 
 - Prometheus는 호스트의 8000 포트에 뜬 API를 수집한다. `http://localhost:9090/targets`에서 `intentflow`가 `UP`인지 본다.
-- Grafana에는 대시보드 4종이 자동 등록된다. **지금은 "IntentFlow - Edge Cloud Tracing"만 본다.** 나머지 3종(System Overview, Pipeline Performance, Intent Analytics)은 앱이 내보내지 않는 지표를 조회해 패널이 비어 있다. 비어 있다고 장애는 아니다.
+- Grafana에는 대시보드 4종이 자동 등록된다. 모두 앱이 내보내는 지표만 조회한다. 요청이 없으면 비율 패널은 비어 있고, `process_*`를 쓰는 CPU·메모리 패널은 API를 macOS에서 직접 띄우면 비어 있다. 장애가 아니다.
+- 지표 목록과 패널·규칙의 뜻은 [METRICS_GUIDE.md](monitoring/METRICS_GUIDE.md)에 있다. 없는 지표를 조회하면 `test_monitoring_metrics.py`가 실패한다.
 - 대시보드 JSON은 최상위가 대시보드 객체여야 한다. `{"dashboard": …}`로 감싸면 "Dashboard title cannot be empty" 오류로 등록되지 않는다. `test_grafana_dashboards.py`가 형식을 검사한다.
 - 기본 계정(admin/admin)은 외부에 열기 전에 `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`로 바꾼다.
-- **알림 규칙은 아직 쓸모가 없다.** `monitoring/prometheus/alerts/intentflow_alerts.yml`은 앱이 내보내지 않는 지표(`api_errors_total` 등)를 본다. 그동안은 아래 쿼리를 직접 확인한다.
+
+### 알림이 울리면
+
+**임계값은 모두 잠정값이다.** 실제 트래픽과 SLO가 없어 계약 7.2의 시간 예산과 평가 실측에서 정했다. 근거는 가이드의 "Alerts"에 있다. 5분에 20건이 안 되면 `IntentflowApiDown`만 울린다.
+
+| 알림 | 뜻 | 먼저 볼 것 |
+|---|---|---|
+| `IntentflowApiDown` | 2분째 `/metrics`를 읽지 못한다 | `GET /health`, 컨테이너 상태 |
+| `EdgeServerErrors` | 500·503·504가 5%(critical 10%)를 넘는다 | System Overview의 "Edge Errors by Code", 6절 |
+| `EdgeDegradedAnswers` | 기본 안내로 답한 비율이 30%(critical 60%)를 넘는다 | `EdgeLlmOverBudget`도 울리면 LLM이 느린 것이다. 아니면 LLM 연결 실패나 차량의 `DEGRADED` 요청이 많은 것이다 |
+| `EdgeQuerySlow` | P95가 1.75초를 넘어 마감 2초에 가깝다 | Pipeline Performance에서 느린 단계 |
+| `EdgeLlmOverBudget` | LLM 호출의 30% 이상이 1.2초를 넘는다 | Ollama의 부하와 모델 크기 |
+| `EdgeRetrievalSlow` | 임베딩이나 벡터 검색의 P95가 150ms를 넘는다 | Weaviate 상태, API의 CPU |
+
+직접 확인할 때 쓰는 쿼리:
 
 | 확인할 것 | PromQL |
 |---|---|
-| 오류 비율 | `sum(rate(edge_query_requests_total{source="error"}[5m])) / sum(rate(edge_query_requests_total[5m]))` |
+| 서버 오류 비율 | `sum(rate(edge_query_errors_total{code=~"INTERNAL\|UNAVAILABLE\|DEADLINE_EXCEEDED"}[5m])) / sum(rate(edge_query_duration_seconds_count[5m]))` |
+| 코드별 오류 | `sum by (code) (increase(edge_query_errors_total[1h]))` |
 | degraded 비율 | `sum(rate(edge_degraded_total[5m])) / sum(rate(edge_query_requests_total[5m]))` |
 | P95 지연 | `histogram_quantile(0.95, sum by (le) (rate(edge_query_duration_seconds_bucket[5m])))` |
 | 느린 단계 | `histogram_quantile(0.95, sum by (le, stage) (rate(edge_stage_duration_seconds_bucket[5m])))` |
 | 차단 사유 | `sum by (reason) (increase(edge_guardrail_blocked_total[1h]))` |
 
-실제 트래픽을 재기 전이라 임계값은 정하지 않았다.
-
 ### Alertmanager
 
-- `ALERT_WEBHOOK_URL`(Slack incoming webhook)이 있으면 알림을 보낸다. 비어 있으면 UI에만 보이고 전송하지 않는다.
-- Alertmanager는 설정 파일의 환경변수를 치환하지 않는다. 예전에는 `${ALERT_WEBHOOK_URL}`이 그대로 남아 재시작을 반복했고, 지금은 컨테이너가 시작할 때 주소를 파일로 써서 넘긴다(PR #17).
-- 텔레그램(`telegram_configs`) 전환은 실제 배포 시 별도 작업이다. 지금 설정에는 없다.
+`.env`의 값에 따라 컨테이너가 시작할 때 `monitoring/alertmanager/start.sh`가 설정을 고른다.
+
+| 설정한 값 | 알림을 보내는 곳 | 설정 파일 |
+|---|---|---|
+| 없음 | 보내지 않는다. UI(`http://localhost:9093`)에만 보인다 | `alertmanager.no-webhook.yml` |
+| `ALERT_WEBHOOK_URL` | Slack | `alertmanager.yml` |
+| `ALERT_TELEGRAM_BOT_TOKEN`과 `ALERT_TELEGRAM_CHAT_ID` | 텔레그램. `ALERT_WEBHOOK_URL`이 있어도 Slack에는 보내지 않는다 | `alertmanager.telegram.yml` |
+
+텔레그램 값이 하나만 있거나 채팅 ID가 정수가 아니면 로그에 `Telegram is off`를 남기고 Slack 또는 전송 없음으로 뜬다.
+
+**텔레그램으로 바꾸기**
+
+1. 텔레그램에서 `@BotFather`에게 `/newbot`을 보내 봇을 만들고 토큰을 받는다.
+2. 봇을 알림 받을 그룹에 넣거나 봇과 대화를 시작하고, 아무 메시지나 보낸다.
+3. 채팅 ID를 확인한다. `chat.id` 값이고 그룹이면 음수다. `@채널이름`은 쓸 수 없다. 토큰이 셸 기록에 남지 않게 입력받는다.
+
+   ```bash
+   printf 'token: '; read -rs TOKEN; echo
+   printf 'url = "https://api.telegram.org/bot%s/getUpdates"' "$TOKEN" | curl -s -K - | jq '.result[].message.chat.id'
+   unset TOKEN
+   ```
+
+4. `.env`에 두 값을 넣는다. 저장소에 커밋하지 않는다.
+5. 컨테이너를 다시 만들고 `receiver=telegram`인지 본다.
+
+   ```bash
+   docker compose -f docker-compose.monitoring.yml up -d alertmanager
+   docker logs intentflow-alertmanager 2>&1 | grep start.sh
+   ```
+
+6. 시험 알림을 보내 메시지가 오는지 확인한다. 실제 토큰으로는 아직 확인하지 않았다.
+
+   ```bash
+   docker exec intentflow-alertmanager amtool alert add TestAlert severity=warning \
+     --annotation=description="시험 알림" --alertmanager.url=http://localhost:9093
+   ```
+
+되돌리려면 두 값을 비우고 5번을 다시 한다.
+
+- Alertmanager는 설정 파일의 환경변수를 치환하지 않는다(PR #17). 그래서 토큰은 컨테이너의 `/tmp` 파일로 써서 `bot_token_file`로 넘기고, v0.26.0에는 `chat_id_file`이 없어 채팅 ID는 템플릿의 자리표시자를 바꿔 넣는다. 두 파일은 Alertmanager 사용자만 읽을 수 있다.
+- 채팅 ID는 Alertmanager UI의 Status 화면에 보인다. 토큰과 Slack 주소는 보이지 않는다. 9093 포트를 외부에 열지 않는다.
 
 ## 6. 장애 대응
 
@@ -216,6 +268,6 @@ Weaviate 데이터는 `weav-data` 볼륨에 있다. `make clean`은 이 볼륨�
 ## 10. 알려진 한계
 
 - 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
-- 실제 트래픽의 지연을 재지 않아 SLO와 알림 임계값이 없다.
+- 실제 트래픽의 지연을 재지 않아 SLO가 없고, 알림 임계값은 잠정값이다.
 - `/voice/infer`, `/metrics`, `/config`에는 인증이 없다. `/voice/infer`는 발화 일부를 로그에 남긴다.
 - 전체 목록은 [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md)의 "남은 과제"에 있다.

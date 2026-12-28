@@ -420,7 +420,7 @@ async def edge_query(request: Request):
             logger.warning("Edge query rejected", extra={"error_code": code})
             result = _error_response(code, request.state.trace_id)
     if code:
-        edge_metrics.count_error()
+        edge_metrics.count_error(code)
     else:
         edge_metrics.count_answer(response.risk_grade, response.source.value, response.degraded)
     if code not in ("UNAUTHORIZED", "INVALID_REQUEST"):

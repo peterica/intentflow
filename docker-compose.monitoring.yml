@@ -50,20 +50,15 @@ services:
     volumes:
       - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
       - ./monitoring/alertmanager/alertmanager.no-webhook.yml:/etc/alertmanager/alertmanager.no-webhook.yml
+      - ./monitoring/alertmanager/alertmanager.telegram.yml:/etc/alertmanager/alertmanager.telegram.yml
+      - ./monitoring/alertmanager/start.sh:/etc/alertmanager/start.sh
       - alertmanager_data:/alertmanager
     environment:
       - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
-    # Alertmanager does not expand environment variables in its config, so the
-    # webhook URL is passed through a file. "$$" keeps the URL out of the command.
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        config=/etc/alertmanager/alertmanager.no-webhook.yml
-        if [ -n "$$ALERT_WEBHOOK_URL" ]; then
-          config=/etc/alertmanager/alertmanager.yml
-          (umask 077 && printf '%s' "$$ALERT_WEBHOOK_URL" > /tmp/slack_api_url) || exit 1
-        fi
-        exec /bin/alertmanager --config.file="$$config" --storage.path=/alertmanager
+      - ALERT_TELEGRAM_BOT_TOKEN=${ALERT_TELEGRAM_BOT_TOKEN:-}
+      - ALERT_TELEGRAM_CHAT_ID=${ALERT_TELEGRAM_CHAT_ID:-}
+    # Chooses the config from the variables above.
+    entrypoint: ["/bin/sh", "/etc/alertmanager/start.sh"]
     restart: unless-stopped
     networks:
       - monitoring

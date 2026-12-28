@@ -100,11 +100,15 @@ no production traffic and no SLO. Review them once real traffic has been measure
 | `EdgeDegradedAnswers` critical | Over 60% for 5 min | The rejected 7B model lost 56 of 89 answers (63%) to the time limit |
 | `EdgeQuerySlow` warning | P95 over 1.75 s for 10 min | Contract 7.2: the stages add up to 1.65 s without the reserve; next bucket boundary. Measured P95 with stubbed retrieval: at most 1.22 s |
 | `EdgeLlmOverBudget` warning | Over 30% of LLM calls longer than 1.2 s, for 10 min | Contract 7.2 limit. 3B in Phase 9 and 10: 0-21% per run; 7B: 90-95% |
-| `EdgeRetrievalSlow` warning | P95 of `embed` or `search` over 150 ms for 10 min | Contract 7.2 budget. Never measured with the real services |
+| `EdgeRetrievalSlow` warning | P95 of `embed` or `search` over 150 ms for 10 min | Contract 7.2 budget. Measured with the real services on one computer: `search` always within it, `embed` within it up to 4 concurrent requests; at 8, 6-29% of the `embed` calls were over |
 
-- The measurements come from one computer, sequential requests and written test utterances
+- Except for `EdgeRetrievalSlow`, the measurements come from one computer, sequential requests and written test utterances
   (`orchestrator/eval/reports/`), not from drivers. Some earlier runs had latency spikes in which
   30-100% of the LLM calls timed out. `EdgeLlmOverBudget` is meant to catch such a state.
+- Under concurrent load the 3B model misses its limit far more often: with 2 requests at a time 86-89%
+  of the LLM calls were over 1.2 s and 65-67% of the answers degraded, without a single HTTP error
+  ([PHASE13_LOAD_TEST.md](../PHASE13_LOAD_TEST.md)). Such load should raise `EdgeLlmOverBudget` and
+  `EdgeDegradedAnswers`, not `EdgeServerErrors`. The thresholds were not changed for it.
 - Ratios and percentiles need 20 samples in 5 minutes. Below that only `IntentflowApiDown` can fire.
 - Queries sent with `network_state: "DEGRADED"` get no LLM call and often a degraded answer, so a
   poor vehicle network raises `EdgeDegradedAnswers` too. Look at `EdgeLlmOverBudget` to tell them apart.
@@ -112,6 +116,9 @@ no production traffic and no SLO. Review them once real traffic has been measure
 - There is no rule for STT, TTS, confidence, host CPU, memory or disk: the app does not export them.
 
 ### Changing a rule
+
+CI runs both `promtool` commands on every pull request (job `prometheus-rules` in
+`.github/workflows/ci.yml`), with the same Prometheus version. To run them before pushing:
 
 ```bash
 docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" --entrypoint promtool \

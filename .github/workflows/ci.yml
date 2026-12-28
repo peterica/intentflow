@@ -65,3 +65,25 @@ jobs:
 
       - name: Evaluation gate (offline stubs)
         run: make eval-gate
+
+  # Same image as docker-compose.monitoring.yml. The rule path in alerts_test.yml is relative
+  # to monitoring/prometheus.
+  prometheus-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROMETHEUS_IMAGE: prom/prometheus:v2.48.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: promtool check rules
+        run: >-
+          docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" -w /p --entrypoint promtool
+          "$PROMETHEUS_IMAGE" check rules alerts/intentflow_alerts.yml
+
+      - name: promtool test rules
+        run: >-
+          docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" -w /p --entrypoint promtool
+          "$PROMETHEUS_IMAGE" test rules alerts_test.yml

@@ -58,8 +58,8 @@ STT_COMPUTE=int8_float16      # Compute type for optimization
 Configuration for text embedding generation.
 
 ```bash
-EMB_MODEL_PATH=/models/bge-small-ko.onnx  # Path to ONNX model file
-EMB_DIM=384                                # Embedding dimension
+EMB_MODEL_PATH=/models/bge-small-ko.onnx  # Not used; the model is EMB_MODEL_NAME
+EMB_DIM=768                                # Shown by /config only; the model decides
 ```
 
 ### Large Language Model (LLM)

@@ -153,7 +153,7 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 | `VDB_HOST`, `VDB_PORT`, `VDB_COLLECTION` | `http://weaviate`, `8080`, `intents` | Weaviate 연결 | |
 | `INTENT_TOPK`, `INTENT_THRESH` | `5`, `0.85` | 검색 개수와 일치 기준 | |
 | `STT_BACKEND`, `WHISPER_MODEL`, `STT_COMPUTE` | `faster-whisper`, `large-v3`, `int8_float16` | `/voice/infer`의 음성 인식 | |
-| `EMB_MODEL_PATH`, `EMB_DIM` | `/models/bge-small-ko.onnx`, `384` | 임베딩 설정 | |
+| `EMB_MODEL_PATH`, `EMB_DIM` | `/models/bge-small-ko.onnx`, `768` | 임베딩에 쓰지 않음. `EMB_DIM`은 `/config` 표시용 | |
 | `LLM_PROVIDER`, `LLM_MODEL` | `ollama`, `qwen2.5:3b-instruct` | LLM 공급자와 모델 | |
 | `LLM_MAX_TOKENS`, `LLM_TEMPERATURE` | `512`, `0.2` | LLM 생성 옵션 | |
 | `LLM_BASE_URL` | `http://host.docker.internal:11434` | Ollama 주소. 없으면 `http://localhost:11434`이며, 컨테이너 안에서 `localhost`는 컨테이너 자신이다 | |

@@ -49,7 +49,7 @@ intentflow/
 ## 개발 계획
 
 ### 🎯 현재 상태
-- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4), 실제 Ollama 골든셋 [실측](docs/PHASE5_OLLAMA_EVAL.md)(Phase 5), 기본 모델 3B [결정](docs/PHASE6_MODEL_BUDGET.md)(Phase 6), 확인 없이 실행되는 오답 [감소](docs/PHASE7_UNCONFIRMED_ACTIONS.md)와 후속 [1](docs/PHASE7_MEDIA_CLARIFY.md), [2](docs/PHASE7_FOLLOWUPS.md)(Phase 7), Grafana 대시보드 등록 수정과 [CI](.github/workflows/ci.yml)(Phase 8), 처음 보는 36건의 3B [실측](orchestrator/eval/reports/phase9_independent_runs.md)(Phase 9), 안전 오답 2건과 지원하지 않는 복합 조작 [수정](docs/PHASE10_SAFETY_FIXES.md)(Phase 10), `/voice/infer` 옵션 인증·발화 로그 정리와 레거시 테스트 복구(Phase 12)
+- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4), 실제 Ollama 골든셋 [실측](docs/PHASE5_OLLAMA_EVAL.md)(Phase 5), 기본 모델 3B [결정](docs/PHASE6_MODEL_BUDGET.md)(Phase 6), 확인 없이 실행되는 오답 [감소](docs/PHASE7_UNCONFIRMED_ACTIONS.md)와 후속 [1](docs/PHASE7_MEDIA_CLARIFY.md), [2](docs/PHASE7_FOLLOWUPS.md)(Phase 7), Grafana 대시보드 등록 수정과 [CI](.github/workflows/ci.yml)(Phase 8), 처음 보는 36건의 3B [실측](orchestrator/eval/reports/phase9_independent_runs.md)(Phase 9), 안전 오답 2건과 지원하지 않는 복합 조작 [수정](docs/PHASE10_SAFETY_FIXES.md)(Phase 10), `/voice/infer` 옵션 인증·발화 로그 정리와 레거시 테스트 복구(Phase 12), 알림 규칙 CI 검증과 실제 임베딩·Weaviate·동시 부하 [실측](docs/PHASE13_LOAD_TEST.md)(Phase 13)
 - **Phase 11**: Grafana 대시보드·알림 규칙을 앱 지표에 연결하고 텔레그램 전환 템플릿을 추가했다([런북](docs/OPERATIONAL_RUNBOOK.md#5-모니터링)).
 - **남은 것**: 3B의 남은 오답과 시간 초과, Edge 실기기, amd64 장비, 실제 트래픽에 맞춘 알림 임계값, 텔레그램 실제 전송 확인 ([목록](docs/BLOG_PHASE4_SUMMARY.md))
 - 아래 로드맵과 성공 지표는 초기 계획의 기록이며 현재 운영 실측이 아닙니다.

@@ -497,6 +497,41 @@ def test_command_that_only_sounds_like_a_refusal_is_kept(utterance, proposal):
     assert ask(utterance, proposal)["action"] == proposal
 
 
+# --- Review of PR #35: "취소" and "됐어" that take nothing back --------------------------------
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("취소 없이 음악 틀어줘", media()), ("취소하지 말고 에어컨 켜줘", aircon(power="on")),
+    ("이제 됐어 음악 틀어줘", media()), ("이젠 됐으니까 음악 틀어줘", media()), ("아니 됐어, 음악 틀어줘", media()),
+    ("그냥 됐어 다음 곡 틀어줘", media("next")), ("충전 이제 됐어 음악 틀어줘", media()),
+    ("음악 이제 됐어 꺼줘", media("stop")), ("이제 됐어 에어컨 꺼줘", aircon(power="off")),
+    ("이제 됐어 에어컨 23도로 맞춰줘", aircon(temp=23)), ("이제 됐어 조수석 열선 켜줘", seat()),
+    ("이제 됐어 라디오 95.1 틀어줘", radio(freq=95.1)), ("이제 됐어 교통방송 틀어줘", radio(station="교통방송")),
+    ("이제 됐어 수목원으로 안내해줘", nav("수목원")), ("약속 취소됐어 수목원으로 안내해줘", nav("수목원")),
+    ("이제 됐어 삼촌한테 전화해줘", call("삼촌")),
+    ("시끄러워서 안 돼 음악 꺼줘", media("stop")), ("아까 없던 걸로 틀어줘", media()),
+])
+def test_command_after_something_settled_is_kept(utterance, proposal):
+    assert ask(utterance, proposal)["action"] == proposal
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("음악 틀어줘 이제 됐어", media()), ("노래 틀어줘 취소", media()), ("노래 틀어줘 아니 됐어 그냥 조용히 가자", media()),
+    ("노래 틀어줘 아니 됐어 에어컨 켜줘", media()), ("음악은 이제 됐어 라디오 틀어줘", media()),
+    ("이제 됐어 음악 꺼줘", media()), ("이제 됐어 음악 틀지 마", media()), ("이제 됐어 음악 듣고 싶지 않아", media()),
+    ("이제 됐어 음악 안 틀어도 돼", media()), ("이제 됐어 음악 그만 틀어줘", media()), ("이제 됐어 조용히 해줘", media()),
+    ("이제 됐어 음악 틀어줘 아니 됐어", media()), ("음악 이제 됐어", media("stop")), ("에어컨 이제 됐어", aircon(power="on")),
+    ("수목원 이제 됐어 마포역으로 안내해줘", nav("수목원")), ("안내 취소해줘", nav("수목원")),
+    ("취소 없이 음악 틀어줘 아니 됐어", media()),
+    # Not caught before this pull request either.
+    ("음악 틀어서는 안 돼", media()), ("음악 틀어선 안 돼요", media()), ("음악 재생 금지", media()),
+    ("노래 틀어줘 그냥 없던 걸로", media()), ("노래 틀어줘 없던 걸로 해줘", media()),
+    ("에어컨 켜서는 안 돼", aircon(power="on")),
+])
+def test_refusal_around_something_settled_is_still_asked(utterance, proposal):
+    body = ask(utterance, proposal)
+    assert (body["risk_grade"], body["action"], body["follow_up"]["type"]) == ("READ", None, "clarify")
+
+
 def test_refusal_set():
     rows = run_eval.load_golden(run_eval.EVAL_DIR / "issue32_refusal_set.jsonl")
     assert len({row["utterance"] for row in rows}) == 32

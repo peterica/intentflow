@@ -143,22 +143,61 @@ _REFUSED = re.compile(
     # After a complete request only: "25도 아니 22도로" and "아니 다음 곡" go on with one.
     r"|(?:줘|주세요|줄래|꺼|켜|틀어|해)요?[\s.,!?]+아니"
     r"|(?:아니야?|이제|이젠|그냥)[\s.,]*됐|\s됐(?:어|다|네|거든|습니다)요?[\s.,!?~]*$"
-    r"|(?<!정지)(?<!정지\s)(?<!정지를\s)취소|그만\s?둬|그만두|관둬|냅둬|내버려"
+    r"|(?<!정지)(?<!정지\s)(?<!정지를\s)취소(?!\s*(?:없이|(?:하지\s*)?말고))|그만\s?둬|그만두|관둬|냅둬|내버려"
+    # "틀어서는 안 돼", "재생 금지", "틀어줘 그냥 없던 걸로". Not "시끄러워서 안 돼 꺼줘" or
+    # "아까 없던 걸로 틀어줘".
+    r"|(?:켜|꺼|틀어|맞춰|돌려|바꿔|올려|내려|높여|낮춰|넘겨|걸어|해|가)(?:서는|선)\s*안\s*(?:돼|된다|됩니다|됨)요?[\s.,!?~]*$"
+    r"|금지(?:야|예요|입니다)?[\s.,!?~]*$"
+    r"|(?:줘|주세요|줄래|꺼|켜|틀어|해)요?[\s.,!?]+(?:아니\s*)?(?:그냥\s*)?없던\s*(?:걸|거|것으|일|얘기|이야기)로"
 )
+# What is over before the command starts: "이제 됐어 음악 틀어줘", "약속 취소됐어 집으로 안내해줘".
+_SETTLED = re.compile(
+    r"^(?P<before>.*?)(?:(?:아니야?|이제|이젠|그냥)[\s.,]*됐|취소\s*(?:됐|돼|되|했))[^\s.,!?]*[\s.,!?]+(?P<command>.+)$"
+)
+_COMMAND_END = re.compile(r"(?:줘|주세요|줄래|켜|꺼|틀어|해|가|자)요?[\s.,!?~]*$")
 # The part "X지 말고" refuses X only: "끄지 말고 계속 틀어줘", "켜지 말고 꺼줘".
 _NOT_ON = re.compile(r"(?:켜|틀)지\s*말고|그만\s*(?:켜|틀)|필요(?:는|가|도)?\s*없")
 _NOT_OFF = re.compile(r"(?:끄|멈추|(?:정지|중지)\s*하)지\s*말고")
 
 
+def _without_settled(text: str, name: str, slots: dict, turned: Optional[str]) -> str:
+    """
+    The text without an opening that takes nothing back: "이제 됐어 음악 틀어줘".
+
+    Unchanged unless the opening asks for nothing, does not name what the action is about,
+    and a complete command for this action follows. "음악 이제 됐어 꺼줘" may name it.
+    """
+    match = _SETTLED.search(text)
+    if match is None or not _COMMAND_END.search(match["command"]):
+        return text
+    before, command = match["before"], match["command"]
+    if _REQUEST_VERB.search(before) or re.search(rf"안내|전화|통화|줘|주세요|줄래|{_NAME}", before):
+        return text
+    named = [_MUSIC_NAMED, _RADIO_NAMED, *_SEATS, *_CONTROLS.values()]
+    if turned != "off" and any(pattern.search(before) for pattern in named):
+        return text
+    if name == "media_play":
+        fits = slots.get("action") in (media_actions(command) or ())
+    elif turned:
+        fits = bool((_ON if turned == "on" else _OFF).search(command))
+    else:
+        fits = bool(_REQUEST_VERB.search(command) or re.search(rf"안내|전화|통화|{_NAME}", command))
+    return command if fits else text
+
+
+_NAME = "\0"  # stands for a place, a person or a station, which may contain any word
+
+
 def request_refused(utterance: str, name: str, slots: dict) -> bool:
     """True if the utterance refuses or takes back the action (name, slots)."""
     text = utterance
-    for key in ("dest", "target", "station"):  # a name may contain such words
+    for key in ("dest", "target", "station"):
         if slots.get(key):
-            text = text.replace(slots[key], " ")
+            text = text.replace(slots[key], f" {_NAME} ")
+    turned = slots.get("power") or {"play": "on", "pause": "off", "stop": "off"}.get(slots.get("action"))
+    text = _without_settled(text, name, slots, turned).replace(f" {_NAME} ", " ")
     if _REFUSED.search(text):
         return True
-    turned = slots.get("power") or {"play": "on", "pause": "off", "stop": "off"}.get(slots.get("action"))
     return bool(turned == "on" and _NOT_ON.search(text) or turned == "off" and _NOT_OFF.search(text))
 
 

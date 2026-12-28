@@ -14,6 +14,7 @@ import json
 import math
 import os
 import platform
+import re
 import subprocess
 import sys
 import threading
@@ -195,6 +196,18 @@ def environment(args: argparse.Namespace, server: dict[str, Any]) -> dict[str, A
     }
 
 
+def ollama_parallel(log: str) -> dict[str, Optional[int]]:
+    """What an Ollama server log says about parallelism; the last start and model load count.
+
+    `num_parallel` is the setting. `slots` is what the loaded model really got.
+    """
+    def last(pattern: str) -> Optional[int]:
+        found = re.findall(pattern, log)
+        return int(found[-1]) if found else None
+
+    return {"num_parallel": last(r"OLLAMA_NUM_PARALLEL:(\d+)"), "slots": last(r"n_slots = (\d+)")}
+
+
 def to_markdown(report: dict[str, Any]) -> str:
     def percent(value: Optional[float]) -> str:
         return "-" if value is None else f"{value * 100:.1f}%"
@@ -227,6 +240,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--warmup-limit", type=float, default=60, help="seconds")
     parser.add_argument("--weaviate-url", help="only to record its version")
     parser.add_argument("--note", default="", help="what is real and what is a stub")
+    parser.add_argument("--ollama-log", type=Path,
+                        help="server log, to record the OLLAMA_NUM_PARALLEL in effect")
     parser.add_argument("--out", type=Path, help="JSON with every request and /metrics snapshot")
     args = parser.parse_args(argv)
     if min(args.concurrency) < 1 or args.requests < 1:
@@ -246,6 +261,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 2
         report = {"environment": environment(args, server)}
         report["warmup"] = warm_up(client, args.warmup_limit)
+        if args.ollama_log:  # after the warm-up, which loads the model
+            report["environment"]["ollama"] = ollama_parallel(
+                args.ollama_log.read_text("utf-8", errors="replace"))
         if not report["warmup"]["warm"]:
             print("WARNING: no answer from the LLM during the warm-up; see `warmup`",
                   file=sys.stderr)

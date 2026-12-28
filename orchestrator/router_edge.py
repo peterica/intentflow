@@ -38,7 +38,7 @@ router = APIRouter()
 
 API_KEYS_ENV = "EDGE_API_KEYS"
 
-# Time budget in seconds (contract 7.2). These are targets: only the LLM has been measured.
+# Time budget in seconds (contract 7.2). Measured under load in docs/PHASE13_LOAD_TEST.md.
 MAX_DEADLINE_S = 2.0
 RETRIEVAL_S = 0.150 + 0.150  # embedding + vector search
 # No entry: the LLM is not called. Neither model measured in docs/PHASE6_MODEL_BUDGET.md

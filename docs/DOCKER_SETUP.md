@@ -172,7 +172,7 @@ STT_COMPUTE=int8_float16
 
 # Embedding
 EMB_MODEL_PATH=/models/bge-small-ko.onnx
-EMB_DIM=384
+EMB_DIM=768
 
 # LLM
 LLM_PROVIDER=ollama          # claude-cli는 컨테이너에서 쓸 수 없음 (docs/LLM_SUBSCRIPTION_CLI.md)

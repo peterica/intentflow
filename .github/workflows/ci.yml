@@ -30,7 +30,7 @@ jobs:
       # test dependencies. The exact Python version and every requirement are keyed.
       - name: Restore installed Python environment
         id: venv
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .venv
           key: venv-${{ runner.os }}-${{ runner.arch }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('orchestrator/requirements*.txt') }}

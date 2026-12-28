@@ -117,6 +117,7 @@ grep '"logger": "orchestrator.trace"' orchestrator/logs/orchestrator.log # 단�
 
 - `EDGE_API_KEYS`는 쉼표로 구분하고 **기기마다 하나씩** 발급한다: `openssl rand -hex 32`
 - 비어 있으면 `/v1/edge/query`와 `/v1/tools/execute`가 모두 401이고, 기동할 때 경고 로그가 남는다.
+- `VOICE_API_KEYS`도 쉼표 구분 Bearer 키다. 비어 있으면 로컬 웹 테스트 페이지를 위해 `/voice/infer`는 인증 없이 동작한다. 외부에 노출하기 전 키를 설정하고 `Authorization: Bearer <키>`를 보내야 한다. 기본 웹 페이지는 이 헤더를 보내지 않는다.
 - **회수**: 해당 키를 `.env`에서 지우고 `docker compose up -d orchestrator`로 컨테이너를 다시 만든다. `docker compose restart`는 바뀐 `.env`를 읽지 않는다.
 - **교체**: 새 키를 추가해 적용하고, 기기를 바꾼 뒤 옛 키를 지운다.
 - `.env`는 커밋하지 않는다(`.gitignore`에 있음). 유출이 의심되면 바로 회수한다.
@@ -269,5 +270,5 @@ Weaviate 데이터는 `weav-data` 볼륨에 있다. `make clean`은 이 볼륨�
 
 - 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
 - 실제 트래픽의 지연을 재지 않아 SLO가 없고, 알림 임계값은 잠정값이다.
-- `/voice/infer`, `/metrics`, `/config`에는 인증이 없다. `/voice/infer`는 발화 일부를 로그에 남긴다.
+- `/voice/infer`의 Bearer 인증은 `VOICE_API_KEYS`를 설정할 때만 켜진다. 발화 원문과 예외 원문은 로그·500 응답에 남기지 않는다. `/metrics`, `/config`에는 인증이 없다.
 - 전체 목록은 [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md)의 "남은 과제"에 있다.

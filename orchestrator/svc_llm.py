@@ -150,7 +150,7 @@ class LLMService:
             response = self.generate_response(user_text, conversation_history, context)
             return response.text
         except Exception as e:
-            logger.error(f"LLM backoff failed: {e}")
+            logger.error("LLM backoff failed: %s", type(e).__name__)
             # Graceful degradation
             return self._default_fallback_message(user_text)
 
@@ -186,7 +186,7 @@ class LLMService:
         # Check cache
         cache_key = self._cache_key(user_text, conversation_history)
         if use_cache and cache_key in self._cache:
-            logger.info(f"LLM cache hit for: {user_text[:50]}")
+            logger.info("LLM cache hit", extra={"transcript_length": len(user_text)})
             cached_response = self._cache[cache_key]
             cached_response.cached = True
             return cached_response
@@ -221,7 +221,7 @@ class LLMService:
 
         except Exception as e:
             latency_ms = (time.time() - start_time) * 1000
-            logger.error(f"LLM generation failed after {latency_ms:.0f}ms: {e}")
+            logger.error("LLM generation failed after %.0fms: %s", latency_ms, type(e).__name__)
             raise
 
     def _call_openai(

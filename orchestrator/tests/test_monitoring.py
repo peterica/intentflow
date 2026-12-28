@@ -19,6 +19,25 @@ from prometheus_client import REGISTRY
 from orchestrator.monitoring import MetricsCollector, setup_prometheus_exporter
 
 
+@pytest.fixture(autouse=True)
+def isolated_registry(monkeypatch):
+    """Keep legacy collector tests from mutating the app's default registry."""
+    import orchestrator.monitoring.metrics_collector as mc
+    import orchestrator.monitoring.prometheus_exporter as exporter
+
+    original = list(REGISTRY._collector_to_names)
+    for collector in original:
+        REGISTRY.unregister(collector)
+    monkeypatch.setenv("MONITORING_ENABLED", "false")
+    monkeypatch.setattr(mc, "_metrics_collector", None)
+    monkeypatch.setattr(exporter, "_exporter", None)
+    yield
+    for collector in list(REGISTRY._collector_to_names):
+        REGISTRY.unregister(collector)
+    for collector in original:
+        REGISTRY.register(collector)
+
+
 class TestMetricsCollector:
     """Test suite for MetricsCollector."""
 
@@ -41,22 +60,26 @@ class TestMetricsCollector:
     def test_metrics_collector_initialization(self):
         """Test that MetricsCollector initializes all metrics."""
         # Verify metrics are registered
-        metric_names = {metric.name for metric in REGISTRY.collect() for metric in metric.samples}
+        metric_names = {
+            name
+            for family in REGISTRY.collect()
+            for name in [family.name, *(sample.name for sample in family.samples)]
+        }
 
         expected_metrics = [
-            'api_requests_total',
+            'api_requests',
             'api_request_duration_seconds',
-            'api_errors_total',
+            'api_errors',
             'active_connections',
             'stt_duration_seconds',
             'embedding_duration_seconds',
             'vector_search_duration_seconds',
             'tts_duration_seconds',
             'llm_fallback_duration_seconds',
-            'intent_matches_total',
+            'intent_matches',
             'intent_confidence_score',
             'llm_fallback_rate',
-            'llm_token_usage_total',
+            'llm_token_usage',
             'cpu_usage_percent',
             'memory_usage_bytes',
             'disk_usage_bytes'
@@ -73,7 +96,7 @@ class TestMetricsCollector:
 
         # Check counter incremented
         for family in REGISTRY.collect():
-            if family.name == 'api_requests_total':
+            if family.name == 'api_requests':
                 for sample in family.samples:
                     if (sample.labels.get('method') == 'POST' and
                         sample.labels.get('endpoint') == '/voice/infer' and
@@ -88,7 +111,7 @@ class TestMetricsCollector:
         self.metrics.record_api_error("/voice/infer", "ValueError")
 
         for family in REGISTRY.collect():
-            if family.name == 'api_errors_total':
+            if family.name == 'api_errors':
                 for sample in family.samples:
                     if (sample.labels.get('endpoint') == '/voice/infer' and
                         sample.labels.get('error_type') == 'ValueError'):
@@ -166,7 +189,7 @@ class TestMetricsCollector:
 
         # Check intent_matches_total
         for family in REGISTRY.collect():
-            if family.name == 'intent_matches_total':
+            if family.name == 'intent_matches':
                 for sample in family.samples:
                     if (sample.labels.get('intent_id') == 'intent_time_now' and
                         sample.labels.get('source') == 'vector_search'):
@@ -209,12 +232,14 @@ class TestMetricsCollector:
         completion_tokens = 0
 
         for family in REGISTRY.collect():
-            if family.name == 'llm_token_usage_total':
+            if family.name == 'llm_token_usage':
                 for sample in family.samples:
-                    if (sample.labels.get('model') == 'gpt-4-turbo' and
+                    if (sample.name == 'llm_token_usage_total' and
+                        sample.labels.get('model') == 'gpt-4-turbo' and
                         sample.labels.get('token_type') == 'prompt'):
                         prompt_tokens = sample.value
-                    elif (sample.labels.get('model') == 'gpt-4-turbo' and
+                    elif (sample.name == 'llm_token_usage_total' and
+                          sample.labels.get('model') == 'gpt-4-turbo' and
                           sample.labels.get('token_type') == 'completion'):
                         completion_tokens = sample.value
 
@@ -250,7 +275,7 @@ class TestMetricsCollector:
 
         # Verify request was recorded
         for family in REGISTRY.collect():
-            if family.name == 'api_requests_total':
+            if family.name == 'api_requests':
                 for sample in family.samples:
                     if (sample.labels.get('method') == 'POST' and
                         sample.labels.get('endpoint') == '/voice/infer' and
@@ -278,7 +303,7 @@ class TestMetricsCollector:
 
         # Verify error was recorded
         for family in REGISTRY.collect():
-            if family.name == 'api_errors_total':
+            if family.name == 'api_errors':
                 for sample in family.samples:
                     if (sample.labels.get('endpoint') == '/voice/infer' and
                         sample.labels.get('error_type') == 'ValueError'):
@@ -330,7 +355,7 @@ class TestMetricsCollector:
 
         # Check counter
         for family in REGISTRY.collect():
-            if family.name == 'api_requests_total':
+            if family.name == 'api_requests':
                 for sample in family.samples:
                     if (sample.labels.get('method') == 'POST' and
                         sample.labels.get('endpoint') == '/voice/infer' and
@@ -358,7 +383,7 @@ class TestMetricsCollector:
         # Collect all label combinations
         label_combinations = set()
         for family in REGISTRY.collect():
-            if family.name == 'api_requests_total':
+            if family.name == 'api_requests':
                 for sample in family.samples:
                     labels = (
                         sample.labels.get('method'),
@@ -394,7 +419,6 @@ class TestPrometheusExporter:
         assert b'HELP' in metrics_output or b'TYPE' in metrics_output
 
 
-@pytest.mark.asyncio
 class TestMetricsIntegration:
     """Integration tests for monitoring system."""
 
@@ -428,9 +452,9 @@ class TestMetricsIntegration:
         # Verify all metrics were recorded
         metric_families = {family.name for family in REGISTRY.collect()}
 
-        assert 'api_requests_total' in metric_families
+        assert 'api_requests' in metric_families
         assert 'stt_duration_seconds' in metric_families
         assert 'embedding_duration_seconds' in metric_families
         assert 'vector_search_duration_seconds' in metric_families
-        assert 'intent_matches_total' in metric_families
+        assert 'intent_matches' in metric_families
         assert 'tts_duration_seconds' in metric_families

@@ -11,8 +11,7 @@ This module orchestrates the complete voice inference workflow:
 5. Reply text → Audio output (TTS)
 """
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, HTTPException, Request
 import base64
 import os
 from importlib import import_module
@@ -21,6 +20,7 @@ import threading
 import time
 
 from orchestrator import template_renderer
+from orchestrator.bearer_auth import bearer_matches
 from orchestrator.config import get_config
 from orchestrator.schema import VoiceInferRequest, VoiceInferResponse, Candidate
 from orchestrator.fallback_handler import get_fallback_handler
@@ -79,7 +79,7 @@ logger.info(f"Voice Router configured: threshold={INTENT_THRESH}, topk={INTENT_T
 
 
 @router.post("/infer", response_model=VoiceInferResponse)
-async def voice_infer(req: VoiceInferRequest):
+async def voice_infer(req: VoiceInferRequest, request: Request = None):
     """
     Voice inference endpoint - Full pipeline integration.
 
@@ -96,6 +96,10 @@ async def voice_infer(req: VoiceInferRequest):
     Returns:
         VoiceInferResponse with transcript, candidates, reply text, and TTS audio
     """
+    voice_keys = [key.strip() for key in os.getenv("VOICE_API_KEYS", "").split(",") if key.strip()]
+    if voice_keys and (request is None or not bearer_matches(request, voice_keys)):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
     pipeline_start = time.time()
     step_timings = {}
 
@@ -114,7 +118,6 @@ async def voice_infer(req: VoiceInferRequest):
 
         logger.info("STT completed", extra={
             "step": "1/5",
-            "transcript": text[:100],  # First 100 chars
             "transcript_length": len(text),
             "duration_ms": step_timings["stt_ms"]
         })
@@ -267,10 +270,9 @@ async def voice_infer(req: VoiceInferRequest):
         raise
     except Exception as e:
         logger.error("Pipeline failed with exception", extra={
-            "error_type": type(e).__name__,
-            "error_message": str(e)
-        }, exc_info=True)
+            "error_type": type(e).__name__
+        })
         raise HTTPException(
             status_code=500,
-            detail=f"Voice inference failed: {str(e)}"
+            detail="Voice inference failed"
         )

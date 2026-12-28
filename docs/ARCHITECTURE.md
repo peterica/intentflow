@@ -1,6 +1,6 @@
 # IntentFlow 아키텍처
 
-> Phase 3까지 반영한 최종 구조다. 요청·응답 형식은 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md), 운영 방법은 [OPERATIONAL_RUNBOOK.md](OPERATIONAL_RUNBOOK.md)가 기준이다.
+> 현재 구현 구조다. 요청·응답 형식은 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md), 운영 방법은 [OPERATIONAL_RUNBOOK.md](OPERATIONAL_RUNBOOK.md)가 기준이다.
 
 ## 1. 역할 분담
 
@@ -33,7 +33,7 @@ v2와 v3는 측정 조건이 달라 바로 비교할 수 없다.
 | `GET /metrics` | 없음 | Prometheus 지표 | `orchestrator/app.py`, `orchestrator/monitoring/edge_metrics.py` |
 | `POST /v1/edge/query` | Bearer | Edge 전용 텍스트 질의. 계약 §3~§5 | `orchestrator/router_edge.py` |
 | `POST /v1/tools/execute` | Bearer, 쓰기는 `Idempotency-Key` | 모의 차량 Tool. 학습·검증용 | `orchestrator/router_tools.py` |
-| `POST /voice/infer` | 없음 | 기존 오디오 파이프라인(STT → 임베딩 → 검색 → LLM → TTS). 웹 테스트 페이지용 | `orchestrator/router_voice.py` |
+| `POST /voice/infer` | `VOICE_API_KEYS` 설정 시 Bearer | 기존 오디오 파이프라인(STT → 임베딩 → 검색 → LLM → TTS). 기본 로컬 웹 테스트 페이지용 | `orchestrator/router_voice.py` |
 
 STT, 임베딩, 벡터 DB, TTS는 처음 쓸 때 생성된다. 그래서 모델이나 Weaviate가 없어도 앱은 뜨고, 대신 첫 요청이 느리다.
 
@@ -161,6 +161,7 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 | `TTS_BACKEND`, `PIPER_URL`, `PIPER_MODEL` | `piper`, … | 검증만 하고 쓰지 않음. 합성은 gTTS | |
 | `API_HOST`, `API_PORT` | `0.0.0.0`, `8000` | `/config` 표시용. 실제 포트는 uvicorn 실행 인자가 정함 | |
 | `EDGE_API_KEYS` | 비어 있음 | `/v1` 엔드포인트의 기기별 키. **비어 있으면 모두 401** | **예** |
+| `VOICE_API_KEYS` | 비어 있음 | `/voice/infer`의 선택적 Bearer 키. 비어 있으면 로컬 웹 데모용으로 인증을 요구하지 않음 | **예** |
 | `TOOL_IDEMPOTENCY_TTL_S` | `300` | `Idempotency-Key` 유효 시간(초) | |
 | `ALERT_WEBHOOK_URL` | 비어 있음 | Alertmanager의 Slack 웹훅 | **예** |
 | `ALERT_TELEGRAM_BOT_TOKEN`, `ALERT_TELEGRAM_CHAT_ID` | 비어 있음 | 둘 다 있으면 Slack 대신 텔레그램으로 알린다 | **예** |
@@ -182,7 +183,7 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 - **LLM**: 신뢰하지 않는다. 제안은 서버 검증을 통과해야 하고, 액션 문구는 서버가 쓴다.
 - **인증**: `EDGE_API_KEYS`가 비어 있으면 전부 거절한다. 키는 SHA-256 다이제스트로 바꿔 상수 시간으로 비교한다. `.env`는 git에서 제외된다.
 - **로그**: `/v1` 엔드포인트의 로그·스팬·감사 이벤트·지표에는 발화, 답변, 토큰, 슬롯 값(목적지, 통화 대상 등)을 넣지 않는다.
-- **예외**: 기존 `/voice/infer`는 이 규칙을 따르지 않는다. 전사 앞 100자를 로그에 남기고(`router_voice.py`), LLM 폴백 로그에도 발화 앞 50자가 남는다(`fallback_handler.py`, `svc_llm.py`). 인증도 없으므로 외부에 공개하면 안 된다.
+- **음성 API**: `/voice/infer`도 발화 원문을 로그에 남기지 않고 예외 원문을 500 응답에 싣지 않는다. 다만 `VOICE_API_KEYS` 기본값은 로컬 웹 데모 호환을 위해 비어 있으며, 외부 노출 전 키나 프록시 접근 제어가 필요하다.
 - `/health`, `/config`, `/metrics`에도 인증이 없다. 외부에 노출할 때는 프록시에서 막는다.
 
 ## 10. 한계

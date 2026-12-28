@@ -80,7 +80,7 @@ class TestLLMServiceInit:
 class TestLLMProviders:
     """Test LLM provider integration"""
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_openai_success(self, mock_openai):
         """Test successful OpenAI call"""
         # Mock OpenAI response
@@ -105,13 +105,16 @@ class TestLLMProviders:
             assert response.provider == "openai"
             assert not response.cached
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_openai_timeout(self, mock_openai):
         """Test OpenAI timeout handling"""
         import openai
+        import httpx
 
         mock_client = Mock()
-        mock_client.chat.completions.create.side_effect = openai.APITimeoutError("Timeout")
+        mock_client.chat.completions.create.side_effect = openai.APITimeoutError(
+            request=httpx.Request("POST", "https://example.invalid")
+        )
         mock_openai.return_value = mock_client
 
         with patch.dict(os.environ, {
@@ -122,13 +125,18 @@ class TestLLMProviders:
             with pytest.raises(LLMTimeoutError):
                 service.generate_response("안녕하세요")
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_openai_rate_limit(self, mock_openai):
         """Test OpenAI rate limit handling"""
         import openai
+        import httpx
 
         mock_client = Mock()
-        mock_client.chat.completions.create.side_effect = openai.RateLimitError("Rate limit")
+        mock_client.chat.completions.create.side_effect = openai.RateLimitError(
+            "Rate limit",
+            response=httpx.Response(429, request=httpx.Request("POST", "https://example.invalid")),
+            body=None,
+        )
         mock_openai.return_value = mock_client
 
         with patch.dict(os.environ, {
@@ -139,7 +147,7 @@ class TestLLMProviders:
             with pytest.raises(LLMRateLimitError):
                 service.generate_response("안녕하세요")
 
-    @patch('orchestrator.svc_llm.httpx.Client')
+    @patch('httpx.Client')
     def test_ollama_success(self, mock_httpx):
         """Test successful Ollama call"""
         # Mock Ollama response
@@ -167,7 +175,7 @@ class TestLLMProviders:
 class TestLLMCaching:
     """Test LLM response caching"""
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_cache_hit(self, mock_openai):
         """Test cache hit returns cached response"""
         mock_response = Mock()
@@ -197,7 +205,7 @@ class TestLLMCaching:
             # Should only call API once
             assert mock_client.chat.completions.create.call_count == 1
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_cache_disabled(self, mock_openai):
         """Test caching can be disabled"""
         mock_response = Mock()
@@ -227,7 +235,7 @@ class TestLLMCaching:
 class TestLLMBackoff:
     """Test LLM backoff method"""
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_backoff_success(self, mock_openai):
         """Test backoff returns text on success"""
         mock_response = Mock()
@@ -247,7 +255,7 @@ class TestLLMBackoff:
 
             assert result == "Backoff response"
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_backoff_error_graceful_degradation(self, mock_openai):
         """Test backoff graceful degradation on error"""
         mock_client = Mock()
@@ -268,7 +276,7 @@ class TestLLMBackoff:
 class TestLLMResponseValidation:
     """Test LLM response validation"""
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_truncate_long_response(self, mock_openai):
         """Test long responses are truncated"""
         long_text = "x" * 600  # Exceeds default max length of 500
@@ -292,7 +300,7 @@ class TestLLMResponseValidation:
             assert len(response.text) == 503
             assert response.text.endswith("...")
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_empty_response_raises_error(self, mock_openai):
         """Test empty response raises error"""
         mock_response = Mock()
@@ -530,7 +538,7 @@ class TestFallbackStatistics:
 class TestFallbackIntegration:
     """Test integrated fallback handler and LLM service"""
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_end_to_end_llm_fallback(self, mock_openai):
         """Test complete LLM fallback flow"""
         # Mock OpenAI response
@@ -548,8 +556,10 @@ class TestFallbackIntegration:
             "INTENT_THRESH": "0.75",
             "FALLBACK_THRESH": "0.50"
         }):
-            # Create handler (will create LLM service internally)
-            handler = get_fallback_handler()
+            # Bypass the process-wide default Ollama singleton; every provider call stays mocked.
+            with patch('orchestrator.fallback_handler.get_llm_service',
+                       return_value=LLMService(provider="openai")):
+                handler = FallbackHandler()
 
             result = handler.handle_fallback(
                 user_text="What's the time?",

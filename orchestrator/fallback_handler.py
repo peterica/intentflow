@@ -136,7 +136,7 @@ class FallbackHandler:
                     limited_history = conversation_history[-self.max_history:]
 
                 # Call LLM service
-                logger.info(f"Attempting LLM fallback for: {user_text[:50]}")
+                logger.info("Attempting LLM fallback", extra={"transcript_length": len(user_text)})
                 llm_response = self.llm_service.generate_response(
                     user_text,
                     conversation_history=limited_history,
@@ -166,7 +166,7 @@ class FallbackHandler:
                 )
 
             except LLMProviderError as e:
-                logger.error(f"LLM fallback failed: {e}")
+                logger.error("LLM fallback failed: %s", type(e).__name__)
                 self._stats["llm_errors"] += 1
                 # Fall through to default message
 

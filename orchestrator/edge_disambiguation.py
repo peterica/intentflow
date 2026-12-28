@@ -16,11 +16,12 @@ from typing import Any, Optional
 
 from orchestrator.edge_policy import CLARIFY_REPLIES, ONE_AT_A_TIME_REPLY, Decision, clarify
 from orchestrator.edge_utterance import (
-    call_target, media_actions, media_retracted, only_known_commands, requested_numbers,
-    seat_to_fill, several_commands, single_command, station_requested
+    call_target, media_actions, media_retracted, only_known_commands, request_refused,
+    requested_numbers, seat_to_fill, several_commands, single_command, station_requested
 )
 
 MIXED_REPLY = "음악과 길 안내 중에 무엇을 먼저 할까요?"
+REFUSED_REPLY = "하지 말라는 말씀인가요? 원하시는 동작을 다시 말씀해 주세요."
 
 # Not "노래방", "음악당", "음악 학원" and the like: those are places.
 _MEDIA_NOUN = re.compile(
@@ -86,7 +87,8 @@ def correct(
         return proposals, None, None
     elif radio:  # a station is needed and must not be guessed
         return proposals, clarify(CLARIFY_REPLIES["radio_tune"], "media_nav_unclear"), "clarified"
-    # The model's own action was kept above. One read from the words needs plain words.
+    # The model's own action was kept above, and question_action checks it for a refusal. One
+    # that is read from the words needs plain words.
     if not actions or not named or media_retracted(utterance):
         reason = "media_action_unclear" if is_media else "media_nav_unclear"
         return proposals, clarify(CLARIFY_REPLIES["media_play"], reason), "clarified"
@@ -120,7 +122,10 @@ def question_action(
         return decision, None
 
     reason = reply = None
-    if escalation_reason == "complex" and not single_command(utterance, action.name, action.slots):
+    if request_refused(utterance, action.name, action.slots):
+        # The model often answers "켜지 마" with the very action that is refused.
+        reason, reply = "request_refused", REFUSED_REPLY
+    elif escalation_reason == "complex" and not single_command(utterance, action.name, action.slots):
         # Most likely one of several commands was lost. The edge also sends "complex" if it
         # could not read the slots of a single command (contract 3.1). Those pass only if
         # every word belongs to the action, and the checks below still apply.

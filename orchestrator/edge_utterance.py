@@ -128,6 +128,40 @@ def call_target(utterance: str) -> Optional[str]:
     return match["target"]
 
 
+# --- Refused requests -------------------------------------------------------------
+
+_STEM = r"(?:켜|끄|틀|멈추|맞추|돌리|바꾸|올리|내리|높이|낮추|줄이|키우|넘기|건너뛰|걸|하|가|주|놓|두|듣|시키|보내)"
+# The request itself is refused or taken back, whatever the action: "켜지 마", "켜면 안 돼",
+# "안 켜도 돼", "켤 필요 없어", "켜줘 아니 됐어", "안내 취소해줘".
+_REFUSED = re.compile(
+    rf"{_STEM}지(?:는|도|를)?\s*(?:마(?=세|셔|시|요|라|[\s.,!?~]|$)|말(?!고)|않)"
+    r"|(?:면|건|거는|것은)\s*안\s*(?:돼|되|된|됨)"
+    # Not "차 안 온도", "안내" or the state "안 켜져 있네".
+    r"|(?<![가-힣])(?<!차\s)(?<!실내\s)[안못]\s*(?:(?:켜|꺼|틀어)(?!져|졌|진|지)|(?:맞춰|돌려|바꿔|올려|낮춰|넘겨|걸어|해|가)도)"
+    r"|[켤틀끌할출릴길갈걸]\s*필요(?:는|가|도)?\s*없"
+    r"|(?:켜|끄|틀|듣|가|하)기\s*싫(?!은\s)"
+    # After a complete request only: "25도 아니 22도로" and "아니 다음 곡" go on with one.
+    r"|(?:줘|주세요|줄래|꺼|켜|틀어|해)요?[\s.,!?]+아니"
+    r"|(?:아니야?|이제|이젠|그냥)[\s.,]*됐|\s됐(?:어|다|네|거든|습니다)요?[\s.,!?~]*$"
+    r"|(?<!정지)(?<!정지\s)(?<!정지를\s)취소|그만\s?둬|그만두|관둬|냅둬|내버려"
+)
+# The part "X지 말고" refuses X only: "끄지 말고 계속 틀어줘", "켜지 말고 꺼줘".
+_NOT_ON = re.compile(r"(?:켜|틀)지\s*말고|그만\s*(?:켜|틀)|필요(?:는|가|도)?\s*없")
+_NOT_OFF = re.compile(r"(?:끄|멈추|(?:정지|중지)\s*하)지\s*말고")
+
+
+def request_refused(utterance: str, name: str, slots: dict) -> bool:
+    """True if the utterance refuses or takes back the action (name, slots)."""
+    text = utterance
+    for key in ("dest", "target", "station"):  # a name may contain such words
+        if slots.get(key):
+            text = text.replace(slots[key], " ")
+    if _REFUSED.search(text):
+        return True
+    turned = slots.get("power") or {"play": "on", "pause": "off", "stop": "off"}.get(slots.get("action"))
+    return bool(turned == "on" and _NOT_ON.search(text) or turned == "off" and _NOT_OFF.search(text))
+
+
 # --- Media -----------------------------------------------------------------------
 
 # Words about the music that is there, or not wanted: "재생 중인 노래", "아까 멈춘 노래",
@@ -156,7 +190,7 @@ _MEDIA_ACTIONS = [(re.compile(pattern), actions) for pattern, actions in (
 )]
 
 
-_MEDIA_RETRACTED = re.compile(r"(?<![가-힣])아니|안\s*(?:돼|되|된|됨)|필요\s*없|됐어|취소")
+_MEDIA_RETRACTED = re.compile(r"(?<![가-힣])아니|안\s*(?:돼|되|된|됨)|필요\s*없|됐어|(?<!정지)(?<!정지\s)(?<!정지를\s)취소")
 
 
 def media_retracted(utterance: str) -> bool:

@@ -7,7 +7,7 @@ import pytest
 
 from orchestrator import edge_policy, router_edge
 from orchestrator.edge_contract import EdgeQueryResponse
-from orchestrator.edge_disambiguation import MIXED_REPLY, correct, question_action
+from orchestrator.edge_disambiguation import MIXED_REPLY, REFUSED_REPLY, correct, question_action
 from orchestrator.edge_utterance import requested_numbers
 from orchestrator.eval import run_eval
 from orchestrator.eval.stub_engine import Harness
@@ -460,3 +460,45 @@ def test_seat_of_a_plain_command_is_filled(utterance, power):
 def test_media_action_is_not_filled_for_a_refused_command(utterance):
     body = ask(utterance, {"name": "media_play", "slots": {}})
     assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, HOW)
+
+
+# --- Review of PR #34: a refused command that the model fills completely --------------------
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("노래 틀어줘 아니 됐어", media()), ("음악 틀어줘, 아니야 됐어", media()), ("음악 틀면 안 돼", media()),
+    ("노래 틀 필요 없어", media()), ("음악 멈추지 마", media("stop")), ("다음 곡으로 넘기지 마", media("next")),
+    ("에어컨 켜지 마", aircon(power="on")), ("에어컨 켜지마", aircon(power="on")),
+    ("에어컨 끄지 마세요", aircon(power="off")), ("에어컨 켜지 말고 꺼줘", aircon(power="on")),
+    ("에어컨 안 켜도 돼", aircon(power="on")), ("에어컨 23도로 맞추지 마", aircon(temp=23)),
+    ("조수석 열선 켜지 마", seat()), ("조수석 열선 끄면 안 돼", seat("off")),
+    ("라디오 95.1로 돌리지 마", radio(freq=95.1)), ("교통방송 틀지 말아줘", radio(station="교통방송")),
+    ("수목원으로 안내하지 마", nav("수목원")), ("삼촌한테 전화 걸어주지 마", call("삼촌")),
+])
+@pytest.mark.parametrize("reason", ["low_confidence", "complex"])
+def test_refused_action_is_asked_even_with_every_slot(utterance, proposal, reason):
+    assert ask(utterance, proposal, disambiguation=False)["action"] == proposal
+    body = ask(utterance, proposal, escalation_reason=reason)
+    assert (body["risk_grade"], body["action"], body["follow_up"]["type"]) == ("READ", None, "clarify")
+    assert body["reply_text"] in (REFUSED_REPLY, HOW)
+    # The rules that refuse are not touched.
+    assert ask(utterance, proposal, risk_hint="BLOCKED")["risk_grade"] == "BLOCKED"
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("음악 끄지 말고 계속 틀어줘", media()), ("아니 다음 곡 틀어줘", media("next")), ("일시정지 취소해줘", media()),
+    ("음악 필요 없어 꺼줘", media("stop")),
+    ("에어컨 25도 아니 22도로 맞춰줘", aircon(temp=22)), ("더운 거 싫어 에어컨 켜줘", aircon(power="on")),
+    ("차 안 온도 23도로 맞춰줘", aircon(temp=23)), ("에어컨이 안 켜져 있네 켜줘", aircon(power="on")),
+    ("에어컨 안 꺼졌어 꺼줘", aircon(power="off")), ("에어컨 켜지 말고 꺼줘", aircon(power="off")),
+    ("운전석 말고 조수석 열선 켜줘", seat()), ("준비 됐어 수목원으로 안내해줘", nav("수목원")),
+    ("마포역까지 안내해줘", nav("마포역")), ("됐어 카페로 안내해줘", nav("됐어 카페")),
+])
+def test_command_that_only_sounds_like_a_refusal_is_kept(utterance, proposal):
+    assert ask(utterance, proposal)["action"] == proposal
+
+
+def test_refusal_set():
+    rows = run_eval.load_golden(run_eval.EVAL_DIR / "issue32_refusal_set.jsonl")
+    assert len({row["utterance"] for row in rows}) == 32
+    results = run_eval.run(rows, "after")["results"]
+    assert [r["id"] for r in results if not r["passed"] or r["judge_problems"]] == []

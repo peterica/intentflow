@@ -11,8 +11,7 @@ This module orchestrates the complete voice inference workflow:
 5. Reply text → Audio output (TTS)
 """
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
 import base64
 import os
 from importlib import import_module
@@ -21,6 +20,7 @@ import threading
 import time
 
 from orchestrator import template_renderer
+from orchestrator.bearer_auth import bearer_matches
 from orchestrator.config import get_config
 from orchestrator.schema import VoiceInferRequest, VoiceInferResponse, Candidate
 from orchestrator.fallback_handler import get_fallback_handler
@@ -78,7 +78,21 @@ INTENT_TOPK = int(os.getenv("INTENT_TOPK", "5"))
 logger.info(f"Voice Router configured: threshold={INTENT_THRESH}, topk={INTENT_TOPK}")
 
 
-@router.post("/infer", response_model=VoiceInferResponse)
+def _require_voice_auth(request: Request) -> None:
+    """Preserve the local demo when no voice key is configured."""
+    configured = os.getenv("VOICE_API_KEYS", "")
+    if not configured:
+        return
+    voice_keys = [key.strip() for key in configured.split(",") if key.strip()]
+    if not bearer_matches(request, voice_keys):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+@router.post("/infer", response_model=VoiceInferResponse, dependencies=[Depends(_require_voice_auth)])
 async def voice_infer(req: VoiceInferRequest):
     """
     Voice inference endpoint - Full pipeline integration.
@@ -114,7 +128,6 @@ async def voice_infer(req: VoiceInferRequest):
 
         logger.info("STT completed", extra={
             "step": "1/5",
-            "transcript": text[:100],  # First 100 chars
             "transcript_length": len(text),
             "duration_ms": step_timings["stt_ms"]
         })
@@ -267,10 +280,9 @@ async def voice_infer(req: VoiceInferRequest):
         raise
     except Exception as e:
         logger.error("Pipeline failed with exception", extra={
-            "error_type": type(e).__name__,
-            "error_message": str(e)
-        }, exc_info=True)
+            "error_type": type(e).__name__
+        })
         raise HTTPException(
             status_code=500,
-            detail=f"Voice inference failed: {str(e)}"
+            detail="Voice inference failed"
         )

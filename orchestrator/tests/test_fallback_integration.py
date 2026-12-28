@@ -357,8 +357,9 @@ class TestFallbackConfiguration:
     def test_custom_intent_threshold(self, mock_audio_base64):
         """Test custom INTENT_THRESH configuration"""
         with patch.dict(os.environ, {"INTENT_THRESH": "0.85"}):
-            from orchestrator.router_voice import INTENT_THRESH
-            assert INTENT_THRESH == 0.85
+            from orchestrator.fallback_handler import FallbackHandler
+            with patch('orchestrator.fallback_handler.get_llm_service'):
+                assert FallbackHandler().intent_thresh == 0.85
 
     def test_custom_fallback_threshold(self):
         """Test custom FALLBACK_THRESH configuration"""
@@ -386,27 +387,20 @@ class TestFallbackStatisticsIntegration:
         wav_data = b'RIFF' + b'\x00' * 36
         return base64.b64encode(wav_data).decode()
 
-    @patch('orchestrator.svc_llm.openai.OpenAI')
-    def test_fallback_statistics_tracking(self, mock_openai, mock_audio_base64):
+    def test_fallback_statistics_tracking(self, mock_audio_base64):
         """Test statistics are tracked across requests"""
-        # Mock OpenAI
-        mock_response = Mock()
-        mock_response.choices = [Mock(message=Mock(content="LLM response"))]
-        mock_response.usage = Mock(total_tokens=30)
-        mock_client = Mock()
-        mock_client.chat.completions.create.return_value = mock_response
-        mock_openai.return_value = mock_client
-
         with patch.dict(os.environ, {
-            "LLM_PROVIDER": "openai",
-            "LLM_API_KEY": "sk-test123",
             "INTENT_THRESH": "0.75",
             "FALLBACK_THRESH": "0.50"
         }):
-            from orchestrator.fallback_handler import get_fallback_handler
-
-            handler = get_fallback_handler()
-            handler.reset_stats()  # Start fresh
+            from orchestrator.fallback_handler import FallbackHandler
+            from orchestrator.svc_llm import LLMResponse
+            with patch('orchestrator.fallback_handler.get_llm_service') as service:
+                service.return_value.generate_response.return_value = LLMResponse(
+                    text="LLM response", model="stub", tokens_used=30,
+                    latency_ms=1, provider="stub"
+                )
+                handler = FallbackHandler()
 
             # Simulate 3 requests
             # 1. High confidence intent match

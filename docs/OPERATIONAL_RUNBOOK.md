@@ -117,6 +117,7 @@ grep '"logger": "orchestrator.trace"' orchestrator/logs/orchestrator.log # 단�
 
 - `EDGE_API_KEYS`는 쉼표로 구분하고 **기기마다 하나씩** 발급한다: `openssl rand -hex 32`
 - 비어 있으면 `/v1/edge/query`와 `/v1/tools/execute`가 모두 401이고, 기동할 때 경고 로그가 남는다.
+- `VOICE_API_KEYS`도 쉼표 구분 Bearer 키다. 비어 있으면 로컬 웹 테스트 페이지를 위해 `/voice/infer`는 인증 없이 동작한다. 값은 있지만 쓸 키가 없으면(예: `,`) 401로 닫는다. 키를 설정하면 본문을 읽기 전에 인증하고, 401에 `WWW-Authenticate: Bearer`를 보낸다. 외부에 노출하기 전 키를 설정하고 `Authorization: Bearer <키>`를 보내야 한다. 기본 웹 페이지는 이 헤더를 보내지 않는다.
 - **회수**: 해당 키를 `.env`에서 지우고 `docker compose up -d orchestrator`로 컨테이너를 다시 만든다. `docker compose restart`는 바뀐 `.env`를 읽지 않는다.
 - **교체**: 새 키를 추가해 적용하고, 기기를 바꾼 뒤 옛 키를 지운다.
 - `.env`는 커밋하지 않는다(`.gitignore`에 있음). 유출이 의심되면 바로 회수한다.
@@ -235,19 +236,17 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ## 8. 릴리스 체크리스트
 
-`dev`와 `main`의 PR과 push에서는 GitHub Actions(`.github/workflows/ci.yml`)가 테스트와 `make eval-gate`를 실행한다. 아래의 레거시 테스트 파일 5개는 CI에서 제외했으므로 그 파일의 회귀는 직접 확인한다.
+`dev`와 `main`의 PR과 push에서는 GitHub Actions(`.github/workflows/ci.yml`)가 모든 테스트와 `make eval-gate`를 실행한다. 이전에 제외했던 레거시 5개 파일도 포함한다.
 
 - [ ] **CI**: PR의 `CI` 검사가 통과했다.
-- [ ] **전체 테스트**: 제외된 파일까지 보려면 파일별로 따로 실행하고 기준선과 비교한다.
+- [ ] **전체 테스트**: CI와 같은 명령으로 실행하고 기준선과 비교한다.
 
   ```bash
   pip install -r orchestrator/requirements-dev.txt
-  for f in orchestrator/tests/test_*.py; do
-    PYTHONPATH=.:orchestrator python -m pytest -q -rA -p no:cacheprovider "$f"
-  done
+  PYTHONPATH=.:orchestrator python -m pytest -q -rs orchestrator/tests
   ```
 
-  현재 기준선은 통과 922, 실패 25, 오류 15, 건너뜀 21이다. 실패·오류는 `test_llm_fallback`, `test_fallback_integration`, `test_monitoring`, `test_integration_b3`, `test_e2e_voice`에만 있어야 한다.
+  Phase 12 브랜치를 Phase 11 머지(`ddb87cc`) 위에 리베이스한 뒤 로컬 Python 3.11에서 **1424 passed, 21 skipped, 0 failed, 0 errors**를 확인했다. 이전 런북의 922와 CI 주석의 914는 오래된 수치라 현재 기준선에 쓰지 않는다. 복구 전 `ddb87cc`의 제외 파일 5개를 각각 실행하면 총 **34 passed, 25 failed, 15 errors, 1 skipped**였다. `test_llm_fallback`은 SDK 모의 경로, `test_fallback_integration`은 설정·전역 서비스 모의, `test_monitoring`은 Prometheus 가족 이름·전역 레지스트리, `test_integration_b3`는 `Mock` 누락, `test_e2e_voice`는 삭제된 `llm` 속성이 원인이었다. 모두 테스트 코드만 복구했다.
 - [ ] **회귀 게이트**: `make eval-gate`가 `GATE PASS`로 끝난다(CI에서도 실행한다).
 - [ ] **계약 검증**: 계약 문서나 `edge_contract.py`를 바꿨다면 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §10의 스크립트를 실행한다.
 - [ ] **비밀값**: 변경 내용에 키, 웹훅 주소, 개인정보가 없다.
@@ -269,5 +268,5 @@ Weaviate 데이터는 `weav-data` 볼륨에 있다. `make clean`은 이 볼륨�
 
 - 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
 - 실제 트래픽의 지연을 재지 않아 SLO가 없고, 알림 임계값은 잠정값이다.
-- `/voice/infer`, `/metrics`, `/config`에는 인증이 없다. `/voice/infer`는 발화 일부를 로그에 남긴다.
+- `/voice/infer`의 Bearer 인증은 `VOICE_API_KEYS`를 설정할 때만 켜진다. 발화 원문과 예외 원문은 로그·500 응답에 남기지 않는다. `/metrics`, `/config`에는 인증이 없다.
 - 전체 목록은 [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md)의 "남은 과제"에 있다.

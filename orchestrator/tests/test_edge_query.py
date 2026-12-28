@@ -271,8 +271,9 @@ def test_authentication_comes_before_body_validation(edge):
 
 
 def test_keys_are_compared_with_compare_digest(edge, monkeypatch):
-    compare = Mock(wraps=router_edge.hmac.compare_digest)
-    monkeypatch.setattr(router_edge.hmac, "compare_digest", compare)
+    from orchestrator import bearer_auth
+    compare = Mock(wraps=bearer_auth.hmac.compare_digest)
+    monkeypatch.setattr(bearer_auth.hmac, "compare_digest", compare)
     assert edge.post(token=KEY_A).status_code == 200
     assert compare.call_count == 2  # no early exit after the first match
 

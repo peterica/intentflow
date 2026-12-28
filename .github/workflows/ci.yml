@@ -56,21 +56,12 @@ jobs:
 
       # No secrets, model server, Weaviate or webhook: tests that need them skip themselves.
       #
-      # The five ignored files hold all 25 failures and 15 errors of the baseline of `dev`
-      # (0b99eec, PR #29, file by file: 914 passed, 25 failed, 15 errors, 21 skipped). They
-      # are older than this workflow. Remove a line here once its file is repaired.
-      # Everything else runs, new files included: the contract JSON Schema
-      # (test_edge_query.py) and the Grafana dashboards (test_grafana_dashboards.py) too.
+      # All test files run, including the five legacy files repaired in #44.
+      # No model server, Weaviate or paid API is required by CI tests.
       - name: Tests, contract schema and dashboards
         env:
           PYTHONPATH: .:orchestrator
-        run: >-
-          python -m pytest -q -rs orchestrator/tests
-          --ignore=orchestrator/tests/test_llm_fallback.py
-          --ignore=orchestrator/tests/test_fallback_integration.py
-          --ignore=orchestrator/tests/test_monitoring.py
-          --ignore=orchestrator/tests/test_integration_b3.py
-          --ignore=orchestrator/tests/test_e2e_voice.py
+        run: python -m pytest -q -rs orchestrator/tests
 
       - name: Evaluation gate (offline stubs)
         run: make eval-gate

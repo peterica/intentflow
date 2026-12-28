@@ -10,8 +10,6 @@ import asyncio
 import contextlib
 import contextvars
 import functools
-import hashlib
-import hmac
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -22,6 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from orchestrator import edge_disambiguation, edge_policy, edge_utterance, template_renderer
+from orchestrator.bearer_auth import bearer_matches
 from orchestrator.config import get_config
 from orchestrator.edge_contract import (
     ERRORS, SCHEMA_VERSION, EdgeQueryError, EdgeQueryRequest, EdgeQueryResponse, ErrorDetail,
@@ -98,13 +97,7 @@ def warn_if_no_api_keys() -> None:
 
 def _authenticate(request: Request) -> None:
     """Check the Bearer token against every key. No configured key means no access."""
-    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-    # Digests have equal length, so the comparison does not reveal a key's length.
-    token_digest = hashlib.sha256(token.strip().encode()).digest()
-    matched = False
-    for key in _api_keys():
-        matched |= hmac.compare_digest(token_digest, hashlib.sha256(key.encode()).digest())
-    if scheme.lower() != "bearer" or not matched:
+    if not bearer_matches(request, _api_keys()):
         raise EdgeError("UNAUTHORIZED")
 
 

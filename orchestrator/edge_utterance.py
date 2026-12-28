@@ -36,9 +36,9 @@ _ON_AND_TEMPERATURE = re.compile(
 _TIME_LIMIT = re.compile(rf"{_NUMBER_WORD}\s*(?:시간|시|분)(?:\s*반)?\s*까지|(?<=[도때끝])까지|(?:지금|이제|여태)까지")
 # The control that each group of words names. A radio and music share one, because
 # "라디오에서 음악 틀어줘" is one command.
-_CONTROLS = {name: re.compile(pattern) for name, pattern in {
+_CONTROLS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in {
     "aircon": r"에어\s?[컨콘]|냉방|난방|(?<!시트)(?<!시트\s)(?<!좌석\s)히터|(?<!열선\s)(?<!시트\s)온도",
-    "audio": r"라디오|주파수|채널|방송(?!국)"
+    "audio": r"라디오|주파수|채널|방송(?!국)|(?<![a-z])fm|에프엠"
              r"|(?:음악|노래|뮤직|재즈|클래식|발라드|팝송|힙합|트로트|(?:다음|이전|한)\s?곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|넘겨)",
     "seat": r"열\s?[선썬]|엉뜨|(?:시트|좌석)\s*(?:히터|난방)",
     "phone": r"(?:전화|통화)\s*(?:를|도|좀)?\s*(?:걸|해|하(?!는|게|다)|연결)",
@@ -112,7 +112,7 @@ _MEDIA_ASIDE = re.compile(
 _MEDIA_REFUSED = re.compile(r"지\s*(?:마|말|않)|싫|(?<![가-힣])[안못]\s*(?:틀|켜|들|듣|꺼|끄|멈)")
 _TRACK = r"\s*(?:(?:의\s*)?(?:곡|노래|음악|꼭|트랙|거|것|꺼|걸로)|(?:으로|로)?\s*(?:넘|가(?=줘|자|\s)|돌|틀|재생|들려|좀|$|[.,!?]))"
 _NEXT = re.compile(rf"다음{_TRACK}|넘겨|넘어가|스킵|건너\s*뛰")
-_PREVIOUS = re.compile(rf"(?:이전|직전|바로\s*전|(?<![가-힣])전|지난){_TRACK}|(?<![가-힣])앞\s*(?:곡|노래|음악)")
+_PREVIOUS = re.compile(rf"(?:이전|직전|바로\s*전|(?<![가-힣])전|지난){_TRACK}|(?<![가-힣])앞\s*(?:곡|노래|음악)|(?:곡|노래|음악)(?:으)?로\s*되?돌아가")
 # The first match decides. The first action is the usual reading, the others fit as well:
 # "멈춰줘" may be a stop or a pause.
 _MEDIA_ACTIONS = [(re.compile(pattern), actions) for pattern, actions in (
@@ -156,12 +156,12 @@ _COMMON_WORDS = """
 지금 이제 바로 빨리 얼른 그냥 다시 제발 혹시 저기 한번 조금 살짝 아 어 음 나 내 우리 차 안 차안
 켜 켜고 켜서 켜면서 켠 켤래 켜자 꺼 끄고 끄면서 끈 끌래 끄자 틀어 틀고 틀면서 튼 틀어서 틀자 맞춰 맞추고 맞춘 맞출래 돌려 돌리고
 돌린 바꿔 바꾸고 바꾼 설정 조정 조절 변경 작동 해 하고 하면서 한 할래 하자 해서 줘 줘요 주세요 줄래 줄래요 주고 주면서 조 죠 봐 봐요
-다음 다음에 뒤 뒤에 후 후에 싶어 싶어요 부탁 할게 놓고 두고
+시켜 하던 잠깐 잠시 계속 이어서 전원 다음 다음에 뒤 뒤에 후 후에 싶어 싶어요 부탁 할게 놓고 두고
 """.split()
 _CONTROL_WORDS = {name: words.split() for name, words in {
     "aircon": "에어컨 에어콘 냉방 난방 온도 실내 도 올려 올리고 내려 내리고 높여 낮춰 낮추고 까지",
     "seat": "운전석 조수석 보조석 열선 열썬 엉뜨 시트 좌석 히터",
-    "audio": "음악 노래 뮤직 곡 한 재생 일시 정지 중지 멈춰 멈추고 멈추면서 멈춘 들려 들으면서 듣고 들을래 넘겨 넘기고 이전 끝 까지 "
+    "audio": "음악 노래 뮤직 곡 재생 중 중인 듣던 나오는 일시 정지 중지 멈춰 멈추고 멈추면서 멈춘 들려 들으면서 듣고 들을래 넘겨 넘기고 이전 끝 까지 "
              "신나는 조용한 잔잔한 재즈 클래식 발라드 팝송 힙합 트로트 댄스 "
              "라디오 주파수 채널 방송 fm 에프엠 메가헤르츠 번",
     "phone": "전화 통화 연결 걸어 걸고 걸면서 건 에게 한테 께",
@@ -178,6 +178,9 @@ _PLACE = re.compile(
     r"(?<![가-힣A-Za-z0-9])(?![가-힣A-Za-z0-9]*(?:모드|기능)(?:으로|로|까지))[가-힣A-Za-z0-9]+?(?=(?:으로|로|까지)"
     r"(?:\s*(?:가는\s*)?길)?\s*(?:좀\s*)?(?:안내|찾아|알려|출발|가(?=줘|자|고|\s|$))|까지[\s.,!?]*$)"
 )
+# The first word of "시청 별관으로": not one that ends like a command or an object.
+_PLACE_BEFORE = re.compile(r"[가-힣A-Za-z0-9]+(?<![고며서줘해어아여켜꺼도을를이가은는좀])\s*$")
+_STATION = re.compile(r"[가-힣A-Za-z0-9]*방송(?=(?:으로|로|을|를|\s|$))")
 _PERSON = re.compile(r"(?<![가-힣A-Za-z0-9])[가-힣A-Za-z0-9]+?(?=(?:에게|한테|께|에)\s*(?:전화|통화))")
 
 
@@ -235,7 +238,11 @@ def only_known_commands(utterance: str) -> bool:
     named = {name for name, pattern in _CONTROLS.items() if pattern.search(utterance)}
     if len(named) < 2:
         return False
-    text = _PERSON.sub(" ", _PLACE.sub(" ", utterance))
+    place = _PLACE.search(utterance)
+    text = utterance
+    if place:
+        text = _PLACE_BEFORE.sub(" ", text[:place.start()]) + " " + text[place.end():]
+    text = _STATION.sub(" ", _PERSON.sub(" ", text))
     return _consists_of(text, _COMMON_WORDS + sum((_CONTROL_WORDS[name] for name in named), []), True)
 
 

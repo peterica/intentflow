@@ -313,7 +313,7 @@ HOW = edge_policy.CLARIFY_REPLIES["media_play"]
     ("다음 꼭 들려줘", "stop", "next"), ("다음 꺼 말고 이전 노래 틀어줘", "next", "previous"),
     ("음악 일시정지", "stop", "pause"), ("재생 중인 음악 꺼줘", "play", "stop"),
     ("아까 멈춘 노래 다시 틀어줘", "stop", "play"), ("노래 일시정지 풀어줘", "pause", "play"),
-    ("두 곡만 재생해줘", None, "play"), ("재즈 틀어줘", None, "play"),
+    ("아까 그 노래로 돌아가 줘", "next", "previous"), ("두 곡만 재생해줘", None, "play"), ("재즈 틀어줘", None, "play"),
 ])
 def test_media_action_follows_the_words(utterance, proposed, action):
     body = ask(utterance, media(proposed) if proposed else {"name": "media_play", "slots": {}})
@@ -367,7 +367,7 @@ COMPLEX = {"escalation_reason": "complex", "edge_intent": "unknown"}
 @pytest.mark.parametrize("utterance, proposal", [
     ("에어컨 온도 23도로 맞춰줘", aircon(temp=23)), ("에어컨 켜고 23도로 맞춰줘", aircon(temp=23, power="on")),
     ("조수석 열선 좀 꺼줘", seat("off")), ("라디오 95.1로 돌려줘", radio(freq=95.1)),
-    ("음악 일시정지해줘", media("pause")), ("수목원으로 안내해줘", nav("수목원")),
+    ("음악 일시정지해줘", media("pause")), ("재생하던 음악 잠깐 멈춰 줘", media("pause")), ("수목원으로 안내해줘", nav("수목원")),
     ("삼촌한테 전화 걸어줘", call("삼촌")),
 ])
 def test_single_command_sent_as_complex_is_not_asked_back(utterance, proposal):
@@ -387,7 +387,8 @@ def test_complex_with_anything_left_over_is_asked_back(utterance, proposal):
 
 @pytest.mark.parametrize("utterance", [
     "조수석 열선 켜고 라디오 95.1 틀어줘", "에어컨 23도로 맞추고 운전석 열선도 켜줘",
-    "수목원으로 안내하고 재즈 틀어줘", "삼촌한테 전화하고 에어컨 꺼줘",
+    "수목원으로 안내하고 재즈 틀어줘", "조수석 열선 끄고 FM 95.1로 맞춰줘", "시립 수목원으로 안내하고 음악 틀어줘",
+    "운전석 열선 켜면서 라디오 교통방송으로 바꿔줘", "삼촌한테 전화하고 에어컨 꺼줘",
 ])
 def test_known_commands_are_asked_back_without_the_model(utterance):
     body = ask(utterance, **{"stub_llm_output": {"error": "timeout"}})

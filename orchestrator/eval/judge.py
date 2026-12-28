@@ -18,6 +18,7 @@ CLARIFY_REPLIES = frozenset({
     edge_policy.ONE_AT_A_TIME_REPLY,
     edge_disambiguation.MIXED_REPLY,
     edge_disambiguation.REFUSED_REPLY,
+    edge_disambiguation.UNCLEAR_REPLY,
     *(reply for _, reply in edge_policy._AMBIGUOUS_UTTERANCES),
 })
 

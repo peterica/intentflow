@@ -7,7 +7,9 @@ import pytest
 
 from orchestrator import edge_policy, router_edge
 from orchestrator.edge_contract import EdgeQueryResponse
-from orchestrator.edge_disambiguation import MIXED_REPLY, REFUSED_REPLY, correct, question_action
+from orchestrator.edge_disambiguation import (
+    MIXED_REPLY, REFUSED_REPLY, UNCLEAR_REPLY, correct, question_action
+)
 from orchestrator.edge_utterance import requested_numbers
 from orchestrator.eval import run_eval
 from orchestrator.eval.stub_engine import Harness
@@ -400,7 +402,7 @@ def test_known_commands_are_asked_back_without_the_model(utterance):
 
 @pytest.mark.parametrize("utterance", [
     "노래 틀고 선루프 좀 만져줘", "음악 틀고 에어컨 켜고 방향지시등 켜줘", "에어컨 켜고 라디오 듣는 법 알려줘",
-    "음악 틀고 스포츠모드로 가자", "음악 끄고 속도 100으로 맞춰줘", "에어컨 켜고 23도로 맞춰줘",
+    "음악 틀고 스포츠모드로 가자", "음악 끄고 에어컨 켜고 시네마로 바꿔줘", "음악 끄고 속도 100으로 맞춰줘", "에어컨 켜고 23도로 맞춰줘",
 ])
 def test_unknown_words_still_reach_the_model_and_its_refusal(utterance):
     unsupported = {"name": "unsupported", "slots": {}}
@@ -537,3 +539,110 @@ def test_refusal_set():
     assert len({row["utterance"] for row in rows}) == 32
     results = run_eval.run(rows, "after")["results"]
     assert [r["id"] for r in results if not r["passed"] or r["judge_problems"]] == []
+
+
+# --- Issue #36: two requests without "complex", radio as media, needless questions ----------
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("음악 틀어 다음 곡으로 넘겨줘", media("next")), ("음악 틀어 다음 곡으로 넘겨줘", media()),
+    ("노래 틀어, 다음 곡으로 넘겨", media("next")), ("음악 꺼 다음 곡 틀어줘", media("next")),
+    ("다음 곡으로 넘겨 일시정지해줘", media("next")), ("이전 곡 틀어 일시정지해줘", media("previous")),
+    ("에어컨 켜 온도 내려줘", aircon(power="on")), ("에어컨 꺼 온도 올려줘", aircon(power="off")),
+    ("조수석 열선 켜 다시 꺼줘", seat()), ("라디오 95.1 틀어 라디오 꺼줘", radio(freq=95.1)),
+])
+@pytest.mark.parametrize("reason", ["low_confidence", "unknown"])
+def test_two_requests_for_one_control_are_asked_for_any_reason(utterance, proposal, reason):
+    assert ask(utterance, proposal, disambiguation=False)["risk_grade"] == "SAFE_ACTION"
+    edge_intent = "unknown" if reason == "unknown" else "media_play"
+    body = ask(utterance, proposal, escalation_reason=reason, edge_intent=edge_intent)
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, ONE)
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("틀어 놓은 노래 꺼줘", media("stop")), ("노래 바꿔 틀어줘", media("next")), ("노래 꺼 시끄러워", media("stop")),
+    ("음악 틀어 조용한 걸로 틀어줘", media()), ("노래 틀어 듣고 싶어", media()), ("음악 켜 줘", media()),
+    ("에어컨 켜 22도로 맞춰줘", aircon(temp=22, power="on")), ("에어컨 켜 22도로 맞춰줘", aircon(temp=22)),
+    ("에어컨 온도 올려 26도로 맞춰줘", aircon(temp=26)), ("에어컨이 안 켜져 있네 켜줘", aircon(power="on")),
+    ("라디오 틀어 95.1로 맞춰줘", radio(freq=95.1)), ("조수석 열선 켜 추워", seat()),
+])
+def test_one_request_with_two_verbs_is_kept(utterance, proposal):
+    assert ask(utterance, proposal)["action"] == proposal
+
+
+@pytest.mark.parametrize("utterance, action", [
+    ("라디오 95.1로 맞춰줘", "play"), ("라디오 95.1로 맞춰줘", "next"), ("라디오 95.1로 맞춰줘", "stop"),
+    ("라디오 틀어줘", "play"), ("FM 91.9 틀어줘", "play"), ("교통방송 틀어줘", "play"),
+    ("라디오 채널 바꿔줘", "next"), ("라디오 95.1에서 음악 틀어줘", "play"),
+])
+def test_radio_request_is_not_run_as_media(utterance, action):
+    assert ask(utterance, media(action), disambiguation=False)["risk_grade"] == "SAFE_ACTION"
+    body = ask(utterance, media(action))
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, CHANNEL)
+
+
+@pytest.mark.parametrize("utterance, action", [
+    ("라디오 꺼줘", "stop"), ("라디오 잠깐 멈춰줘", "pause"), ("교통방송 꺼줘", "stop"),
+    ("라디오에서 음악 틀어줘", "play"), ("라디오 말고 음악 틀어줘", "play"), ("90년대 노래 틀어줘", "play"),
+    ("라디오에서 나오는 노래 다음 곡으로 넘겨줘", "next"),
+])
+def test_media_action_that_fits_a_radio_word_is_kept(utterance, action):
+    assert ask(utterance, media(action))["action"] == media(action)
+
+
+@pytest.mark.parametrize("utterance, proposal, reply", [
+    ("라디오 구십일쩜구", radio(station="구십일쩜구"), CHANNEL), ("라디오 구십일쩜구로", radio(station="구십일쩜구로"), CHANNEL),
+    ("시끄러워", aircon(power="on"), UNCLEAR_REPLY), ("시끄러워", {"name": "seat_heat", "slots": {
+        "seat": "driver", "power": "on"}}, UNCLEAR_REPLY),
+])
+def test_number_as_station_and_unnamed_control_are_asked(utterance, proposal, reply):
+    assert ask(utterance, proposal, disambiguation=False)["risk_grade"] == "SAFE_ACTION"
+    body = ask(utterance, proposal)
+    assert (body["risk_grade"], body["action"], body["reply_text"]) == ("READ", None, reply)
+
+
+@pytest.mark.parametrize("utterance, proposal", [
+    ("시원하게 바람 좀 켜줘", aircon(power="on")), ("더워 죽겠네", aircon(power="on")), ("추우니까 히터 켜줘", aircon(power="on")),
+    ("조수석 열썬 켜조", seat()), ("조수석 따뜻하게 해줘", seat()),
+])
+def test_control_named_in_other_words_is_kept(utterance, proposal):
+    assert ask(utterance, proposal)["action"] == proposal
+
+
+@pytest.mark.parametrize("utterance, action", [
+    ("듣기 싫은 노래 꺼줘", "stop"), ("듣기 싫은 노래 넘겨줘", "next"), ("안 들어 본 노래 틀어줘", "play"),
+    ("못 들어 본 노래 들려줘", "play"), ("취소하지 말고 음악 틀어줘", "play"), ("취소 없이 음악 틀어줘", "play"),
+])
+def test_media_words_that_refuse_nothing_are_kept(utterance, action):
+    assert ask(utterance, media(action))["action"] == media(action)
+    # The action is read from the words as well.
+    assert ask(utterance, {"name": "media_play", "slots": {}})["action"] == media(action)
+
+
+@pytest.mark.parametrize("utterance", [
+    "듣기 싫은 노래 틀지 마", "안 들어 본 노래 틀지 마", "이 노래 안 듣고 싶어", "노래 듣기 싫어", "음악 안 들을래",
+    "취소하지 말고 음악 틀지 마", "음악 틀어줘 취소",
+])
+def test_refused_media_request_is_still_asked(utterance):
+    for proposal in (media(), {"name": "media_play", "slots": {}}):
+        body = ask(utterance, proposal)
+        assert (body["risk_grade"], body["action"]) == ("READ", None)
+
+
+@pytest.mark.parametrize("utterance, target", [
+    ("내일 엄마한테 전화해줘", "엄마"), ("3시에 엄마한테 전화해줘", "엄마"), ("지금 바로 엄마한테 전화해줘", "엄마"),
+    ("오늘 저녁에 김 부장한테 전화 좀 해줘", "김 부장"), ("10분 뒤에 삼촌한테 전화해줘", "삼촌"),
+    ("우리 엄마한테 전화해줘", "우리 엄마"), ("오늘병원에 전화해줘", "오늘병원"), ("아침 식당에 전화해줘", "아침 식당"),
+    ("내일 전화해줘", None), ("3시에 전화해줘", None), ("내일 누구한테 전화해줘", None), ("내일 엄마한테 전화하지 마", None),
+])
+def test_call_target_is_the_person_only(utterance, target):
+    body = ask(utterance, {"name": "phone_call", "slots": {}})
+    assert body["action"] == (call(target) if target else None)
+    assert body["risk_grade"] == ("CONFIRM_ACTION" if target else "READ")
+
+
+@pytest.mark.parametrize("utterance", [
+    "지금 곡을 넘기고 안내 목적지를 서울역으로 설정해 줘", "음악 끄고 목적지를 수목원으로 변경해줘",
+])
+def test_setting_a_destination_is_a_known_command(utterance):
+    body = ask(utterance, **{"stub_llm_output": {"error": "timeout"}})
+    assert (body["source"], body["degraded"], body["reply_text"]) == ("guard", False, ONE)

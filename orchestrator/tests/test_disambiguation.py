@@ -778,3 +778,28 @@ def test_unsupported_command_has_its_own_metric_label():
     assert (count("unsupported_command"), count("other")) == (before[0] + 1, before[1])
     edge_metrics.count_blocked("not_registered")
     assert count("other") == before[1] + 1
+
+
+# --- Issue #52: gaps that the shorter prompt opened ---------------------------------
+
+@pytest.mark.parametrize("utterance, seat, expected", [
+    ("뒷열은 됐고 열선은 필요 없어", "driver", None), ("운전석 열선 필요 없어요", "driver", None),
+    ("조수석 열선 필요 없어 꺼줘", "passenger", "off"), ("운전석 열선 필요 없으니까 꺼줘", "driver", "off"),
+])
+def test_not_needed_alone_is_no_request_to_turn_off(utterance, seat, expected):
+    body = ask(utterance, {"name": "seat_heat", "slots": {"seat": seat, "power": "off"}})
+    if expected:
+        assert (body["risk_grade"], body["action"]["slots"]["power"]) == ("SAFE_ACTION", expected)
+    else:
+        assert (body["action"], body["follow_up"]["type"]) == (None, "clarify")
+
+
+@pytest.mark.parametrize("utterance, station, runs", [
+    ("다른 방송국 틀어줘", "다른 방송국", False), ("다른 채널로 바꿔줘", "다른 채널", False),
+    ("아무 방송이나 들려줘", "아무 방송이나", False), ("딴 채널로 돌려줘", "딴 채널", False),
+    ("라디오 KBS 틀어줘", "KBS", True), ("교통방송 틀어줘", "교통방송", True),
+])
+def test_an_open_station_is_asked_for(utterance, station, runs):
+    body = ask(utterance, {"name": "radio_tune", "slots": {"station": station}})
+    assert (body["risk_grade"] == "SAFE_ACTION") == runs
+    assert (body["follow_up"] is None) == runs

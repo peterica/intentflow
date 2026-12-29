@@ -12,9 +12,10 @@ import logging
 import re
 import socket
 import sys
+import threading
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
@@ -23,6 +24,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
+from prometheus_client import REGISTRY
 from pydantic import ValidationError
 
 from orchestrator import app as app_module
@@ -435,6 +437,63 @@ def test_unexpected_error_hides_its_message(edge, monkeypatch, caplog):
     with caplog.at_level(logging.INFO):
         assert_error(edge.post(), 500, "INTERNAL", "internal error")
     assert "비밀" not in caplog.text
+
+
+def _post_together(edge, count, release, **changes):
+    """Send `count` requests at once; the LLM answers only after all others are done."""
+    with ThreadPoolExecutor(count) as pool:
+        futures = [pool.submit(edge.ok, **changes) for _ in range(count)]
+        wait(futures, timeout=1.0, return_when=FIRST_COMPLETED)
+        early = [f for f in futures if f.done()]
+        release.set()
+        return len(early), [f.result() for f in futures]
+
+
+@pytest.mark.parametrize("limit, answered", [("1", 1), ("0", 3), ("", 3)])
+def test_llm_calls_over_the_limit_get_the_fallback_at_once(edge, monkeypatch, limit, answered):
+    monkeypatch.setenv("EDGE_LLM_MAX_IN_FLIGHT", limit)
+    busy = REGISTRY.get_sample_value("edge_llm_busy_total")
+    release = threading.Event()
+
+    def held(*args, **kwargs):
+        release.wait(1.1)
+        return SimpleNamespace(text=llm_json("공기압이 기준과 다르다는 뜻이에요."))
+
+    edge.llm.generate_response.side_effect = held
+    early, bodies = _post_together(edge, 3, release)
+    assert edge.llm.generate_response.call_count == answered
+    assert sorted(b["source"] for b in bodies) == ["default"] * (3 - answered) + ["llm"] * answered
+    assert (early > 0) == (answered < 3)
+    for body in bodies:
+        if body["source"] == "default":
+            assert_degraded_fallback(body)
+    assert REGISTRY.get_sample_value("edge_llm_busy_total") - busy == 3 - answered
+    edge.ok()  # the finished calls gave their places back
+    assert edge.llm.generate_response.call_count == answered + 1
+
+
+def test_failed_and_slow_llm_calls_give_their_place_back(edge, monkeypatch):
+    monkeypatch.setenv("EDGE_LLM_MAX_IN_FLIGHT", "1")
+    edge.llm.generate_response.side_effect = LLMProviderError("down")
+    assert_degraded_fallback(edge.ok())
+    edge.llm.generate_response.side_effect = lambda *a, **k: time.sleep(0.9)
+    assert_degraded_fallback(edge.ok(deadline_ms=800))
+    edge.answer(llm_json("공기압이 기준과 다르다는 뜻이에요."))
+    assert edge.ok()["source"] == "llm"
+
+
+def test_busy_llm_and_failed_retrieval_is_unavailable(edge, monkeypatch):
+    monkeypatch.setenv("EDGE_LLM_MAX_IN_FLIGHT", "1")
+    monkeypatch.setattr(router_edge, "_llm_in_flight", 1)
+    edge.search.side_effect = RuntimeError("search failed")
+    assert_error(edge.post(), 503, "UNAVAILABLE", "service unavailable")
+
+
+@pytest.mark.parametrize("value", ["-1", "two"])
+def test_invalid_llm_limit_is_refused(monkeypatch, value):
+    monkeypatch.setenv("EDGE_LLM_MAX_IN_FLIGHT", value)
+    with pytest.raises(ValueError):
+        router_edge.llm_max_in_flight()
 
 
 def test_disabled_llm_gives_the_fallback(edge, monkeypatch):

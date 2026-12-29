@@ -42,6 +42,9 @@ _blocked = Counter(
     "edge_guardrail_blocked_total", "Requests refused by a guardrail", ["reason"]
 )
 _degraded = Counter("edge_degraded_total", "Edge queries answered with degraded=true")
+_llm_busy = Counter(
+    "edge_llm_busy_total", "Edge queries that skipped the LLM because of EDGE_LLM_MAX_IN_FLIGHT"
+)
 _tools = Counter("tool_executions_total", "Mock tool requests", ["tool", "outcome"])
 
 # Start at 0, so that the first event is visible to rate() and increase().
@@ -57,6 +60,10 @@ def count_answer(risk_grade: str, source: str, degraded: bool) -> None:
     _requests.labels(risk_grade, source, str(degraded).lower()).inc()
     if degraded:
         _degraded.inc()
+
+
+def count_llm_busy() -> None:
+    _llm_busy.inc()
 
 
 def count_error(code: str) -> None:

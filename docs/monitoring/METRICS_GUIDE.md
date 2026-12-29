@@ -18,6 +18,7 @@ Prometheus scrapes `host.docker.internal:8000/metrics` every 15 seconds.
 | `edge_stage_duration_seconds` | histogram | `stage` | `guard`, `embed`, `search`, `llm`, `decide`, `validate` |
 | `edge_guardrail_blocked_total` | counter | `reason` | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unsupported_command`, `unknown_tool`, or `other`. Both endpoints |
 | `edge_degraded_total` | counter | - | Answers with `degraded: true` |
+| `edge_llm_busy_total` | counter | - | Queries that skipped the LLM because `EDGE_LLM_MAX_IN_FLIGHT` calls were already running or waiting. They are answered with the fallback, so they also count as degraded |
 | `tool_executions_total` | counter | `tool`, `outcome` | Requests to `/v1/tools/execute`. `outcome`: `applied`, `replayed`, `read`, `rejected`, `blocked`. An unregistered tool is `unknown` |
 
 Buckets in seconds:
@@ -110,6 +111,8 @@ no production traffic and no SLO. Review them once real traffic has been measure
   ([PHASE13_LOAD_TEST.md](../PHASE13_LOAD_TEST.md)). Such load should raise `EdgeLlmOverBudget` and
   `EdgeDegradedAnswers`, not `EdgeServerErrors`. The thresholds were not changed for it.
   `OLLAMA_NUM_PARALLEL` 2 or 4 does not avoid it ([PHASE14_PARALLEL_AND_INTENTS.md](../PHASE14_PARALLEL_AND_INTENTS.md)).
+  With the shorter output of Phase 15, 28-33% of the LLM calls were over 1.2 s with 2 requests at a time
+  and 72-83% with 4 ([PHASE15_LLM_LATENCY.md](../PHASE15_LLM_LATENCY.md)).
 - Ratios and percentiles need 20 samples in 5 minutes. Below that only `IntentflowApiDown` can fire.
 - Queries sent with `network_state: "DEGRADED"` get no LLM call and often a degraded answer, so a
   poor vehicle network raises `EdgeDegradedAnswers` too. Look at `EdgeLlmOverBudget` to tell them apart.

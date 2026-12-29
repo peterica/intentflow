@@ -1,5 +1,7 @@
 """Offline tests of orchestrator/eval/load_test.py: its numbers, not the server's speed."""
 
+import json
+
 import httpx
 import pytest
 
@@ -88,3 +90,27 @@ def test_paid_provider_is_refused(monkeypatch, backend):
     monkeypatch.setattr(load_test.httpx, "Client", lambda **kwargs: client)
     assert load_test.main([]) == 2
     assert sent == ["/config"]
+
+
+def test_burst_counts_answers_per_burst():
+    rows = [{**row(latency_ms=ms, source=source), "burst": burst} for burst, ms, source in (
+        (0, 500, "llm"), (0, 1000, "llm"), (1, 500, "llm"), (1, 1250, "default"),
+        (2, 1210, "llm"), (2, 90, "default"),
+    )]
+    assert load_test.burst_summary(rows, 2) == {
+        "bursts": 3, "llm_answers": 4, "llm_answers_in_budget": 3,
+        "bursts_all_answered": 1, "fallback_latency_ms_p50": 90,
+    }
+
+
+def test_burst_requests_all_need_the_llm():
+    sent = []
+
+    def answer(request):
+        sent.append(json.loads(request.content)["utterance"])
+        return httpx.Response(200, json={"source": "llm", "degraded": False, "latency_ms": 5})
+
+    with httpx.Client(transport=httpx.MockTransport(answer), base_url="http://test") as client:
+        rows = load_test.run_burst(client, 2, 3)
+    assert [r["burst"] for r in rows] == [0, 0, 1, 1]
+    assert len(sent) == 4 and not set(sent) & set(load_test.STORED)

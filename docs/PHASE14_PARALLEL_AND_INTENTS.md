@@ -172,6 +172,6 @@ VDB_HOST=http://localhost VDB_PORT=8080 .venv/bin/python -m orchestrator.eval.pa
 ## 4. 미측정
 
 - 7B, 다른 장비, 다른 앱이 없는 상태, 48건보다 긴 부하
-- 요청별 토큰 속도와, 1.2초에서 끊지 않았을 때 LLM이 실제로 걸리는 시간
+- 요청별 토큰 속도와, 1.2초에서 끊지 않았을 때 LLM이 실제로 걸리는 시간. 이후 [PHASE15_LLM_LATENCY.md](PHASE15_LLM_LATENCY.md)에서 쟀다
 - 부하 중 답변의 정확도, 수정한 인텐트로 돌린 부하
 - 실제 운전자의 발화. 검증용 50개도 작성한 문장이다

@@ -4,7 +4,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 import time
 
 from orchestrator.router_voice import router as voice_router, _require_voice_auth, warn_if_open
-from orchestrator.router_edge import router as edge_router, warn_if_no_api_keys
+from orchestrator.router_edge import router as edge_router, llm_max_in_flight, warn_if_no_api_keys
 from orchestrator.router_tools import router as tools_router
 from orchestrator.config import get_config
 from orchestrator.log_system import setup_logging, init_request, clear_context, get_logger
@@ -29,6 +29,7 @@ logger.info("Configuration loaded", extra={
 })
 warn_if_no_api_keys()
 warn_if_open()
+llm_max_in_flight()  # an invalid value stops the start, not a request
 
 app = FastAPI(
     title="IntentFlow Orchestrator",

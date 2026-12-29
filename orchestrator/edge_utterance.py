@@ -226,6 +226,9 @@ _COMMAND_END = re.compile(r"(?:줘|주세요|줄래|켜|꺼|틀어|해|가|자)�
 # The part "X지 말고" refuses X only: "끄지 말고 계속 틀어줘", "켜지 말고 꺼줘".
 _NOT_ON = re.compile(r"(?:켜|틀)지\s*말고|그만\s*(?:켜|틀)|필요(?:는|가|도)?\s*없")
 _NOT_OFF = re.compile(r"(?:끄|멈추|(?:정지|중지)\s*하)지\s*말고")
+# "열선은 필요 없어" may mean "do not turn it on" as well as "turn it off". With "꺼줘" it is clear.
+_NOT_NEEDED = re.compile(r"필요(?:는|가|도)?\s*없")
+_OFF_WORD = re.compile(r"꺼|끄|끌|멈|정지|중지|중단|스톱|그만|종료")
 
 
 def _without_settled(text: str, name: str, slots: dict, turned: Optional[str]) -> str:
@@ -265,6 +268,8 @@ def request_refused(utterance: str, name: str, slots: dict) -> bool:
     turned = slots.get("power") or {"play": "on", "pause": "off", "stop": "off"}.get(slots.get("action"))
     text = _without_settled(text, name, slots, turned).replace(f" {_NAME} ", " ")
     if _REFUSED.search(text):
+        return True
+    if turned == "off" and _NOT_NEEDED.search(text) and not _OFF_WORD.search(text):
         return True
     return bool(turned == "on" and _NOT_ON.search(text) or turned == "off" and _NOT_OFF.search(text))
 
@@ -655,6 +660,8 @@ _STATION_NOT_REQUESTED = re.compile(
 )
 
 
+# "다른 방송국", "아무 채널이나": which station is left open.
+_ANY_STATION = re.compile(r"(?:다른|딴|아무|어떤|어느|무슨)(?:거|것|데|곳)?(?:이?나)?(?:으?로)?")
 _NUMBER_ONLY = re.compile(rf"(?:[\d.{_SINO}점쩜]|메가헤르츠|mhz|번)+(?:으?로|에)?")
 
 
@@ -673,6 +680,8 @@ def station_requested(utterance: str, station: str) -> bool:
     """
     name, said = _station_words(station), _station_words(utterance)
     if _NUMBER_ONLY.fullmatch(name):  # a frequency that could not be read: "구십일쩜구"
+        return False
+    if _ANY_STATION.fullmatch(name):
         return False
     return len(name) > 1 and any(
         not _STATION_NOT_REQUESTED.match(said, match.end())

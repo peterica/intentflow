@@ -37,6 +37,7 @@ logger = get_logger(__name__)
 router = APIRouter()
 
 API_KEYS_ENV = "EDGE_API_KEYS"
+MAX_IN_FLIGHT_ENV = "EDGE_LLM_MAX_IN_FLIGHT"
 
 # Time budget in seconds (contract 7.2). Measured under load in docs/PHASE13_LOAD_TEST.md.
 MAX_DEADLINE_S = 2.0
@@ -52,6 +53,9 @@ LLM_MIN_S = 0.200
 _executor = ThreadPoolExecutor(max_workers=16, thread_name_prefix="edge-query")
 
 _clock = time.monotonic
+
+# LLM calls that are running or waiting in Ollama's queue. Only touched on the event loop.
+_llm_in_flight = 0
 
 # Off only in the "before" run of orchestrator/eval.
 DISAMBIGUATION_ENABLED = True
@@ -93,6 +97,19 @@ def _api_keys() -> list[str]:
 def warn_if_no_api_keys() -> None:
     if not _api_keys():
         logger.warning(f"{API_KEYS_ENV} is not set; /v1/edge/query rejects every request")
+
+
+def llm_max_in_flight() -> int:
+    """
+    LLM calls allowed at the same time in this process; 0 means no limit.
+
+    Ollama works on one call at a time, so a call too many only waits for its own timeout.
+    It is better to give that driver the fallback at once (docs/PHASE15_LLM_LATENCY.md).
+    """
+    limit = int(os.getenv(MAX_IN_FLIGHT_ENV) or 0)
+    if limit < 0:
+        raise ValueError(f"{MAX_IN_FLIGHT_ENV} must not be negative")
+    return limit
 
 
 def _authenticate(request: Request) -> None:
@@ -249,6 +266,7 @@ class _Query:
         return edge_policy.read(template_renderer.render(template))
 
     async def _ask_llm(self) -> edge_policy.Decision:
+        global _llm_in_flight
         limit = LLM_LIMIT_S.get(self.body.network_state)
         if limit is None:
             if self.degraded:  # retrieval failed too, so nothing could answer
@@ -264,6 +282,14 @@ class _Query:
         if llm is None or self.remaining() < LLM_MIN_S:
             return self._fallback()
 
+        max_in_flight = llm_max_in_flight()
+        if max_in_flight and _llm_in_flight >= max_in_flight:
+            edge_metrics.count_llm_busy()
+            logger.warning("Edge LLM busy", extra={"in_flight": _llm_in_flight})
+            if self.degraded:  # retrieval failed too, so nothing could answer
+                raise EdgeError("UNAVAILABLE")
+            return self._fallback()
+
         def generate():
             with _stage("llm", timeout_ms=int(timeout * 1000)):
                 return llm.generate_response(
@@ -274,7 +300,12 @@ class _Query:
                 )
 
         try:
-            response = await _call(generate, timeout)
+            _llm_in_flight += 1
+            try:
+                # On a timeout Ollama drops the call too: generate() closes the connection.
+                response = await _call(generate, timeout)
+            finally:
+                _llm_in_flight -= 1
             reply_text, proposals = edge_policy.parse_llm_output(response.text)
         except Exception as e:
             logger.warning("Edge LLM call failed", extra={"error_type": type(e).__name__})

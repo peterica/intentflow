@@ -4,6 +4,9 @@ Concurrent load on a running POST /v1/edge/query (issue #47, docs/PHASE13_LOAD_T
     EDGE_API_KEYS=... python -m orchestrator.eval.load_test --out load.json
 
 Closed loop: N workers each send their next request as soon as the previous one is answered.
+With --burst, N requests that all need the LLM arrive at once, and the next N only after all of
+them are answered. An immediate fallback does not bring more requests there, as it does in the
+closed loop, so --burst shows how many of N drivers get an answer.
 It only talks to the API (and, with --weaviate-url, reads the Weaviate version), so what is
 real and what is a stub depends on that server. It refuses a server with a paid LLM provider.
 """
@@ -45,10 +48,13 @@ UTTERANCES = [
     ("엄마한테 전화해줘", "low_confidence", "phone_call"),
     ("지금 몇 시야", "unknown", "unknown"),
 ]
+STORED = ("음악 틀어줘", "지금 몇 시야")  # answered by a stored intent
+LLM_UTTERANCES = [u for u in UTTERANCES if u[0] not in STORED]
 
 
-def payload(index: int, deadline_ms: int = 2000) -> dict[str, Any]:
-    utterance, reason, intent = UTTERANCES[index % len(UTTERANCES)]
+def payload(index: int, deadline_ms: int = 2000, utterances: Optional[list] = None) -> dict[str, Any]:
+    utterances = utterances or UTTERANCES
+    utterance, reason, intent = utterances[index % len(utterances)]
     return {
         "schema_version": "1.0", "request_id": str(uuid.uuid4()),
         "session_id": f"load_{uuid.uuid4().hex[:12]}", "utterance": utterance,
@@ -150,7 +156,31 @@ def warm_up(client: httpx.Client, limit_s: float) -> dict[str, Any]:
         time.sleep(1)
 
 
-def run_scenario(client: httpx.Client, concurrency: int, requests: int) -> dict[str, Any]:
+def burst_summary(rows: list[dict[str, Any]], size: int) -> dict[str, Any]:
+    """Answers of the LLM per burst, and how long the drivers without one waited."""
+    answers = Counter(r["burst"] for r in rows if r["source"] == "llm")
+    bursts = {r["burst"] for r in rows}
+    return {
+        "bursts": len(bursts), "llm_answers": sum(answers.values()),
+        "llm_answers_in_budget": sum(
+            r["source"] == "llm" and r["latency_ms"] <= BUDGET_MS for r in rows),
+        "bursts_all_answered": sum(answers[b] == size for b in bursts),
+        "fallback_latency_ms_p50": percentile(
+            [r["latency_ms"] for r in rows if r["source"] == "default"], 0.5),
+    }
+
+
+def run_burst(client: httpx.Client, size: int, requests: int) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(size) as pool:
+        for burst in range(math.ceil(requests / size)):
+            bodies = [payload(burst * size + i, utterances=LLM_UTTERANCES) for i in range(size)]
+            rows += [{**row, "burst": burst} for row in pool.map(lambda b: send(client, b), bodies)]
+            time.sleep(0.3)  # lets Ollama drop the calls that were cut off
+    return rows
+
+
+def run_closed(client: httpx.Client, concurrency: int, requests: int) -> list[dict[str, Any]]:
     counter, lock = itertools.count(), threading.Lock()
     rows: list[dict[str, Any]] = []
 
@@ -164,16 +194,23 @@ def run_scenario(client: httpx.Client, concurrency: int, requests: int) -> dict[
             with lock:
                 rows.append(row)
 
-    before = edge_samples(client.get("/metrics").raise_for_status().text)
-    started = time.perf_counter()
     with ThreadPoolExecutor(concurrency) as pool:
         for future in [pool.submit(worker) for _ in range(concurrency)]:
             future.result()
+    return rows
+
+
+def run_scenario(client: httpx.Client, concurrency: int, requests: int,
+                 burst: bool = False) -> dict[str, Any]:
+    before = edge_samples(client.get("/metrics").raise_for_status().text)
+    started = time.perf_counter()
+    rows = (run_burst if burst else run_closed)(client, concurrency, requests)
     elapsed = time.perf_counter() - started
     time.sleep(1.5)  # an LLM call dropped at the limit is still recorded a little later
     after = edge_samples(client.get("/metrics").raise_for_status().text)
     return {
         "concurrency": concurrency, "elapsed_s": round(elapsed, 1), **summarize(rows),
+        **({"burst": burst_summary(rows, concurrency)} if burst else {}),
         "stages": stage_summary(before, after), "rows": rows,
         "metrics_before": before, "metrics_after": after,
     }
@@ -237,6 +274,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--url", default="http://localhost:8000")
     parser.add_argument("--concurrency", type=int, nargs="+", default=[2, 4, 8])
     parser.add_argument("--requests", type=int, default=48, help="per scenario")
+    parser.add_argument("--burst", action="store_true",
+                        help="the requests of a scenario arrive N at a time, all need the LLM")
     parser.add_argument("--warmup-limit", type=float, default=60, help="seconds")
     parser.add_argument("--weaviate-url", help="only to record its version")
     parser.add_argument("--note", default="", help="what is real and what is a stub")
@@ -267,12 +306,16 @@ def main(argv: Optional[list[str]] = None) -> int:
         if not report["warmup"]["warm"]:
             print("WARNING: no answer from the LLM during the warm-up; see `warmup`",
                   file=sys.stderr)
-        report["scenarios"] = [run_scenario(client, n, args.requests) for n in args.concurrency]
+        report["scenarios"] = [run_scenario(client, n, args.requests, args.burst)
+                               for n in args.concurrency]
     if args.out:
         args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8")
     print(json.dumps(report["environment"], ensure_ascii=False))
     print(f"warm-up: {len(report['warmup']['attempts'])} request(s), warm={report['warmup']['warm']}")
     print(to_markdown(report))
+    for s in report["scenarios"]:
+        if args.burst:
+            print(s["concurrency"], json.dumps(s["burst"]))
     return 0
 
 

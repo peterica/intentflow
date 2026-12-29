@@ -24,26 +24,13 @@ make run                      # uvicorn, 8000 포트, --reload
 
 **`make seed`는 스텁이다.** `intents/importer.py`는 파일을 검사하고 목록만 출력하며 Weaviate에 아무것도 넣지 않는다. 적재하지 않으면 모든 발화가 LLM으로 넘어간다.
 
-실제로 넣으려면 Weaviate를 띄우고 저장소 루트에서 아래를 실행한다.
+실제로 넣으려면 Weaviate를 띄우고 저장소 루트에서 아래를 실행한다. 컬렉션 이름을 입력해 확인하면 **컬렉션을 통째로 지우고** 다시 넣은 뒤, 모든 등록 발화가 제 인텐트를 찾는지 검사한다. 인자 없이 `make reseed`만 실행하면 계획만 보여 준다.
 
 ```bash
-VDB_HOST=http://localhost PYTHONPATH=. .venv/bin/python - <<'PY'
-from pathlib import Path
-from orchestrator.config import get_config
-from orchestrator.intent_loader import IntentLoader
-from orchestrator.svc_embed import EmbedService
-from orchestrator.svc_vector import VectorService
-
-vector, embed = VectorService(), EmbedService()
-loader = IntentLoader(vector.engine.client, get_config().vdb.collection)
-loader.create_schema(embed.embedding_dim)
-for path in sorted(Path("orchestrator/intents").glob("*.yaml")):
-    loader.index_all(loader.load_from_yaml(path), embed)
-print(loader.get_stats())
-PY
+VDB_HOST=http://localhost make reseed ARGS="--apply --smoke"
 ```
 
-`total_intents`가 25면 정상이다(실제 Weaviate와 임베딩 모델로 확인). 처음에는 임베딩 모델(약 420MB)을 내려받는다. **두 번 실행하면 중복으로 들어간다.** 다시 넣을 때는 `create_schema` 앞에 `loader.clear_collection()`을 추가한다. 이 호출은 컬렉션을 통째로 지운다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때도 다시 적재하고, `orchestrator.eval.intent_coverage`로 모든 등록 발화가 제 인텐트를 찾는지 확인한다([PHASE16_INTENT_MATCHING.md](PHASE16_INTENT_MATCHING.md) 5절). "더워"를 옮긴 Phase 16 이전에 적재한 서버도 다시 적재해야 한다.
+`now in the collection: 25`와 `133/133`이 나오면 정상이다. 처음에는 임베딩 모델(약 420MB)을 내려받는다. 두 번 실행해도 중복되지 않는다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때와 "더워"를 옮긴 Phase 16 이전에 적재한 서버도 다시 적재한다. 옵션과 실패할 때의 동작은 [PHASE17_DEPLOY_VERIFICATION.md](PHASE17_DEPLOY_VERIFICATION.md) 3절에 있다.
 
 벡터의 차원은 `EMB_MODEL_NAME`의 모델이 정한다(기본 모델은 768). `EMB_DIM`은 `/config` 표시용이다. 모델을 바꾸면 컬렉션을 지우고 다시 적재한다. 차원이 다른 채로 검색하면 오류가 나고 응답은 `degraded`가 된다.
 
@@ -206,13 +193,15 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ## 6. 장애 대응
 
+아래 증상을 일부러 만들어 보는 절차는 [PHASE17_DEPLOY_VERIFICATION.md](PHASE17_DEPLOY_VERIFICATION.md#4-장애-리허설) 4절에 있다(Ollama 다운, 타임아웃·과부하, 인증 실패, 텔레그램 메시지).
+
 | 증상 | 원인 | 조치 |
 |---|---|---|
 | 기동 직후 첫 `/v1/edge/query`가 503 또는 504 | 임베딩 모델을 처음 불러오느라 마감을 넘김 | 모델 로딩이 끝난 뒤 다시 요청한다. 스팬 로그의 `retrieval.embed`가 끝났는지 본다. 자동 예열은 없다 |
 | 200이지만 `degraded: true`, `source: "default"` | 요청이 `DEGRADED`(LLM을 부르지 않는 정상 동작), Ollama 미기동, 모델 없음, 시간 초과(7B에서는 흔하다) | 로그의 "Edge LLM call failed"에서 `error_type`을, "LLM generation failed"에서 원인 예외 종류와 HTTP 상태를 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
 | `degraded: true`, `source: "llm"` | 검색 실패 | 로그의 "Edge retrieval failed"와 Weaviate의 ready 상태를 확인한다 |
 | 503 `UNAVAILABLE` 지속 | 검색과 LLM이 모두 실패 | 위 두 항목을 확인한다. Weaviate만 살려도 저장 인텐트는 답한다 |
-| 모든 발화가 LLM으로 감 | 인텐트 미적재 | 1절의 적재 명령을 실행한다 |
+| 모든 발화가 LLM으로 감 | 인텐트 미적재 | `make reseed ARGS="--smoke"`로 확인하고 1절의 적재 명령을 실행한다 |
 | 모든 기기가 401 | `EDGE_API_KEYS` 미설정 | 키를 넣고 컨테이너를 다시 만든다 |
 | 한 기기만 401 | 키가 목록에 없음 | 목록과 `Bearer ` 형식을 확인한다 |
 | `/v1/tools/execute`가 400 | 쓰기 Tool에 `Idempotency-Key` 누락·형식 오류, 또는 슬롯 오류 | 감사 로그의 `reason_code`가 `idempotency_key_invalid`, `slot_invalid`, `invalid_request` 중 무엇인지 본다 |
@@ -255,7 +244,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 - [ ] **계약 검증**: 계약 문서나 `edge_contract.py`를 바꿨다면 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §10의 스크립트를 실행한다.
 - [ ] **비밀값**: 변경 내용에 키, 웹훅 주소, 개인정보가 없다.
 - [ ] **PR**: `dev`를 대상으로 열고, 사람이 검토해 머지한다.
-- [ ] **배포 후**: 3절의 확인 명령을 실행한다.
+- [ ] **배포 후**: `make preflight`에 FAIL이 없고, `make reseed ARGS="--smoke"`가 통과한다([절차](PHASE17_DEPLOY_VERIFICATION.md)). 3절의 확인 명령을 실행한다.
 
 ## 9. 롤백
 

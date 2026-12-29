@@ -70,7 +70,7 @@ User Query → STT → Embedding → Vector Search → Intent Matching
 
 ```bash
 # LLM Provider Configuration
-LLM_PROVIDER=openai              # openai|anthropic|ollama (default: openai)
+LLM_PROVIDER=openai              # openai|anthropic|ollama|claude-cli (default: ollama)
 LLM_MODEL=gpt-4-turbo            # Model name (provider-specific defaults)
 LLM_API_KEY=sk-...               # API key for cloud providers
 LLM_MAX_TOKENS=200               # Max response tokens (default: 200)
@@ -109,10 +109,13 @@ LLM_API_KEY=sk-ant-...
 #### Ollama (Local)
 ```bash
 LLM_PROVIDER=ollama
-LLM_MODEL=qwen2.5:7b-instruct
+LLM_MODEL=qwen2.5:3b-instruct
 LLM_BASE_URL=http://localhost:11434
 # No API key required
 ```
+
+#### Claude subscription CLI
+See [docs/LLM_SUBSCRIPTION_CLI.md](../docs/LLM_SUBSCRIPTION_CLI.md).
 
 ---
 
@@ -121,8 +124,8 @@ LLM_BASE_URL=http://localhost:11434
 ### Basic Voice Inference with Fallback
 
 ```python
-from router_voice import voice_infer
-from schema import VoiceInferRequest
+from orchestrator.router_voice import voice_infer
+from orchestrator.schema import VoiceInferRequest
 
 # Create request with base64 audio
 request = VoiceInferRequest(
@@ -146,7 +149,7 @@ elif response.fallback_source == "default":
 ### Direct LLM Service Usage
 
 ```python
-from svc_llm import get_llm_service
+from orchestrator.svc_llm import get_llm_service
 
 llm = get_llm_service()
 
@@ -172,7 +175,7 @@ print(f"Cached: {response.cached}")
 ### Fallback Handler Usage
 
 ```python
-from fallback_handler import get_fallback_handler
+from orchestrator.fallback_handler import get_fallback_handler
 
 handler = get_fallback_handler()
 
@@ -339,7 +342,7 @@ Response  "죄송합니다. 요청을 처리하는 중 문제가 발생했습니
 ### Token Usage Tracking
 
 ```python
-from fallback_handler import get_fallback_handler
+from orchestrator.fallback_handler import get_fallback_handler
 
 handler = get_fallback_handler()
 stats = handler.get_stats()

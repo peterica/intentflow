@@ -1,0 +1,104 @@
+# Other ways to say each stored intent (issue #50). Written before any example utterance was
+# chosen and never used to choose one. Do not add these to orchestrator/intents/*.yaml: they
+# would no longer show how well the stored intents generalise.
+items:
+  - intent_id: "intent_set_alarm"
+    utterances:
+      - "알람 좀 맞춰줄래"
+      - "아침에 깨워줘"
+  - intent_id: "intent_cancel_alarm"
+    utterances:
+      - "알람 좀 꺼줄래"
+      - "알람 지워줘"
+  - intent_id: "intent_set_timer"
+    utterances:
+      - "타이머 시작해줘"
+      - "타이머 좀 맞춰줘"
+  - intent_id: "intent_light_on"
+    utterances:
+      - "불 좀 켜줄래"
+      - "조명 켜줘"
+  - intent_id: "intent_light_off"
+    utterances:
+      - "불 좀 꺼줄래"
+      - "조명 꺼줘"
+  - intent_id: "intent_volume_up"
+    utterances:
+      - "소리 좀 키워줘"
+      - "볼륨 높여줘"
+  - intent_id: "intent_volume_down"
+    utterances:
+      - "소리 좀 줄여줘"
+      - "볼륨 낮춰줘"
+  - intent_id: "intent_temperature_up"
+    utterances:
+      - "온도 좀 올려줘"
+      - "더 따뜻하게 해줘"
+  - intent_id: "intent_temperature_down"
+    utterances:
+      - "온도 좀 내려줘"
+      - "시원하게 해줘"
+  - intent_id: "intent_hello"
+    utterances:
+      - "안녕 반가워"
+      - "처음 뵙겠습니다"
+  - intent_id: "intent_goodbye"
+    utterances:
+      - "다음에 또 봐"
+      - "안녕히 계세요"
+  - intent_id: "intent_thanks"
+    utterances:
+      - "정말 고마워"
+      - "감사해"
+  - intent_id: "intent_how_are_you"
+    utterances:
+      - "잘 지냈어"
+      - "요즘 어떻게 지내"
+  - intent_id: "intent_help"
+    utterances:
+      - "좀 도와줄래"
+      - "사용법 알려줘"
+  - intent_id: "intent_capabilities"
+    utterances:
+      - "어떤 기능이 있어"
+      - "너 뭐 할 수 있니"
+  - intent_id: "intent_repeat"
+    utterances:
+      - "한 번 더 말해줘"
+      - "방금 뭐라고 했어"
+  - intent_id: "intent_play_music"
+    utterances:
+      - "노래 틀어줘"
+      - "음악 재생해줘"
+  - intent_id: "intent_stop_music"
+    utterances:
+      - "음악 멈춰줘"
+      - "노래 꺼줘"
+  - intent_id: "intent_next_song"
+    utterances:
+      - "다음 곡 틀어줘"
+      - "다음 노래로 넘겨줘"
+  - intent_id: "intent_previous_song"
+    utterances:
+      - "이전 곡 틀어줘"
+      - "아까 그 노래 다시"
+  - intent_id: "intent_time_now"
+    utterances:
+      - "몇 시야"
+      - "지금 시간 알려줘"
+  - intent_id: "intent_date_now"
+    utterances:
+      - "오늘 무슨 요일이야"
+      - "오늘 날짜가 뭐야"
+  - intent_id: "intent_weather_now"
+    utterances:
+      - "오늘 날씨 어때"
+      - "지금 밖에 날씨 어때"
+  - intent_id: "intent_weather_tomorrow"
+    utterances:
+      - "내일 날씨 알려줘"
+      - "내일 비 올까"
+  - intent_id: "intent_temperature"
+    utterances:
+      - "지금 몇 도야"
+      - "바깥 온도 알려줘"

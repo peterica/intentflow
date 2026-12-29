@@ -1,0 +1,7 @@
+# Used when neither Slack nor Telegram is configured: alerts show in the Alertmanager UI
+# but no notification is sent.
+route:
+  receiver: 'none'
+
+receivers:
+  - name: 'none'

@@ -11,37 +11,65 @@ This module orchestrates the complete voice inference workflow:
 5. Reply text → Audio output (TTS)
 """
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
 import base64
 import os
+from importlib import import_module
 from typing import List, Dict
+import threading
 import time
 
-from schema import VoiceInferRequest, VoiceInferResponse, Candidate
-from svc_stt import STTService
-from svc_embed import EmbedService
-from svc_vector import VectorService
-from svc_tts import TTSService
-from template_renderer import render_template
-from fallback_handler import get_fallback_handler
-from log_system import get_logger
+from orchestrator import template_renderer
+from orchestrator.bearer_auth import bearer_matches
+from orchestrator.config import get_config
+from orchestrator.schema import VoiceInferRequest, VoiceInferResponse, Candidate
+from orchestrator.fallback_handler import get_fallback_handler
+from orchestrator.log_system import get_logger
 
 logger = get_logger(__name__)
 
 router = APIRouter()
 
-# Initialize services
-try:
-    stt = STTService()
-    embed = EmbedService()
-    vdb = VectorService()
-    tts = TTSService()
-    fallback_handler = get_fallback_handler()
-    logger.info("All services initialized successfully")
-except Exception as e:
-    logger.error(f"Service initialization failed: {e}")
-    raise
+
+class _LazyService:
+    """
+    Creates the wrapped service on first use.
+
+    STT, embedding, vector DB and TTS need model files, optional packages or a
+    reachable server, so building them at import time would keep the whole app
+    (including /health) from starting. A failed creation is retried on next use.
+    The edge router uses the services from worker threads, hence the lock.
+    """
+
+    def __init__(self, module: str, class_name: str):
+        self._module = module
+        self._class_name = class_name
+        self._instance = None
+        self._lock = threading.Lock()
+
+    def __getattr__(self, name: str):
+        # Only called for attributes missing on the wrapper itself. Private and
+        # special names are probed by inspection and mocking, not by callers.
+        if name.startswith("_"):
+            raise AttributeError(name)
+        with self._lock:
+            if self._instance is None:
+                service_class = getattr(import_module(self._module), self._class_name)
+                self._instance = service_class()
+                logger.info(f"{self._class_name} initialized")
+        return getattr(self._instance, name)
+
+
+# Loads .env into the environment; must run before the settings below are read.
+get_config()
+
+stt = _LazyService("orchestrator.svc_stt", "STTService")
+embed = _LazyService("orchestrator.svc_embed", "EmbedService")
+vdb = _LazyService("orchestrator.svc_vector", "VectorService")
+tts = _LazyService("orchestrator.svc_tts", "TTSService")
+
+# Needs no model or connection; creating it here surfaces bad LLM settings at startup.
+fallback_handler = get_fallback_handler()
 
 # Configuration
 INTENT_THRESH = float(os.getenv("INTENT_THRESH", "0.75"))
@@ -50,7 +78,26 @@ INTENT_TOPK = int(os.getenv("INTENT_TOPK", "5"))
 logger.info(f"Voice Router configured: threshold={INTENT_THRESH}, topk={INTENT_TOPK}")
 
 
-@router.post("/infer", response_model=VoiceInferResponse)
+def warn_if_open() -> None:
+    if not os.getenv("VOICE_API_KEYS", ""):
+        logger.warning("VOICE_API_KEYS is not set; /voice/infer accepts requests without a key")
+
+
+def _require_voice_auth(request: Request) -> None:
+    """Preserve the local demo when no voice key is configured."""
+    configured = os.getenv("VOICE_API_KEYS", "")
+    if not configured:
+        return
+    voice_keys = [key.strip() for key in configured.split(",") if key.strip()]
+    if not bearer_matches(request, voice_keys):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+@router.post("/infer", response_model=VoiceInferResponse, dependencies=[Depends(_require_voice_auth)])
 async def voice_infer(req: VoiceInferRequest):
     """
     Voice inference endpoint - Full pipeline integration.
@@ -86,7 +133,6 @@ async def voice_infer(req: VoiceInferRequest):
 
         logger.info("STT completed", extra={
             "step": "1/5",
-            "transcript": text[:100],  # First 100 chars
             "transcript_length": len(text),
             "duration_ms": step_timings["stt_ms"]
         })
@@ -124,7 +170,7 @@ async def voice_infer(req: VoiceInferRequest):
             "top_k": top_k
         })
 
-        hits = vdb.search(vec, top_k=top_k)
+        hits = vdb.search(vec, top_k=top_k, text=text)
         step_timings["vector_search_ms"] = round((time.time() - step_start) * 1000, 2)
 
         logger.info("Vector search completed", extra={
@@ -163,7 +209,7 @@ async def voice_infer(req: VoiceInferRequest):
             matched_template = candidates[0].meta.get("reply_template", "")
             if matched_template:
                 # Render template with current time variables
-                matched_template = render_template(matched_template)
+                matched_template = template_renderer.render(matched_template)
 
         # Use fallback handler to determine response
         fallback_result = fallback_handler.handle_fallback(
@@ -239,10 +285,9 @@ async def voice_infer(req: VoiceInferRequest):
         raise
     except Exception as e:
         logger.error("Pipeline failed with exception", extra={
-            "error_type": type(e).__name__,
-            "error_message": str(e)
-        }, exc_info=True)
+            "error_type": type(e).__name__
+        })
         raise HTTPException(
             status_code=500,
-            detail=f"Voice inference failed: {str(e)}"
+            detail="Voice inference failed"
         )

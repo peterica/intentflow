@@ -17,10 +17,7 @@ import sys
 from pathlib import Path
 from io import StringIO
 
-# Add parent directory to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from log_system.trace_context import (
+from orchestrator.log_system.trace_context import (
     TraceContext,
     generate_trace_id,
     set_trace_id,
@@ -28,7 +25,7 @@ from log_system.trace_context import (
     init_request,
     clear_context
 )
-from log_system.structured_logger import (
+from orchestrator.log_system.structured_logger import (
     setup_logging,
     get_logger,
     StructuredFormatter,

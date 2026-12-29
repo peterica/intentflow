@@ -49,10 +49,16 @@ services:
       - "9093:9093"
     volumes:
       - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - ./monitoring/alertmanager/alertmanager.no-webhook.yml:/etc/alertmanager/alertmanager.no-webhook.yml
+      - ./monitoring/alertmanager/alertmanager.telegram.yml:/etc/alertmanager/alertmanager.telegram.yml
+      - ./monitoring/alertmanager/start.sh:/etc/alertmanager/start.sh
       - alertmanager_data:/alertmanager
-    command:
-      - '--config.file=/etc/alertmanager/alertmanager.yml'
-      - '--storage.path=/alertmanager'
+    environment:
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+      - ALERT_TELEGRAM_BOT_TOKEN=${ALERT_TELEGRAM_BOT_TOKEN:-}
+      - ALERT_TELEGRAM_CHAT_ID=${ALERT_TELEGRAM_CHAT_ID:-}
+    # Chooses the config from the variables above.
+    entrypoint: ["/bin/sh", "/etc/alertmanager/start.sh"]
     restart: unless-stopped
     networks:
       - monitoring

@@ -20,8 +20,16 @@ import os
 from unittest.mock import Mock, patch, MagicMock
 import numpy as np
 
-from router_voice import voice_infer
-from schema import VoiceInferRequest, VoiceInferResponse
+from orchestrator.router_voice import voice_infer
+from orchestrator.schema import VoiceInferRequest, VoiceInferResponse
+from orchestrator.fallback_handler import FallbackHandler
+from orchestrator.svc_llm import LLMProviderError, LLMResponse
+
+LLM_REPLY = "죄송합니다. 다시 말씀해 주시겠어요?"
+
+
+def llm_response(text):
+    return LLMResponse(text=text, model="stub", tokens_used=1, latency_ms=1.0, provider="stub")
 
 
 @pytest.fixture
@@ -33,14 +41,22 @@ def mock_audio_base64():
 
 
 @pytest.fixture
-def mock_services():
-    """Mock all services for isolated testing"""
-    with patch('router_voice.stt') as mock_stt, \
-         patch('router_voice.embed') as mock_embed, \
-         patch('router_voice.vdb') as mock_vdb, \
-         patch('router_voice.llm') as mock_llm, \
-         patch('router_voice.tts') as mock_tts, \
-         patch('router_voice.template_renderer') as mock_template:
+def mock_services(monkeypatch):
+    """Mock all services for isolated testing; the fallback decision itself is real"""
+    for name, value in (("INTENT_THRESH", "0.75"), ("FALLBACK_THRESH", "0.50"),
+                        ("FALLBACK_ENABLED", "true")):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr("orchestrator.router_voice.INTENT_THRESH", 0.75)
+    mock_llm = Mock()
+    mock_llm.generate_response.return_value = llm_response(LLM_REPLY)
+    with patch("orchestrator.fallback_handler.get_llm_service", return_value=mock_llm):
+        monkeypatch.setattr("orchestrator.router_voice.fallback_handler", FallbackHandler())
+
+    with patch('orchestrator.router_voice.stt') as mock_stt, \
+         patch('orchestrator.router_voice.embed') as mock_embed, \
+         patch('orchestrator.router_voice.vdb') as mock_vdb, \
+         patch('orchestrator.router_voice.tts') as mock_tts, \
+         patch('orchestrator.router_voice.template_renderer') as mock_template:
 
         # Configure STT mock
         mock_stt.transcribe.return_value = "지금 몇 시야"
@@ -67,9 +83,6 @@ def mock_services():
         # Configure TTS mock
         mock_audio_output = b'\x00' * 2048
         mock_tts.speak.return_value = mock_audio_output
-
-        # Configure LLM mock (fallback)
-        mock_llm.backoff.return_value = "죄송합니다. 다시 말씀해 주시겠어요?"
 
         yield {
             'stt': mock_stt,
@@ -101,6 +114,8 @@ class TestVoiceInferE2E:
         mock_services['stt'].transcribe.assert_called_once()
         mock_services['embed'].encode.assert_called_once_with("지금 몇 시야")
         mock_services['vdb'].search.assert_called_once()
+        # A registered utterance is found by its text (issue #57).
+        assert mock_services['vdb'].search.call_args.kwargs['text'] == "지금 몇 시야"
         mock_services['template'].render.assert_called_once_with(
             "현재 시각은 {{now_hm}}입니다."
         )
@@ -116,7 +131,8 @@ class TestVoiceInferE2E:
         assert len(response.tts_audio_b64) > 0
 
         # LLM should not be called for high confidence match
-        mock_services['llm'].backoff.assert_not_called()
+        mock_services['llm'].generate_response.assert_not_called()
+        assert response.fallback_source == "intent"
 
     @pytest.mark.asyncio
     async def test_low_confidence_llm_fallback(self, mock_audio_base64, mock_services):
@@ -125,7 +141,7 @@ class TestVoiceInferE2E:
         mock_services['vdb'].search.return_value = [
             {
                 "id": "intent_unknown",
-                "score": 0.45,  # Below threshold (0.75)
+                "score": 0.65,  # Between FALLBACK_THRESH (0.50) and INTENT_THRESH (0.75)
                 "meta": {"reply_template": "템플릿"}
             }
         ]
@@ -136,13 +152,15 @@ class TestVoiceInferE2E:
         response = await voice_infer(request)
 
         # Assert - LLM fallback used
-        mock_services['llm'].backoff.assert_called_once_with("지금 몇 시야")
+        mock_services['llm'].generate_response.assert_called_once()
+        assert mock_services['llm'].generate_response.call_args.args == ("지금 몇 시야",)
         mock_services['template'].render.assert_not_called()
-        assert response.final_reply_text == "죄송합니다. 다시 말씀해 주시겠어요?"
+        assert response.fallback_source == "llm"
+        assert response.final_reply_text == LLM_REPLY
 
     @pytest.mark.asyncio
     async def test_no_intent_candidates(self, mock_audio_base64, mock_services):
-        """Test LLM fallback when no intent candidates found"""
+        """No candidate counts as confidence 0, which is too low for the LLM"""
         # Arrange
         mock_services['vdb'].search.return_value = []
 
@@ -152,9 +170,10 @@ class TestVoiceInferE2E:
         response = await voice_infer(request)
 
         # Assert
-        mock_services['llm'].backoff.assert_called_once()
+        mock_services['llm'].generate_response.assert_not_called()
         assert len(response.candidates) == 0
-        assert response.final_reply_text == "죄송합니다. 다시 말씀해 주시겠어요?"
+        assert response.fallback_source == "default"
+        assert "이해할 수 없습니다" in response.final_reply_text
 
     @pytest.mark.asyncio
     async def test_empty_speech_error(self, mock_audio_base64, mock_services):
@@ -166,7 +185,7 @@ class TestVoiceInferE2E:
 
         # Act & Assert
         with pytest.raises(Exception) as exc_info:
-            await voice_infer(request)
+            response = await voice_infer(request)
 
         assert "No speech detected" in str(exc_info.value)
 
@@ -191,8 +210,10 @@ class TestVoiceInferE2E:
         response = await voice_infer(request)
 
         # Assert - Falls back to LLM
-        mock_services['llm'].backoff.assert_called_once()
+        mock_services['llm'].generate_response.assert_called_once()
         mock_services['template'].render.assert_not_called()
+        assert response.fallback_source == "llm"
+        assert response.final_reply_text == LLM_REPLY
 
     @pytest.mark.asyncio
     async def test_custom_topk_parameter(self, mock_audio_base64, mock_services):
@@ -305,10 +326,25 @@ class TestVoiceInferE2E:
 
     @pytest.mark.asyncio
     async def test_default_fallback_message(self, mock_audio_base64, mock_services):
-        """Test default fallback message when reply generation fails"""
-        # Arrange - All reply generation fails
-        mock_services['vdb'].search.return_value = []
-        mock_services['llm'].backoff.return_value = ""
+        """The matched intent has no template and the LLM fails"""
+        mock_services['vdb'].search.return_value = [
+            {"id": "intent_no_template", "score": 0.95, "meta": {}}
+        ]
+        mock_services['llm'].generate_response.side_effect = LLMProviderError("down")
+
+        response = await voice_infer(VoiceInferRequest(bytes=mock_audio_base64))
+
+        mock_services['llm'].generate_response.assert_called_once()
+        assert response.fallback_source == "default"
+        assert "다시 한 번 말씀해주시겠어요" in response.final_reply_text
+
+    @pytest.mark.asyncio
+    async def test_empty_reply_uses_default_text(self, mock_audio_base64, mock_services):
+        """Test the router's own message when the fallback returns no text"""
+        mock_services['vdb'].search.return_value = [
+            {"id": "intent_unknown", "score": 0.65, "meta": {}}
+        ]
+        mock_services['llm'].generate_response.return_value = llm_response("")
 
         request = VoiceInferRequest(bytes=mock_audio_base64)
 
@@ -337,20 +373,23 @@ class TestVoiceInferIntegration:
             mock_services['vdb'].search.return_value = [
                 {"id": "intent_test", "score": score, "meta": {"reply_template": "템플릿"}}
             ]
-            mock_services['llm'].backoff.reset_mock()
+            mock_services['llm'].generate_response.reset_mock()
             mock_services['template'].render.reset_mock()
 
             request = VoiceInferRequest(bytes=mock_audio_base64)
 
             # Act
-            await voice_infer(request)
+            response = await voice_infer(request)
 
             # Assert
             if should_use_template:
                 mock_services['template'].render.assert_called_once()
-                mock_services['llm'].backoff.assert_not_called()
+                mock_services['llm'].generate_response.assert_not_called()
+                assert response.fallback_source == "intent"
             else:
-                mock_services['llm'].backoff.assert_called_once()
+                mock_services['template'].render.assert_not_called()
+                mock_services['llm'].generate_response.assert_called_once()
+                assert response.fallback_source == "llm"
 
     @pytest.mark.asyncio
     async def test_different_audio_formats(self, mock_services):

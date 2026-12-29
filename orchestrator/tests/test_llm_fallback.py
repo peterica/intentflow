@@ -15,15 +15,11 @@ import os
 from unittest.mock import Mock, patch, MagicMock
 from dataclasses import dataclass
 
-# Import modules under test
-import sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-
-from svc_llm import (
+from orchestrator.svc_llm import (
     LLMService, LLMResponse, LLMProviderError,
     LLMTimeoutError, LLMRateLimitError, get_llm_service
 )
-from fallback_handler import (
+from orchestrator.fallback_handler import (
     FallbackHandler, FallbackResult, FallbackSource,
     get_fallback_handler
 )
@@ -40,8 +36,8 @@ class TestLLMServiceInit:
         """Test default configuration"""
         with patch.dict(os.environ, {}, clear=True):
             service = LLMService()
-            assert service.provider == "openai"
-            assert service.model == "gpt-4-turbo"
+            assert service.provider == "ollama"
+            assert service.model == "qwen2.5:3b-instruct"
             assert service.temperature == 0.7
             assert service.max_tokens == 200
             assert service.timeout == 5.0
@@ -84,7 +80,7 @@ class TestLLMServiceInit:
 class TestLLMProviders:
     """Test LLM provider integration"""
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_openai_success(self, mock_openai):
         """Test successful OpenAI call"""
         # Mock OpenAI response
@@ -109,13 +105,16 @@ class TestLLMProviders:
             assert response.provider == "openai"
             assert not response.cached
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_openai_timeout(self, mock_openai):
         """Test OpenAI timeout handling"""
         import openai
+        import httpx
 
         mock_client = Mock()
-        mock_client.chat.completions.create.side_effect = openai.APITimeoutError("Timeout")
+        mock_client.chat.completions.create.side_effect = openai.APITimeoutError(
+            request=httpx.Request("POST", "https://example.invalid")
+        )
         mock_openai.return_value = mock_client
 
         with patch.dict(os.environ, {
@@ -126,13 +125,18 @@ class TestLLMProviders:
             with pytest.raises(LLMTimeoutError):
                 service.generate_response("안녕하세요")
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_openai_rate_limit(self, mock_openai):
         """Test OpenAI rate limit handling"""
         import openai
+        import httpx
 
         mock_client = Mock()
-        mock_client.chat.completions.create.side_effect = openai.RateLimitError("Rate limit")
+        mock_client.chat.completions.create.side_effect = openai.RateLimitError(
+            "Rate limit",
+            response=httpx.Response(429, request=httpx.Request("POST", "https://example.invalid")),
+            body=None,
+        )
         mock_openai.return_value = mock_client
 
         with patch.dict(os.environ, {
@@ -143,7 +147,7 @@ class TestLLMProviders:
             with pytest.raises(LLMRateLimitError):
                 service.generate_response("안녕하세요")
 
-    @patch('svc_llm.httpx.Client')
+    @patch('httpx.Client')
     def test_ollama_success(self, mock_httpx):
         """Test successful Ollama call"""
         # Mock Ollama response
@@ -171,7 +175,7 @@ class TestLLMProviders:
 class TestLLMCaching:
     """Test LLM response caching"""
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_cache_hit(self, mock_openai):
         """Test cache hit returns cached response"""
         mock_response = Mock()
@@ -201,7 +205,7 @@ class TestLLMCaching:
             # Should only call API once
             assert mock_client.chat.completions.create.call_count == 1
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_cache_disabled(self, mock_openai):
         """Test caching can be disabled"""
         mock_response = Mock()
@@ -231,7 +235,7 @@ class TestLLMCaching:
 class TestLLMBackoff:
     """Test LLM backoff method"""
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_backoff_success(self, mock_openai):
         """Test backoff returns text on success"""
         mock_response = Mock()
@@ -251,7 +255,7 @@ class TestLLMBackoff:
 
             assert result == "Backoff response"
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_backoff_error_graceful_degradation(self, mock_openai):
         """Test backoff graceful degradation on error"""
         mock_client = Mock()
@@ -272,7 +276,7 @@ class TestLLMBackoff:
 class TestLLMResponseValidation:
     """Test LLM response validation"""
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_truncate_long_response(self, mock_openai):
         """Test long responses are truncated"""
         long_text = "x" * 600  # Exceeds default max length of 500
@@ -296,7 +300,7 @@ class TestLLMResponseValidation:
             assert len(response.text) == 503
             assert response.text.endswith("...")
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_empty_response_raises_error(self, mock_openai):
         """Test empty response raises error"""
         mock_response = Mock()
@@ -326,7 +330,7 @@ class TestFallbackHandlerInit:
     def test_default_initialization(self):
         """Test default configuration"""
         with patch.dict(os.environ, {}, clear=True):
-            with patch('fallback_handler.get_llm_service'):
+            with patch('orchestrator.fallback_handler.get_llm_service'):
                 handler = FallbackHandler()
                 assert handler.intent_thresh == 0.75
                 assert handler.fallback_thresh == 0.50
@@ -354,7 +358,7 @@ class TestFallbackDecisionLogic:
     def test_high_confidence_intent_match(self):
         """Test high confidence intent match uses template"""
         with patch.dict(os.environ, {"INTENT_THRESH": "0.75"}):
-            with patch('fallback_handler.get_llm_service'):
+            with patch('orchestrator.fallback_handler.get_llm_service'):
                 handler = FallbackHandler()
 
                 result = handler.handle_fallback(
@@ -385,7 +389,7 @@ class TestFallbackDecisionLogic:
             "INTENT_THRESH": "0.75",
             "FALLBACK_THRESH": "0.50"
         }):
-            with patch('fallback_handler.get_llm_service', return_value=mock_llm_service):
+            with patch('orchestrator.fallback_handler.get_llm_service', return_value=mock_llm_service):
                 handler = FallbackHandler()
 
                 result = handler.handle_fallback(
@@ -406,7 +410,7 @@ class TestFallbackDecisionLogic:
             "INTENT_THRESH": "0.75",
             "FALLBACK_THRESH": "0.50"
         }):
-            with patch('fallback_handler.get_llm_service'):
+            with patch('orchestrator.fallback_handler.get_llm_service'):
                 handler = FallbackHandler()
 
                 result = handler.handle_fallback(
@@ -433,7 +437,7 @@ class TestFallbackDecisionLogic:
         mock_llm_service.generate_response.return_value = mock_llm_response
 
         with patch.dict(os.environ, {"INTENT_THRESH": "0.75"}):
-            with patch('fallback_handler.get_llm_service', return_value=mock_llm_service):
+            with patch('orchestrator.fallback_handler.get_llm_service', return_value=mock_llm_service):
                 handler = FallbackHandler()
 
                 result = handler.handle_fallback(
@@ -459,7 +463,7 @@ class TestFallbackErrorHandling:
             "INTENT_THRESH": "0.75",
             "FALLBACK_THRESH": "0.50"
         }):
-            with patch('fallback_handler.get_llm_service', return_value=mock_llm_service):
+            with patch('orchestrator.fallback_handler.get_llm_service', return_value=mock_llm_service):
                 handler = FallbackHandler()
 
                 result = handler.handle_fallback(
@@ -490,7 +494,7 @@ class TestFallbackStatistics:
         mock_llm_service.generate_response.return_value = mock_llm_response
 
         with patch.dict(os.environ, {}):
-            with patch('fallback_handler.get_llm_service', return_value=mock_llm_service):
+            with patch('orchestrator.fallback_handler.get_llm_service', return_value=mock_llm_service):
                 handler = FallbackHandler()
 
                 # 1 intent match
@@ -513,7 +517,7 @@ class TestFallbackStatistics:
     def test_reset_statistics(self):
         """Test statistics reset"""
         with patch.dict(os.environ, {}):
-            with patch('fallback_handler.get_llm_service'):
+            with patch('orchestrator.fallback_handler.get_llm_service'):
                 handler = FallbackHandler()
 
                 handler.handle_fallback("query1", "intent1", 0.85, "response1")
@@ -534,7 +538,7 @@ class TestFallbackStatistics:
 class TestFallbackIntegration:
     """Test integrated fallback handler and LLM service"""
 
-    @patch('svc_llm.openai.OpenAI')
+    @patch('openai.OpenAI')
     def test_end_to_end_llm_fallback(self, mock_openai):
         """Test complete LLM fallback flow"""
         # Mock OpenAI response
@@ -552,8 +556,10 @@ class TestFallbackIntegration:
             "INTENT_THRESH": "0.75",
             "FALLBACK_THRESH": "0.50"
         }):
-            # Create handler (will create LLM service internally)
-            handler = get_fallback_handler()
+            # Bypass the process-wide default Ollama singleton; every provider call stays mocked.
+            with patch('orchestrator.fallback_handler.get_llm_service',
+                       return_value=LLMService(provider="openai")):
+                handler = FallbackHandler()
 
             result = handler.handle_fallback(
                 user_text="What's the time?",

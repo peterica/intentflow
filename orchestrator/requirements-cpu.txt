@@ -1,0 +1,2 @@
+# Pin the CPU wheel used by CI. Keep this file in setup-python's cache key.
+torch==2.16.0+cpu

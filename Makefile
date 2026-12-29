@@ -1,4 +1,4 @@
-.PHONY: up down seed run web venv deps build logs ps health clean rebuild models models-dummy
+.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate
 
 # Python 환경
 venv:
@@ -46,11 +46,12 @@ run:
 web:
 	python -m http.server -d web 5500
 
-# 모델 다운로드
-models:
-	@echo "📦 모델 다운로드 중..."
-	@bash scripts/download_models.sh
+# 오프라인 평가 (docs/PHASE3_EVAL_REPORT.md) - 네트워크·모델·유료 API 불필요
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
-models-dummy:
-	@echo "🧪 테스트용 더미 모델 생성 중..."
-	@bash scripts/create_dummy_models.sh
+eval:
+	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode both
+
+# 기준선보다 낮아진 지표가 있으면 exit 1
+eval-gate:
+	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode after --gate --baseline orchestrator/eval/baseline.json

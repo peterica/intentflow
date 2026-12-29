@@ -5,12 +5,15 @@ Handles loading intent definitions from YAML files and indexing them
 into the Weaviate vector database.
 """
 
+import json
 import yaml
 import numpy as np
 import weaviate
 from pathlib import Path
 from typing import List, Dict, Optional
 import logging
+
+from orchestrator.vector_search import stored_class_name
 
 logger = logging.getLogger(__name__)
 
@@ -106,8 +109,10 @@ class IntentLoader:
                     },
                     {
                         "name": "action",
+                        # Free-form dict: an "object" property would need
+                        # every nested key declared up front.
                         "dataType": ["text"],
-                        "description": "Optional action configuration (JSON string)"
+                        "description": "Optional action configuration (JSON)"
                     }
                 ]
             }
@@ -169,12 +174,14 @@ class IntentLoader:
                 embedding = embedder.encode(utterances[0]).tolist()
 
             # Prepare data object
-            import json
             data_object = {
                 "intent_id": intent_id,
                 "utterances": utterances,
                 "reply_template": reply_template,
-                "action": json.dumps(action) if action is not None else None
+                "action": (
+                    None if action is None
+                    else json.dumps(action, ensure_ascii=False)
+                )
             }
 
             # Add to Weaviate with vector
@@ -263,7 +270,7 @@ class IntentLoader:
             )
 
             count = response.get("data", {}).get("Aggregate", {}).get(
-                self.collection, [{}]
+                stored_class_name(self.collection), [{}]
             )[0].get("meta", {}).get("count", 0)
 
             return {

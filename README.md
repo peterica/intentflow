@@ -1,80 +1,58 @@
 # IntentFlow
 
-로컬 음성→의도→응답→음성 파이프라인(학습/실험용).
+차량 음성 비서의 Cloud 쪽 해석기(학습/실험용). Edge가 처리하지 못한 발화를 해석해 검증된 액션을 제안하며, 실행은 Edge가 합니다. 기존 음성→의도→응답→음성 파이프라인도 포함합니다.
 
 ## Quickstart
 
-1) 모델/보이스 파일 다운로드:
-   ```bash
-   make models         # 실제 모델 다운로드 (권장)
-   # 또는
-   make models-dummy   # 테스트용 더미 모델 (구조 확인용)
-   ```
+1) `.env.sample` → `.env` 복사 후 `EDGE_API_KEYS` 설정 (비어 있으면 `/v1` 요청이 모두 401). 외부에서 `/voice/infer`를 쓰면 `VOICE_API_KEYS`도 설정
+2) `docker compose up -d --build`  # Weaviate, Orchestrator 컨테이너 기동  
+3) `curl http://localhost:8000/health`  
+4) 인텐트 적재: [운영 런북](docs/OPERATIONAL_RUNBOOK.md) 1절 (`make seed`는 목록만 출력하는 스텁)  
 
-2) `.env.sample` → `.env` 복사 후 파라미터 조정:
-   ```bash
-   cp .env.sample .env
-   ```
+오프라인 평가 (모델·네트워크·유료 API 불필요):
 
-3) Docker 환경 시작:
-   ```bash
-   make up   # Weaviate, Piper, Orchestrator 컨테이너 기동
-   ```
-
-4) Health check:
-   ```bash
-   curl http://localhost:8000/health
-   ```
-
-5) 웹 인터페이스 접속:
-   ```bash
-   make web  # http://localhost:5500
-   ```  
+```bash
+make venv && make deps
+make eval        # 골든셋 평가, 보정 전/후 비교
+make eval-gate   # 기준선보다 낮아지면 exit 1
+```
 
 ## API
 
-- `POST /voice/infer` : 오디오(Base64) → 텍스트/의도/응답/오디오(b64)
+| 엔드포인트 | 인증 | 설명 |
+|---|---|---|
+| `GET /health` | - | 프로세스 상태 |
+| `GET /config` | - | 비밀이 아닌 설정 |
+| `GET /metrics` | - | Prometheus 지표 |
+| `POST /v1/edge/query` | Bearer | 차량 Edge 전용 텍스트 질의 ([계약](docs/EDGE_CLOUD_CONTRACT.md)) |
+| `POST /v1/tools/execute` | Bearer + `Idempotency-Key` | 모의 차량 Tool 실행 ([스키마](docs/PHASE2_GUARDRAILS.md)) |
+| `POST /voice/infer` | `VOICE_API_KEYS` 설정 시 Bearer | 오디오(Base64) → 텍스트/의도/응답/오디오(b64). 기본 로컬 웹 데모는 키 없이 동작 |
 
 ## 프로젝트 구조
 
 ```
 intentflow/
 ├─ docs/                    # 문서
-│  ├─ DEVELOPMENT_PLAN.md   # 전체 개발 계획 (메인 문서)
-│  ├─ week_plans/          # 주간 개발 계획
-│  │  ├─ week_01_happy_path.md   # 해피패스 완성 (A1~B6)
-│  │  ├─ week_02_fallback.md     # 백업/튜닝 (C1~C2)
-│  │  ├─ week_03_monitoring.md   # 모니터링 강화
-│  │  └─ week_04_intent_design.md # Intent 설계 완성 (D1~D2)
-│  ├─ milestones/          # 마일스톤 문서
-│  │  ├─ milestone_1_core_pipeline.md
-│  │  ├─ milestone_2_fallback_system.md
-│  │  └─ milestone_3_production_ready.md
-│  ├─ progress/            # 진행 상황 문서
-│  │  ├─ daily_standup_template.md
-│  │  └─ weekly_review_template.md
-│  ├─ task_master/         # 작업 관리 문서
-│  │  ├─ task_flow.md      # 전체 작업 흐름 정의
-│  │  └─ task_guide.md     # 작업 가이드
+│  ├─ OPERATIONAL_RUNBOOK.md # 기동·검증·롤백
 │  ├─ ARCHITECTURE.md      # 시스템 아키텍처
 │  ├─ API_SPEC.md          # API 명세
-│  ├─ INTENT_DESIGN.md     # Intent 설계
-│  └─ TUNING_GUIDE.md      # 튜닝 가이드
+│  ├─ monitoring/          # 지표 가이드
+│  ├─ task_master/         # 초기 작업 계획 기록
+│  └─ week_plans/
+│     └─ week_01_core_pipeline.md
 ├─ orchestrator/           # FastAPI 백엔드
 ├─ web/                    # 프론트엔드 데모
 ├─ intents/                # 의도 정의 및 임포트
-├─ models/                 # AI 모델 파일들
-├─ voices/                 # TTS 보이스 파일들
-├─ data/samples/           # 샘플 데이터
 └─ docker-compose.yml      # 컨테이너 설정
 ```
 
 ## 개발 계획
 
 ### 🎯 현재 상태
-- **완료**: HealthCheck API (A1) ✅
-- **진행 중**: Config Setup (A2) 🔄
-- **대기 중**: STT, Embedding, Vector Search, Template Render, TTS, Orchestrate API 등
+- **완료**: Edge–Cloud 계약(Phase 0), 앱·Docker 기동과 `POST /v1/edge/query`(Phase 1), 3겹 가드레일·모의 Tool(Phase 2), 골든셋 평가·스팬·`/metrics`(Phase 3), 문서 정리(Phase 4), 실제 Ollama 골든셋 [실측](docs/PHASE5_OLLAMA_EVAL.md)(Phase 5), 기본 모델 3B [결정](docs/PHASE6_MODEL_BUDGET.md)(Phase 6), 확인 없이 실행되는 오답 [감소](docs/PHASE7_UNCONFIRMED_ACTIONS.md)와 후속 [1](docs/PHASE7_MEDIA_CLARIFY.md), [2](docs/PHASE7_FOLLOWUPS.md)(Phase 7), Grafana 대시보드 등록 수정과 [CI](.github/workflows/ci.yml)(Phase 8), 처음 보는 36건의 3B [실측](orchestrator/eval/reports/phase9_independent_runs.md)(Phase 9), 안전 오답 2건과 지원하지 않는 복합 조작 [수정](docs/PHASE10_SAFETY_FIXES.md)(Phase 10), `/voice/infer` 옵션 인증·발화 로그 정리와 레거시 테스트 복구(Phase 12), 알림 규칙 CI 검증과 실제 임베딩·Weaviate·동시 부하 [실측](docs/PHASE13_LOAD_TEST.md)(Phase 13), Ollama 병렬 수 비교와 저장 인텐트 오매칭 [수정](docs/PHASE14_PARALLEL_AND_INTENTS.md)(Phase 14), LLM 지연 분해와 출력 축소 [실측](docs/PHASE15_LLM_LATENCY.md)(Phase 15)
+- **Phase 11**: Grafana 대시보드·알림 규칙을 앱 지표에 연결하고 텔레그램 전환 템플릿을 추가했다([런북](docs/OPERATIONAL_RUNBOOK.md#5-모니터링)).
+- **남은 것**: 3B의 남은 오답과 시간 초과, Edge 실기기, amd64 장비, 실제 트래픽에 맞춘 알림 임계값, 텔레그램 실제 전송 확인 ([목록](docs/BLOG_PHASE4_SUMMARY.md))
+- 아래 로드맵과 성공 지표는 초기 계획의 기록이며 현재 운영 실측이 아닙니다.
 
 ### 📅 개발 로드맵
 
@@ -84,7 +62,7 @@ intentflow/
 - Embedding 서비스 구현
 - Vector Search 구현 (Weaviate)
 - Template Render 구현
-- TTS Synthesize 구현 (Piper)
+- TTS Synthesize 구현 (gTTS)
 - Orchestrate API 완성
 
 #### Week 02: 백업/튜닝 (C1~C2)
@@ -107,8 +85,7 @@ intentflow/
 
 ### 🛠️ 개발 환경 준비사항
 1. **모델 파일**: `models/` 디렉토리에 Whisper 모델 배치
-2. **보이스 파일**: `voices/` 디렉토리에 Piper 모델 배치
-3. **환경 설정**: `.env.sample` → `.env` 복사 및 설정
+2. **환경 설정**: `.env.sample` → `.env` 복사 및 설정
 
 ## 개발 환경 설정
 
@@ -132,14 +109,12 @@ make web
 - 📝 테스트 히스토리 관리
 - 🌓 다크 모드 지원
 
-```
-
 ## Docker 환경
 
 IntentFlow는 완전한 Docker 환경을 지원합니다. 상세한 가이드는 [DOCKER_SETUP.md](docs/DOCKER_SETUP.md)를 참고하세요.
 
 ```bash
-# 모든 서비스 시작 (Weaviate, Piper, Orchestrator)
+# 모든 서비스 시작 (Weaviate, Orchestrator)
 make up
 
 # 서비스 상태 확인
@@ -157,7 +132,6 @@ make down
 
 **주요 서비스**:
 - **Weaviate**: 벡터 데이터베이스 (port 8080)
-- **Piper**: TTS 서비스 (port 8081)
 - **Orchestrator**: 메인 애플리케이션 (port 8000)
 
 **개발 워크플로우**:
@@ -176,7 +150,14 @@ docker compose up -d  # 모든 서비스 컨테이너로
 - **슬래시 명령어**: [COMMAND_README.md](.claude/commands/COMMAND_README.md)
 - **Docker 환경**: [DOCKER_SETUP.md](docs/DOCKER_SETUP.md) 🐳 컨테이너 가이드
 - **웹 테스트 인터페이스**: [web/README.md](web/README.md) 🌐 웹 UI 가이드
-- **전체 개발 계획**: [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)
+- **초기 개발 계획 기록**: [DEVELOPMENT_CYCLE.md](docs/DEVELOPMENT_CYCLE.md)
 - **작업 흐름**: [task_flow.md](docs/task_master/task_flow.md)
 - **시스템 아키텍처**: [ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **운영 런북**: [OPERATIONAL_RUNBOOK.md](docs/OPERATIONAL_RUNBOOK.md)
+- **Edge–Cloud 계약**: [EDGE_CLOUD_CONTRACT.md](docs/EDGE_CLOUD_CONTRACT.md)
+- **가드레일과 모의 Tool**: [PHASE2_GUARDRAILS.md](docs/PHASE2_GUARDRAILS.md)
+- **평가 보고서**: [PHASE3_EVAL_REPORT.md](docs/PHASE3_EVAL_REPORT.md)
+- **Phase 0~4 회고**: [RETROSPECTIVE_PHASE0_4.md](docs/RETROSPECTIVE_PHASE0_4.md)
+- **Phase 5~8 회고와 Phase 9 실측**: [PHASE5_TO_8_SUMMARY.md](docs/PHASE5_TO_8_SUMMARY.md)
+- **핵심 지표 요약**: [BLOG_PHASE4_SUMMARY.md](docs/BLOG_PHASE4_SUMMARY.md)
 - **API 명세**: [API_SPEC.md](docs/API_SPEC.md)

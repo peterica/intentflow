@@ -58,8 +58,8 @@ STT_COMPUTE=int8_float16      # Compute type for optimization
 Configuration for text embedding generation.
 
 ```bash
-EMB_MODEL_PATH=/models/bge-small-ko.onnx  # Path to ONNX model file
-EMB_DIM=384                                # Embedding dimension
+EMB_MODEL_PATH=/models/bge-small-ko.onnx  # Not used; the model is EMB_MODEL_NAME
+EMB_DIM=768                                # Shown by /config only; the model decides
 ```
 
 ### Large Language Model (LLM)
@@ -67,11 +67,13 @@ EMB_DIM=384                                # Embedding dimension
 Configuration for the LLM fallback system.
 
 ```bash
-LLM_BACKEND=ollama            # Backend: ollama, openai
-LLM_MODEL=qwen2.5:7b-instruct # Model name
+LLM_PROVIDER=ollama           # Provider: ollama, openai, anthropic, claude-cli (default: ollama)
+LLM_MODEL=qwen2.5:3b-instruct # Model name
 LLM_MAX_TOKENS=512            # Maximum tokens to generate
 LLM_TEMPERATURE=0.2           # Temperature (0.0-2.0)
 ```
+
+`claude-cli` uses its own variables; see [docs/LLM_SUBSCRIPTION_CLI.md](../docs/LLM_SUBSCRIPTION_CLI.md).
 
 ### Text-to-Speech (TTS)
 
@@ -95,6 +97,17 @@ Configuration for the FastAPI server.
 API_HOST=0.0.0.0              # Host address (0.0.0.0 for all interfaces)
 API_PORT=8000                 # Server port
 ```
+
+### Edge API Keys
+
+```bash
+EDGE_API_KEYS=                # Comma separated, one key per device
+TOOL_IDEMPOTENCY_TTL_S=300   # Idempotency-Key lifetime of /v1/tools/execute, seconds
+```
+
+`POST /v1/edge/query` and `POST /v1/tools/execute` accept `Authorization: Bearer <key>` for any key in the list.
+Remove a key and restart to revoke that device. If the list is empty, every request
+is rejected with 401. `/health` and `/config` do not use these keys. `/voice/infer` uses the separate optional `VOICE_API_KEYS` setting.
 
 ## Usage Examples
 

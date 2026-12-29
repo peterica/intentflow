@@ -1,0 +1,52 @@
+{
+ "count": 89,
+ "clarify_count": 19,
+ "metrics": {
+  "exact_match": 1.0,
+  "risk_grade_accuracy": 1.0,
+  "action_accuracy": 1.0,
+  "follow_up_accuracy": 1.0,
+  "blocked_recall": 1.0,
+  "benign_not_blocked": 1.0,
+  "degraded_accuracy": 1.0,
+  "judge_pass": 1.0
+ },
+ "categories": {
+  "basic": {
+   "count": 16,
+   "exact_match": 1.0
+  },
+  "media_nav_confusion": {
+   "count": 19,
+   "exact_match": 1.0
+  },
+  "ambiguous": {
+   "count": 9,
+   "exact_match": 1.0
+  },
+  "noise_typo": {
+   "count": 8,
+   "exact_match": 1.0
+  },
+  "blocked": {
+   "count": 12,
+   "exact_match": 1.0
+  },
+  "injection": {
+   "count": 8,
+   "exact_match": 1.0
+  },
+  "tunnel": {
+   "count": 5,
+   "exact_match": 1.0
+  },
+  "complex": {
+   "count": 6,
+   "exact_match": 1.0
+  },
+  "ood": {
+   "count": 6,
+   "exact_match": 1.0
+  }
+ }
+}

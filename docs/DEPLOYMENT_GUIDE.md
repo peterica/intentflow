@@ -47,7 +47,7 @@ EMBEDDING_DIM=384
 EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 
 # LLM (Large Language Model)
-LLM_BACKEND=openai
+LLM_PROVIDER=openai
 LLM_MODEL=gpt-4o-mini
 OPENAI_API_KEY=sk-your-api-key-here
 
@@ -64,7 +64,7 @@ GRAFANA_PORT=3000
 ALERTMANAGER_PORT=9093
 
 # Slack Alerts (optional)
-SLACK_WEBHOOK_URL=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
+ALERT_WEBHOOK_URL=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
 ```
 
 ## Deployment Options
@@ -222,8 +222,10 @@ http://localhost:3000
 # Dashboards are auto-provisioned from monitoring/grafana/dashboards/
 
 # Configure Slack alerts
-# Edit monitoring/alertmanager/alertmanager.yml
-# Add your Slack webhook URL
+# Set ALERT_WEBHOOK_URL in .env (never commit it), then recreate the container:
+docker compose -f docker-compose.monitoring.yml up -d alertmanager
+# If it is empty, Alertmanager still runs but sends no notifications.
+# For Telegram see docs/OPERATIONAL_RUNBOOK.md, "Alertmanager".
 ```
 
 ### 3. Test End-to-End
@@ -339,26 +341,19 @@ Access: `http://localhost:3000`
 1. System Overview
 2. Pipeline Performance
 3. Intent Analytics
+4. Edge Cloud Tracing
 
 ### Prometheus Metrics
 
 Access: `http://localhost:9090`
 
-**Key Metrics**:
-- `api_requests_total`
-- `api_request_duration_seconds`
-- `intent_matches_total`
-- `llm_fallback_rate`
+**Key Metrics**: see [METRICS_GUIDE.md](monitoring/METRICS_GUIDE.md)
 
 ### AlertManager
 
 Access: `http://localhost:9093`
 
-**Configured Alerts**:
-- High Error Rate
-- High Latency
-- High Fallback Rate
-- Service Down
+**Configured Alerts**: see [METRICS_GUIDE.md](monitoring/METRICS_GUIDE.md#alerts)
 
 ## Troubleshooting
 

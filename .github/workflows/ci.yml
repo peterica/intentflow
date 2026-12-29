@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        id: python
+        with:
+          python-version: "3.11"  # same as orchestrator/Dockerfile
+          cache: pip
+          cache-dependency-path: orchestrator/requirements*.txt
+
+      # pip's cache saves downloads; this also reuses the installed CPU wheel and
+      # test dependencies. The exact Python version and every requirement are keyed.
+      - name: Restore installed Python environment
+        id: venv
+        uses: actions/cache@v5
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ runner.arch }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('orchestrator/requirements*.txt') }}
+
+      - name: Prepare Python environment
+        run: |
+          if [ "${{ steps.venv.outputs.cache-hit }}" != "true" ]; then
+            python -m venv .venv
+          fi
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+
+      # Install the CPU wheel first so sentence-transformers does not pull CUDA wheels.
+      - name: Install dependencies
+        run: |
+          if [ "${{ steps.venv.outputs.cache-hit }}" = "true" ] && \
+             .venv/bin/python -c 'from importlib.metadata import version; assert version("torch") == "2.16.0+cpu"; version("pytest"); version("jsonschema")' && \
+             .venv/bin/python -m pip check; then
+            echo "Using cached Python environment"
+          else
+            .venv/bin/python -m pip install -r orchestrator/requirements-cpu.txt --index-url https://download.pytorch.org/whl/cpu
+            .venv/bin/python -m pip install -r orchestrator/requirements-dev.txt
+          fi
+
+      # No secrets, model server, Weaviate or webhook: tests that need them skip themselves.
+      #
+      # All test files run, including the five legacy files repaired in #44.
+      # No model server, Weaviate or paid API is required by CI tests.
+      - name: Tests, contract schema and dashboards
+        env:
+          PYTHONPATH: .:orchestrator
+        run: python -m pytest -q -rs orchestrator/tests
+
+      - name: Evaluation gate (offline stubs)
+        run: make eval-gate
+
+  # Same image as docker-compose.monitoring.yml. The rule path in alerts_test.yml is relative
+  # to monitoring/prometheus.
+  prometheus-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROMETHEUS_IMAGE: prom/prometheus:v2.48.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: promtool check rules
+        run: >-
+          docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" -w /p --entrypoint promtool
+          "$PROMETHEUS_IMAGE" check rules alerts/intentflow_alerts.yml
+
+      - name: promtool test rules
+        run: >-
+          docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" -w /p --entrypoint promtool
+          "$PROMETHEUS_IMAGE" test rules alerts_test.yml

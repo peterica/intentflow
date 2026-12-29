@@ -38,6 +38,7 @@ router = APIRouter()
 
 API_KEYS_ENV = "EDGE_API_KEYS"
 MAX_IN_FLIGHT_ENV = "EDGE_LLM_MAX_IN_FLIGHT"
+DEFAULT_MAX_IN_FLIGHT = 2  # decided in issue #52 for one local Ollama
 
 # Time budget in seconds (contract 7.2). Measured under load in docs/PHASE13_LOAD_TEST.md.
 MAX_DEADLINE_S = 2.0
@@ -106,7 +107,7 @@ def llm_max_in_flight() -> int:
     Ollama works on one call at a time, so a call too many only waits for its own timeout.
     It is better to give that driver the fallback at once (docs/PHASE15_LLM_LATENCY.md).
     """
-    limit = int(os.getenv(MAX_IN_FLIGHT_ENV) or 0)
+    limit = int(os.getenv(MAX_IN_FLIGHT_ENV) or DEFAULT_MAX_IN_FLIGHT)
     if limit < 0:
         raise ValueError(f"{MAX_IN_FLIGHT_ENV} must not be negative")
     return limit
@@ -238,7 +239,8 @@ class _Query:
                 vector = embed.encode(self.body.utterance)
             with _stage("search") as span:
                 hits = vdb.engine.search(
-                    query_vector=vector, top_k=vdb_config.topk, threshold=vdb_config.threshold
+                    query_vector=vector, top_k=vdb_config.topk, threshold=vdb_config.threshold,
+                    query_text=self.body.utterance,
                 )
                 span.set_attributes(hit_count=len(hits))
                 return hits

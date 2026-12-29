@@ -60,7 +60,11 @@ class StubVectorEngine:
                 for utterance in item["utterances"]:
                     self._items.append((item["intent_id"], metadata, encode(utterance)))
 
-    def search(self, query_vector, top_k: int, threshold: float) -> list[SimpleNamespace]:
+    def search(
+        self, query_vector, top_k: int, threshold: float, query_text: Optional[str] = None
+    ) -> list[SimpleNamespace]:
+        # query_text needs no handling: every utterance has its own vector here, so a
+        # registered one already scores 1.0.
         hits = [
             SimpleNamespace(intent_id=intent_id, score=float(vector @ query_vector), metadata=metadata)
             for intent_id, metadata, vector in self._items

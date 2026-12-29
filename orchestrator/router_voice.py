@@ -170,7 +170,7 @@ async def voice_infer(req: VoiceInferRequest):
             "top_k": top_k
         })
 
-        hits = vdb.search(vec, top_k=top_k)
+        hits = vdb.search(vec, top_k=top_k, text=text)
         step_timings["vector_search_ms"] = round((time.time() - step_start) * 1000, 2)
 
         logger.info("Vector search completed", extra={

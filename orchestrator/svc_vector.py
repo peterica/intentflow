@@ -48,7 +48,8 @@ class VectorService:
         self,
         vec: np.ndarray,
         top_k: Optional[int] = None,
-        threshold: Optional[float] = None
+        threshold: Optional[float] = None,
+        text: Optional[str] = None
     ) -> List[Dict]:
         """
         Search for matching intents using vector similarity.
@@ -57,6 +58,7 @@ class VectorService:
             vec: Query vector (numpy array)
             top_k: Number of results to return (default: from config)
             threshold: Minimum score threshold (default: from config)
+            text: The utterance itself; a registered one always finds its own intent
 
         Returns:
             List of dicts with structure:
@@ -81,7 +83,8 @@ class VectorService:
             results = self.engine.search(
                 query_vector=vec,
                 top_k=top_k,
-                threshold=threshold
+                threshold=threshold,
+                query_text=text
             )
 
             # Convert to API format

@@ -88,6 +88,70 @@ def test_responses_with_the_stored_class_name_are_read():
     assert IntentLoader(client, "intents").get_stats()["total_intents"] == 3
 
 
+def searching(nearest, containing):
+    """An engine whose vector query answers `nearest` and whose text query `containing`."""
+    client = Mock()
+    get = client.query.get.return_value
+    vectors = get.with_near_vector.return_value.with_limit.return_value.with_additional.return_value
+    vectors.do.return_value = vectors.with_where.return_value.do.return_value = {
+        "data": {"Get": {"Intents": nearest}}}
+    get.with_where.return_value.with_limit.return_value.do.return_value = {
+        "data": {"Get": {"Intents": containing}}}
+    return make_engine(client), get.with_where
+
+
+def stored(intent_id, utterances, certainty=None):
+    return {"intent_id": intent_id, "utterances": utterances, "reply_template": intent_id,
+            "_additional": {"distance": 0.2, "certainty": certainty}}
+
+
+THANKS = stored("thanks", ["고맙습니다"], 0.90)
+HELLO = stored("hello", ["안녕", "반갑습니다"], 0.88)
+
+
+@pytest.mark.parametrize("nearest", [[THANKS, HELLO], [THANKS], []])
+@pytest.mark.parametrize("text", ["반갑습니다", " 반갑습니다. ", "반갑습니다!"])
+def test_a_registered_utterance_finds_its_own_intent(nearest, text):
+    engine, _ = searching(nearest, [HELLO])
+    hits = engine.search(np.ones(384), top_k=5, threshold=0.85, query_text=text)
+    assert (hits[0].intent_id, hits[0].score) == ("hello", 1.0)
+    assert hits[0].metadata["reply_template"] == "hello"
+    assert [h.intent_id for h in hits].count("hello") == 1
+
+
+def test_top_k_counts_the_registered_intent():
+    engine, _ = searching([THANKS], [HELLO])
+    hits = engine.search(np.ones(384), top_k=1, threshold=0.85, query_text="반갑습니다")
+    assert [h.intent_id for h in hits] == ["hello"]
+
+
+@pytest.mark.parametrize("text", ["안녕 반갑습니다", "반갑습니다만", "?"])
+def test_a_shared_word_is_not_a_registered_utterance(text):
+    engine, _ = searching([THANKS, HELLO], [HELLO])
+    hits = engine.search(np.ones(384), top_k=5, threshold=0.85, query_text=text)
+    assert [(h.intent_id, h.score) for h in hits] == [("thanks", 0.90), ("hello", 0.88)]
+
+
+def test_without_the_text_only_vectors_are_compared():
+    engine, with_where = searching([THANKS, HELLO], [HELLO])
+    assert engine.search(np.ones(384))[0].intent_id == "thanks"
+    with_where.assert_not_called()
+
+
+def test_filters_apply_to_the_registered_text_too():
+    engine, with_where = searching([THANKS], [])
+    only = {"path": ["intent_id"], "operator": "Equal", "valueText": "thanks"}
+    engine.search(np.ones(384), filters=only, query_text="반갑습니다")
+    where = with_where.call_args[0][0]
+    assert where["operator"] == "And" and only in where["operands"]
+
+
+def test_a_failed_text_query_is_an_error():
+    engine, _ = searching([THANKS], None)
+    with pytest.raises(RuntimeError):
+        engine.search(np.ones(384), query_text="반갑습니다")
+
+
 @pytest.mark.skipif(
     not os.getenv("WEAVIATE_TEST_URL"), reason="WEAVIATE_TEST_URL not set"
 )

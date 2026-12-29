@@ -2,7 +2,7 @@
 LLM Service for Intent Fallback
 
 Provides LLM-based response generation when intent matching confidence is low.
-Supports multiple providers: OpenAI, Anthropic, Ollama.
+Supports multiple providers: OpenAI, Anthropic, Ollama, Claude Code CLI.
 """
 
 import os
@@ -10,6 +10,11 @@ import logging
 from typing import Optional, Dict, Any, List
 from dataclasses import dataclass
 import time
+
+from orchestrator.config import get_llm_model, get_llm_provider
+from orchestrator.svc_claude_cli import (
+    ClaudeCLI, ClaudeCLIBusy, ClaudeCLIError, ClaudeCLITimeout
+)
 
 logger = logging.getLogger(__name__)
 
@@ -40,29 +45,48 @@ class LLMRateLimitError(LLMProviderError):
     pass
 
 
+def _error_types(error: BaseException) -> str:
+    """For logs: exception types and the HTTP status, never the text, which can hold the utterance."""
+    names = [type(error).__name__]
+    cause = error.__cause__ or error.__context__
+    if cause:
+        names.append(type(cause).__name__)
+    # httpx, openai and anthropic status errors all carry the response.
+    status = getattr(getattr(cause, "response", None), "status_code", None)
+    if status:
+        names.append(f"HTTP {status}")
+    return ", ".join(names)
+
+
 class LLMService:
     """
     LLM service with multi-provider support and fallback logic.
 
     Supports:
-    - OpenAI GPT-4-turbo (primary)
-    - Anthropic Claude (alternative)
-    - Ollama (local)
+    - Ollama (local, default)
+    - OpenAI GPT-4-turbo
+    - Anthropic Claude
+    - Claude Code CLI with a subscription login (docs/LLM_SUBSCRIPTION_CLI.md)
 
     Configuration via environment variables:
-    - LLM_PROVIDER: openai|anthropic|ollama (default: openai)
-    - LLM_MODEL: Model name (default: gpt-4-turbo)
+    - LLM_PROVIDER: openai|anthropic|ollama|claude-cli (default: ollama)
+    - LLM_MODEL: Model name (default: per provider, see config.py)
     - LLM_API_KEY: API key for cloud providers
     - LLM_MAX_TOKENS: Max response tokens (default: 200)
     - LLM_TEMPERATURE: Temperature 0.0-1.0 (default: 0.7)
     - LLM_TIMEOUT: Request timeout seconds (default: 5.0)
     - LLM_BASE_URL: Base URL for Ollama (default: http://localhost:11434)
+
+    Only for claude-cli, which ignores LLM_MODEL, LLM_MAX_TOKENS and LLM_TEMPERATURE:
+    - LLM_CLI_PERSONAL_USE: must be "true"; confirms that only the subscriber uses the app
+    - LLM_CLI_MODEL: Model name or alias (default: haiku)
+    - LLM_CLI_MAX_CONCURRENCY: Concurrent CLI processes (default: 1)
     """
 
-    def __init__(self):
-        """Initialize LLM service with environment configuration"""
-        self.provider = os.getenv("LLM_PROVIDER", "openai").lower()
-        self.model = os.getenv("LLM_MODEL", self._default_model())
+    def __init__(self, provider: Optional[str] = None):
+        """Initialize from the environment; `provider` overrides LLM_PROVIDER"""
+        self.provider = provider or get_llm_provider()
+        self.model = get_llm_model(self.provider)
         self.api_key = os.getenv("LLM_API_KEY", "")
         self.max_tokens = int(os.getenv("LLM_MAX_TOKENS", "200"))
         self.temperature = float(os.getenv("LLM_TEMPERATURE", "0.7"))
@@ -83,21 +107,26 @@ class LLMService:
         # Validate configuration
         self._validate_config()
 
-        logger.info(f"LLM Service initialized: provider={self.provider}, model={self.model}")
+        if self.provider == "claude-cli":
+            self._cli = ClaudeCLI(self.model, int(os.getenv("LLM_CLI_MAX_CONCURRENCY", "1")))
 
-    def _default_model(self) -> str:
-        """Get default model for provider"""
-        defaults = {
-            "openai": "gpt-4-turbo",
-            "anthropic": "claude-3-sonnet-20240229",
-            "ollama": "qwen2.5:7b-instruct"
-        }
-        return defaults.get(self.provider, "gpt-4-turbo")
+        logger.info(f"LLM Service initialized: provider={self.provider}, model={self.model}")
 
     def _validate_config(self):
         """Validate LLM configuration"""
-        if self.provider not in ["openai", "anthropic", "ollama"]:
-            raise ValueError(f"Invalid LLM_PROVIDER: {self.provider}. Must be openai, anthropic, or ollama")
+        if self.provider not in ["openai", "anthropic", "ollama", "claude-cli"]:
+            raise ValueError(
+                f"Invalid LLM_PROVIDER: {self.provider}. Must be openai, anthropic, ollama, or claude-cli"
+            )
+
+        if self.provider == "claude-cli":
+            if os.getenv("LLM_CLI_PERSONAL_USE", "").lower() != "true":
+                raise ValueError(
+                    "LLM_PROVIDER=claude-cli requires LLM_CLI_PERSONAL_USE=true. "
+                    "Read docs/LLM_SUBSCRIPTION_CLI.md first"
+                )
+            if int(os.getenv("LLM_CLI_MAX_CONCURRENCY", "1")) < 1:
+                raise ValueError("LLM_CLI_MAX_CONCURRENCY must be at least 1")
 
         if self.provider in ["openai", "anthropic"] and not self.api_key:
             logger.warning(f"{self.provider} provider requires LLM_API_KEY environment variable")
@@ -134,7 +163,7 @@ class LLMService:
             response = self.generate_response(user_text, conversation_history, context)
             return response.text
         except Exception as e:
-            logger.error(f"LLM backoff failed: {e}")
+            logger.error("LLM backoff failed: %s", _error_types(e))
             # Graceful degradation
             return self._default_fallback_message(user_text)
 
@@ -142,7 +171,11 @@ class LLMService:
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        context: Optional[Dict[str, Any]] = None
+        context: Optional[Dict[str, Any]] = None,
+        *,
+        timeout: Optional[float] = None,
+        system_prompt: Optional[str] = None,
+        use_cache: bool = True
     ) -> LLMResponse:
         """
         Generate LLM response with full metadata.
@@ -151,14 +184,22 @@ class LLMService:
             user_text: User's query text
             conversation_history: Optional list of {"role": "user/assistant", "content": "..."}
             context: Optional context dict
+            timeout: Timeout in seconds for this request (default: LLM_TIMEOUT)
+            system_prompt: System prompt for this request (default: LLM_SYSTEM_PROMPT)
+            use_cache: Read and store the response cache. The cache key does not
+                include the system prompt and keeps the user text in memory.
 
         Returns:
             LLMResponse with text and metadata
         """
+        timeout = self.timeout if timeout is None else timeout
+        system_prompt = self.system_prompt if system_prompt is None else system_prompt
+        use_cache = use_cache and self._cache_enabled
+
         # Check cache
         cache_key = self._cache_key(user_text, conversation_history)
-        if self._cache_enabled and cache_key in self._cache:
-            logger.info(f"LLM cache hit for: {user_text[:50]}")
+        if use_cache and cache_key in self._cache:
+            logger.info("LLM cache hit", extra={"transcript_length": len(user_text)})
             cached_response = self._cache[cache_key]
             cached_response.cached = True
             return cached_response
@@ -168,11 +209,13 @@ class LLMService:
 
         try:
             if self.provider == "openai":
-                response = self._call_openai(user_text, conversation_history, context)
+                response = self._call_openai(user_text, conversation_history, system_prompt, timeout)
             elif self.provider == "anthropic":
-                response = self._call_anthropic(user_text, conversation_history, context)
+                response = self._call_anthropic(user_text, conversation_history, system_prompt, timeout)
             elif self.provider == "ollama":
-                response = self._call_ollama(user_text, conversation_history, context)
+                response = self._call_ollama(user_text, conversation_history, system_prompt, timeout)
+            elif self.provider == "claude-cli":
+                response = self._call_claude_cli(user_text, conversation_history, system_prompt, timeout)
             else:
                 raise ValueError(f"Unsupported provider: {self.provider}")
 
@@ -183,7 +226,7 @@ class LLMService:
             self._validate_response(response)
 
             # Cache response
-            if self._cache_enabled:
+            if use_cache:
                 self._cache[cache_key] = response
 
             logger.info(f"LLM response generated: {latency_ms:.0f}ms, {response.tokens_used} tokens")
@@ -191,14 +234,15 @@ class LLMService:
 
         except Exception as e:
             latency_ms = (time.time() - start_time) * 1000
-            logger.error(f"LLM generation failed after {latency_ms:.0f}ms: {e}")
+            logger.error("LLM generation failed after %.0fms: %s", latency_ms, _error_types(e))
             raise
 
     def _call_openai(
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]],
-        context: Optional[Dict[str, Any]]
+        system_prompt: str,
+        timeout: float
     ) -> LLMResponse:
         """Call OpenAI API"""
         try:
@@ -209,10 +253,11 @@ class LLMService:
         if not self.api_key:
             raise LLMProviderError("OpenAI API key not configured")
 
-        client = openai.OpenAI(api_key=self.api_key, timeout=self.timeout)
+        # SDK retries would each get the full timeout again (contract 7.2).
+        client = openai.OpenAI(api_key=self.api_key, timeout=timeout, max_retries=0)
 
         # Build messages
-        messages = [{"role": "system", "content": self.system_prompt}]
+        messages = [{"role": "system", "content": system_prompt}]
 
         if conversation_history:
             messages.extend(conversation_history)
@@ -246,7 +291,8 @@ class LLMService:
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]],
-        context: Optional[Dict[str, Any]]
+        system_prompt: str,
+        timeout: float
     ) -> LLMResponse:
         """Call Anthropic API"""
         try:
@@ -257,7 +303,8 @@ class LLMService:
         if not self.api_key:
             raise LLMProviderError("Anthropic API key not configured")
 
-        client = anthropic.Anthropic(api_key=self.api_key, timeout=self.timeout)
+        # SDK retries would each get the full timeout again (contract 7.2).
+        client = anthropic.Anthropic(api_key=self.api_key, timeout=timeout, max_retries=0)
 
         # Build messages (Anthropic format)
         messages = []
@@ -270,7 +317,7 @@ class LLMService:
                 model=self.model,
                 max_tokens=self.max_tokens,
                 temperature=self.temperature,
-                system=self.system_prompt,
+                system=system_prompt,
                 messages=messages
             )
 
@@ -293,7 +340,8 @@ class LLMService:
         self,
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]],
-        context: Optional[Dict[str, Any]]
+        system_prompt: str,
+        timeout: float
     ) -> LLMResponse:
         """Call Ollama local API"""
         try:
@@ -302,7 +350,7 @@ class LLMService:
             raise ImportError("httpx package required. Install with: pip install httpx")
 
         # Build messages
-        messages = [{"role": "system", "content": self.system_prompt}]
+        messages = [{"role": "system", "content": system_prompt}]
 
         if conversation_history:
             messages.extend(conversation_history)
@@ -320,7 +368,7 @@ class LLMService:
         }
 
         try:
-            with httpx.Client(timeout=self.timeout) as client:
+            with httpx.Client(timeout=timeout) as client:
                 response = client.post(
                     f"{self.base_url}/api/chat",
                     json=payload
@@ -346,6 +394,31 @@ class LLMService:
         except Exception as e:
             raise LLMProviderError(f"Ollama API error: {e}")
 
+    def _call_claude_cli(
+        self,
+        user_text: str,
+        conversation_history: Optional[List[Dict[str, str]]],
+        system_prompt: str,
+        timeout: float
+    ) -> LLMResponse:
+        """Call the Claude Code CLI with the subscription login"""
+        try:
+            text, tokens = self._cli.generate(user_text, conversation_history, system_prompt, timeout)
+        except ClaudeCLITimeout as e:
+            raise LLMTimeoutError(str(e))
+        except ClaudeCLIBusy as e:
+            raise LLMRateLimitError(str(e))
+        except ClaudeCLIError as e:
+            raise LLMProviderError(str(e))
+
+        return LLMResponse(
+            text=text,
+            model=self.model,
+            tokens_used=tokens,
+            latency_ms=0.0,  # Set by caller
+            provider="claude-cli"
+        )
+
     def _validate_response(self, response: LLMResponse):
         """Validate LLM response"""
         if not response.text:
@@ -360,7 +433,7 @@ class LLMService:
         # Content filtering (basic)
         forbidden_patterns = ["error", "exception", "traceback", "stack trace"]
         if any(pattern in response.text.lower() for pattern in forbidden_patterns):
-            logger.warning(f"LLM response contains forbidden pattern: {response.text[:100]}")
+            logger.warning(f"LLM response contains forbidden pattern ({len(response.text)} chars)")
 
     def _cache_key(
         self,

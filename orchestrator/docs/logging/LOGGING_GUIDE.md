@@ -18,7 +18,7 @@ IntentFlow logging system provides structured logging with distributed tracing, 
 ### Basic Setup
 
 ```python
-from log_system import setup_logging, get_logger
+from orchestrator.log_system import setup_logging, get_logger
 
 # Setup logging with defaults (INFO level, JSON format, stdout)
 setup_logging()
@@ -46,7 +46,7 @@ setup_logging(
 ### With Trace Context
 
 ```python
-from log_system import init_request, get_logger
+from orchestrator.log_system import init_request, get_logger
 
 # Initialize request context (generates trace_id and request_id)
 trace_id, request_id = init_request()
@@ -113,7 +113,7 @@ export LOG_FILE=/var/log/intentflow.log
 ### Manual Trace Management
 
 ```python
-from log_system import generate_trace_id, set_trace_id, get_trace_id
+from orchestrator.log_system import generate_trace_id, set_trace_id, get_trace_id
 
 # Generate and set trace ID
 trace_id = generate_trace_id()
@@ -123,14 +123,14 @@ set_trace_id(trace_id)
 current_trace = get_trace_id()
 
 # Clear context
-from log_system import clear_context
+from orchestrator.log_system import clear_context
 clear_context()
 ```
 
 ### Request Context
 
 ```python
-from log_system import init_request, clear_context
+from orchestrator.log_system import init_request, clear_context
 
 # Initialize new request context
 trace_id, request_id = init_request()
@@ -147,7 +147,7 @@ finally:
 
 ```python
 import asyncio
-from log_system import init_request, get_logger
+from orchestrator.log_system import init_request, get_logger
 
 async def handle_request():
     # Initialize context
@@ -199,7 +199,7 @@ setup_logging(redact_sensitive=False)
 ### API Request Logger
 
 ```python
-from log_system import get_api_logger
+from orchestrator.log_system import get_api_logger
 
 logger = get_api_logger()
 logger.info("API request", extra={
@@ -213,7 +213,7 @@ logger.info("API request", extra={
 ### Pipeline Component Logger
 
 ```python
-from log_system import get_pipeline_logger
+from orchestrator.log_system import get_pipeline_logger
 
 logger = get_pipeline_logger("stt")  # component: stt, embedding, vector_search, tts, llm
 logger.info("STT processing", extra={"audio_duration": 5.2})
@@ -222,7 +222,7 @@ logger.info("STT processing", extra={"audio_duration": 5.2})
 ### Error Logger
 
 ```python
-from log_system import get_error_logger
+from orchestrator.log_system import get_error_logger
 
 logger = get_error_logger()
 try:
@@ -235,7 +235,7 @@ except Exception as e:
 ### Security Logger
 
 ```python
-from log_system import get_security_logger
+from orchestrator.log_system import get_security_logger
 
 logger = get_security_logger()
 logger.warning("Invalid authentication attempt", extra={
@@ -312,7 +312,7 @@ logger.info("User action", extra={
 
 ```python
 from fastapi import FastAPI, Request
-from log_system import setup_logging, init_request, clear_context, get_logger
+from orchestrator.log_system import setup_logging, init_request, clear_context, get_logger
 
 app = FastAPI()
 setup_logging(level="INFO", log_format="json", log_file="logs/api.log")
@@ -341,7 +341,7 @@ async def logging_middleware(request: Request, call_next):
 
 ```python
 from celery import Task
-from log_system import init_request, clear_context, get_logger
+from orchestrator.log_system import init_request, clear_context, get_logger
 
 class LoggingTask(Task):
     def __call__(self, *args, **kwargs):
@@ -386,7 +386,7 @@ logger = get_logger(__name__)  # Use module name
 trace_id, request_id = init_request()
 
 # Verify trace context is set
-from log_system import get_trace_id
+from orchestrator.log_system import get_trace_id
 print(f"Current trace: {get_trace_id()}")
 ```
 
@@ -424,7 +424,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # After
-from log_system import setup_logging, get_logger
+from orchestrator.log_system import setup_logging, get_logger
 setup_logging(level="INFO", log_format="json")
 logger = get_logger(__name__)
 ```

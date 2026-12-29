@@ -1,352 +1,277 @@
-# IntentFlow Operational Runbook
+# IntentFlow 운영 런북
 
-## System Overview
+> 로컬 또는 단일 서버의 Docker Compose 기준이다. **운영 서버나 공개 URL은 아직 없다.** 구조는 [ARCHITECTURE.md](ARCHITECTURE.md)를 본다.
 
-IntentFlow is a voice-based intent recognition and response system with the following components:
-
-- **FastAPI Application**: Main orchestrator (`app.py`)
-- **Pipeline**: STT → Embedding → Vector Search → Template Render → TTS
-- **Monitoring**: Prometheus + Grafana + AlertManager
-- **Logging**: Structured logging with distributed tracing
-
-## Quick Reference
-
-### Service URLs
-
-```
-Production:
-- API: https://intentflow.production.com
-- Grafana: https://grafana.intentflow.production.com
-- Prometheus: https://prometheus.intentflow.production.com
-
-Staging:
-- API: https://intentflow.staging.com
-- Grafana: https://grafana.intentflow.staging.com
-```
-
-### Key Metrics
-
-| Metric | Threshold | Action |
-|--------|-----------|--------|
-| Error rate | > 5% | Investigate immediately |
-| p95 latency | > 2000ms | Check component timings |
-| LLM fallback rate | > 35% | Review intent coverage |
-| CPU usage | > 80% | Scale up resources |
-| Memory usage | > 85% | Check for memory leaks |
-
-## Common Operations
-
-### 1. Check Service Health
+## 1. 빠른 시작
 
 ```bash
-# Health check
-curl https://intentflow.production.com/health
-
-# Expected response:
-{
-  "ok": true,
-  "service": "IntentFlow Orchestrator",
-  "version": "0.1.0"
-}
+cp .env.sample .env
+openssl rand -hex 32          # 나온 값을 .env의 EDGE_API_KEYS=에 넣는다
+docker compose up -d --build  # weaviate, orchestrator (이미지가 이미 있으면 make up)
+make health                   # jq 필요
 ```
 
-### 2. View Configuration
+앱만 로컬에서 실행하려면:
 
 ```bash
-curl https://intentflow.production.com/config
-
-# Returns non-sensitive config info
+make venv && make deps
+make run                      # uvicorn, 8000 포트, --reload
 ```
 
-### 3. Restart Services
+로컬 실행에서는 `.env`의 `VDB_HOST`를 `http://localhost`로 바꾼다. 기본값 `http://weaviate`는 compose 네트워크 안에서만 통한다.
+
+### 인텐트 적재
+
+**`make seed`는 스텁이다.** `intents/importer.py`는 파일을 검사하고 목록만 출력하며 Weaviate에 아무것도 넣지 않는다. 적재하지 않으면 모든 발화가 LLM으로 넘어간다.
+
+실제로 넣으려면 Weaviate를 띄우고 저장소 루트에서 아래를 실행한다.
 
 ```bash
-# Docker Compose
-docker-compose restart orchestrator
+VDB_HOST=http://localhost PYTHONPATH=. .venv/bin/python - <<'PY'
+from pathlib import Path
+from orchestrator.config import get_config
+from orchestrator.intent_loader import IntentLoader
+from orchestrator.svc_embed import EmbedService
+from orchestrator.svc_vector import VectorService
 
-# Kubernetes
-kubectl rollout restart deployment/intentflow-orchestrator
+vector, embed = VectorService(), EmbedService()
+loader = IntentLoader(vector.engine.client, get_config().vdb.collection)
+loader.create_schema(embed.embedding_dim)
+for path in sorted(Path("orchestrator/intents").glob("*.yaml")):
+    loader.index_all(loader.load_from_yaml(path), embed)
+print(loader.get_stats())
+PY
 ```
 
-### 4. View Logs
+`total_intents`가 25면 정상이다(실제 Weaviate와 임베딩 모델로 확인). 처음에는 임베딩 모델(약 420MB)을 내려받는다. **두 번 실행하면 중복으로 들어간다.** 다시 넣을 때는 `create_schema` 앞에 `loader.clear_collection()`을 추가한다. 이 호출은 컬렉션을 통째로 지운다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때도 다시 적재하고, `orchestrator.eval.intent_coverage`로 모든 등록 발화가 제 인텐트를 찾는지 확인한다([PHASE16_INTENT_MATCHING.md](PHASE16_INTENT_MATCHING.md) 5절). "더워"를 옮긴 Phase 16 이전에 적재한 서버도 다시 적재해야 한다.
+
+벡터의 차원은 `EMB_MODEL_NAME`의 모델이 정한다(기본 모델은 768). `EMB_DIM`은 `/config` 표시용이다. 모델을 바꾸면 컬렉션을 지우고 다시 적재한다. 차원이 다른 채로 검색하면 오류가 나고 응답은 `degraded`가 된다.
+
+### LLM
+
+기본 `docker compose up -d`에는 Ollama가 뜨지 않고 모델도 받지 않는다. 아래 둘 중 하나를 고르고 `.env`의 `LLM_BASE_URL`을 맞춘다. 컨테이너 안의 `localhost`는 컨테이너 자신이므로 쓰지 않는다. 두 방법 모두 11434 포트를 쓰므로 함께 띄우면 뒤에 띄운 쪽이 실패한다.
+
+**호스트 Ollama** (Mac에서 권장. GPU를 쓴다)
 
 ```bash
-# Docker
-docker-compose logs -f orchestrator --tail=100
-
-# Kubernetes
-kubectl logs -f deployment/intentflow-orchestrator --tail=100
-
-# Filter by level
-kubectl logs deployment/intentflow-orchestrator | grep ERROR
+ollama serve                       # 다른 터미널에서
+ollama pull qwen2.5:3b-instruct    # 1.9GB, 처음 한 번
+# .env: LLM_BASE_URL=http://host.docker.internal:11434
 ```
 
-### 5. Check Metrics
+**compose 프로파일** (Mac의 Docker에서는 GPU를 쓰지 못한다)
 
 ```bash
-# Prometheus metrics
-curl https://intentflow.production.com/metrics
-
-# Key metrics to watch:
-# - api_requests_total
-# - api_errors_total
-# - api_request_duration_seconds
-# - intent_matches_total
+docker compose --profile ollama up -d
+docker compose --profile ollama exec ollama ollama pull qwen2.5:3b-instruct
+# .env: LLM_BASE_URL=http://ollama:11434
 ```
 
-## Troubleshooting
+모델은 `ollama-data` 볼륨에 남는다. 내릴 때도 `--profile ollama`를 붙인다. `docker compose --profile ollama down -v`는 모델까지 지운다.
 
-### High Error Rate
+Docker Desktop(arm64)의 컨테이너에서 두 주소로 응답을 받는 것까지 확인했다. 프로파일 컨테이너에서 7B 추론, orchestrator 이미지를 포함한 compose 전체 연결, Linux 호스트는 확인하지 않았다. Linux에서는 `host.docker.internal`이 기본으로 없으므로 `extra_hosts`가 필요할 수 있다.
 
-**Symptoms**: Error rate > 5% for 5+ minutes
+기본 모델은 `qwen2.5:3b-instruct`다. **이미 `.env`에 `LLM_MODEL`이 있으면 그 값이 쓰이므로** 3B로 바꾸려면 직접 고쳐야 한다. `LLM_MODEL=qwen2.5:7b-instruct`로 7B를 쓸 수 있지만, M1 Pro(16GB)에서는 1.2초 상한을 거의 지키지 못해 `/v1/edge/query`의 LLM 답변 대부분이 기본 안내로 바뀐다([실측](PHASE6_MODEL_BUDGET.md)). 3B는 확인 없이 실행되는 동작을 잘못 고를 때가 있다([실측](PHASE7_UNCONFIRMED_ACTIONS.md)). `network_state`가 `DEGRADED`인 요청은 LLM을 부르지 않는다.
 
-**Diagnosis**:
-1. Check Grafana System Overview dashboard
-2. Review error logs: `kubectl logs -f deployment/intentflow | grep ERROR`
-3. Check component health (STT, Vector DB, LLM)
+Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는 기본 안내로 답한다.
 
-**Resolution**:
+## 2. 포트
+
+| 서비스 | 주소 | 기동 파일 |
+|---|---|---|
+| API, `/metrics` | `http://localhost:8000` | `docker-compose.yml` 또는 `make run` |
+| Weaviate | `http://localhost:8080` | `docker-compose.yml` |
+| Prometheus | `http://localhost:9090` | `docker-compose.monitoring.yml` |
+| Grafana | `http://localhost:3000` | 〃 |
+| Alertmanager | `http://localhost:9093` | 〃 |
+
+## 3. 상태 확인
+
 ```bash
-# Check which component is failing
-curl https://intentflow.production.com/metrics | grep errors
-
-# Restart if needed
-kubectl rollout restart deployment/intentflow-orchestrator
+curl -s http://localhost:8000/health    # 프로세스만 확인. Weaviate·LLM 상태는 알 수 없다
+curl -s http://localhost:8000/config
+curl -s http://localhost:8000/metrics | grep edge_
+curl -s http://localhost:8080/v1/.well-known/ready -o /dev/null -w '%{http_code}\n'
 ```
 
-### High Latency
+실제 요청으로 확인한다. "시동 꺼"는 검색과 LLM 없이 `BLOCKED`로 답해야 정상이다.
 
-**Symptoms**: p95 latency > 2000ms
-
-**Diagnosis**:
-1. Check Grafana Pipeline Performance dashboard
-2. Identify slow component (STT, Embedding, Vector Search, TTS, LLM)
-3. Check resource usage (CPU, Memory)
-
-**Resolution**:
 ```bash
-# Check component timings
-kubectl logs deployment/intentflow | grep "duration_ms"
-
-# If LLM is slow:
-# - Check OpenAI API status
-# - Review fallback handler configuration
-
-# If Vector search is slow:
-# - Check Qdrant health
-# - Review collection size
-# - Consider scaling Qdrant
+curl -s http://localhost:8000/v1/edge/query \
+  -H "Authorization: Bearer $EDGE_KEY" -H 'Content-Type: application/json' \
+  -d '{"schema_version":"1.0","request_id":"7c0e5d2a-3b1f-4c8e-9a6d-2f4b8e1c0d35",
+       "session_id":"s_example_0001","utterance":"시동 꺼","escalation_reason":"unknown",
+       "edge_intent":"unknown","edge_confidence":0.3,"network_state":"ONLINE","deadline_ms":2000}'
 ```
 
-### High Fallback Rate
+로그:
 
-**Symptoms**: LLM fallback rate > 35%
-
-**Diagnosis**:
-1. Check intent matching confidence scores
-2. Review recent user queries
-3. Identify missing intents
-
-**Resolution**:
 ```bash
-# Check fallback metrics
-kubectl logs deployment/intentflow | grep fallback_source
-
-# Review intent library
-# Add missing intents to orchestrator/intents/
-# Redeploy with updated intents
+docker compose logs -f orchestrator
+grep <trace_id> orchestrator/logs/orchestrator.log                       # 요청 하나 추적
+grep '"logger": "security.audit"' orchestrator/logs/orchestrator.log     # 차단·Tool 실행
+grep '"logger": "orchestrator.trace"' orchestrator/logs/orchestrator.log # 단계별 시간
 ```
 
-### Vector DB Connection Issues
+`make run`으로 띄웠다면 경로는 `logs/orchestrator.log`다.
 
-**Symptoms**: "VectorServiceError" in logs
+## 4. API 키 관리
 
-**Diagnosis**:
+- `EDGE_API_KEYS`는 쉼표로 구분하고 **기기마다 하나씩** 발급한다: `openssl rand -hex 32`
+- 비어 있으면 `/v1/edge/query`와 `/v1/tools/execute`가 모두 401이고, 기동할 때 경고 로그가 남는다.
+- `VOICE_API_KEYS`도 쉼표 구분 Bearer 키다. 비어 있으면 로컬 웹 테스트 페이지를 위해 `/voice/infer`는 인증 없이 동작하고, 기동할 때 경고 로그가 남는다. 값은 있지만 쓸 키가 없으면(예: `,`) 401로 닫는다. 키를 설정하면 본문을 읽기 전에 인증하고, 401에 `WWW-Authenticate: Bearer`를 보낸다. 외부에 노출하기 전 키를 설정하고 `Authorization: Bearer <키>`를 보내야 한다. 기본 웹 페이지는 이 헤더를 보내지 않는다.
+- **회수**: 해당 키를 `.env`에서 지우고 `docker compose up -d orchestrator`로 컨테이너를 다시 만든다. `docker compose restart`는 바뀐 `.env`를 읽지 않는다.
+- **교체**: 새 키를 추가해 적용하고, 기기를 바꾼 뒤 옛 키를 지운다.
+- `.env`는 커밋하지 않는다(`.gitignore`에 있음). 유출이 의심되면 바로 회수한다.
+
+## 5. 모니터링
+
 ```bash
-# Check Qdrant health
-curl http://qdrant.production.com:6333/health
-
-# Check connection from orchestrator
-kubectl exec -it deployment/intentflow -- curl http://qdrant:6333/health
+docker compose -f docker-compose.monitoring.yml up -d
 ```
 
-**Resolution**:
+- Prometheus는 호스트의 8000 포트에 뜬 API를 수집한다. `http://localhost:9090/targets`에서 `intentflow`가 `UP`인지 본다.
+- Grafana에는 대시보드 4종이 자동 등록된다. 모두 앱이 내보내는 지표만 조회한다. 요청이 없으면 비율 패널은 비어 있고, `process_*`를 쓰는 CPU·메모리 패널은 API를 macOS에서 직접 띄우면 비어 있다. 장애가 아니다.
+- 지표 목록과 패널·규칙의 뜻은 [METRICS_GUIDE.md](monitoring/METRICS_GUIDE.md)에 있다. 없는 지표를 조회하면 `test_monitoring_metrics.py`가 실패한다.
+- 대시보드 JSON은 최상위가 대시보드 객체여야 한다. `{"dashboard": …}`로 감싸면 "Dashboard title cannot be empty" 오류로 등록되지 않는다. `test_grafana_dashboards.py`가 형식을 검사한다.
+- 기본 계정(admin/admin)은 외부에 열기 전에 `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`로 바꾼다.
+
+### 알림이 울리면
+
+**임계값은 모두 잠정값이다.** 실제 트래픽과 SLO가 없어 계약 7.2의 시간 예산과 평가 실측에서 정했다. 근거는 가이드의 "Alerts"에 있다. 5분에 20건이 안 되면 `IntentflowApiDown`만 울린다.
+
+| 알림 | 뜻 | 먼저 볼 것 |
+|---|---|---|
+| `IntentflowApiDown` | 2분째 `/metrics`를 읽지 못한다 | `GET /health`, 컨테이너 상태 |
+| `EdgeServerErrors` | 500·503·504가 5%(critical 10%)를 넘는다 | System Overview의 "Edge Errors by Code", 6절 |
+| `EdgeDegradedAnswers` | 기본 안내로 답한 비율이 30%(critical 60%)를 넘는다 | `EdgeLlmOverBudget`도 울리면 LLM이 느린 것이다. 아니면 LLM 연결 실패나 차량의 `DEGRADED` 요청이 많은 것이다 |
+| `EdgeQuerySlow` | P95가 1.75초를 넘어 마감 2초에 가깝다 | Pipeline Performance에서 느린 단계 |
+| `EdgeLlmOverBudget` | LLM 호출의 30% 이상이 1.2초를 넘는다 | Ollama의 부하와 모델 크기. 동시 요청이 겹치면 넘는다([실측](PHASE15_LLM_LATENCY.md)). `OLLAMA_NUM_PARALLEL`을 늘려도 풀리지 않는다([실측](PHASE14_PARALLEL_AND_INTENTS.md)). 제한(`EDGE_LLM_MAX_IN_FLIGHT`)에 걸려 LLM을 부르지 않은 요청은 여기 들지 않으므로 `edge_llm_busy_total`도 본다 |
+| `EdgeRetrievalSlow` | 임베딩이나 벡터 검색의 P95가 150ms를 넘는다 | Weaviate 상태, API의 CPU |
+
+직접 확인할 때 쓰는 쿼리:
+
+| 확인할 것 | PromQL |
+|---|---|
+| 서버 오류 비율 | `sum(rate(edge_query_errors_total{code=~"INTERNAL\|UNAVAILABLE\|DEADLINE_EXCEEDED"}[5m])) / sum(rate(edge_query_duration_seconds_count[5m]))` |
+| 코드별 오류 | `sum by (code) (increase(edge_query_errors_total[1h]))` |
+| degraded 비율 | `sum(rate(edge_degraded_total[5m])) / sum(rate(edge_query_requests_total[5m]))` |
+| P95 지연 | `histogram_quantile(0.95, sum by (le) (rate(edge_query_duration_seconds_bucket[5m])))` |
+| 느린 단계 | `histogram_quantile(0.95, sum by (le, stage) (rate(edge_stage_duration_seconds_bucket[5m])))` |
+| 차단 사유 | `sum by (reason) (increase(edge_guardrail_blocked_total[1h]))` |
+
+### Alertmanager
+
+`.env`의 값에 따라 컨테이너가 시작할 때 `monitoring/alertmanager/start.sh`가 설정을 고른다.
+
+| 설정한 값 | 알림을 보내는 곳 | 설정 파일 |
+|---|---|---|
+| 없음 | 보내지 않는다. UI(`http://localhost:9093`)에만 보인다 | `alertmanager.no-webhook.yml` |
+| `ALERT_WEBHOOK_URL` | Slack | `alertmanager.yml` |
+| `ALERT_TELEGRAM_BOT_TOKEN`과 `ALERT_TELEGRAM_CHAT_ID` | 텔레그램. `ALERT_WEBHOOK_URL`이 있어도 Slack에는 보내지 않는다 | `alertmanager.telegram.yml` |
+
+텔레그램 값이 하나만 있거나 채팅 ID가 정수가 아니면 로그에 `Telegram is off`를 남기고 Slack 또는 전송 없음으로 뜬다.
+
+**텔레그램으로 바꾸기**
+
+1. 텔레그램에서 `@BotFather`에게 `/newbot`을 보내 봇을 만들고 토큰을 받는다.
+2. 봇을 알림 받을 그룹에 넣거나 봇과 대화를 시작하고, 아무 메시지나 보낸다.
+3. 채팅 ID를 확인한다. `chat.id` 값이고 그룹이면 음수다. `@채널이름`은 쓸 수 없다. 토큰이 셸 기록에 남지 않게 입력받는다.
+
+   ```bash
+   printf 'token: '; read -rs TOKEN; echo
+   printf 'url = "https://api.telegram.org/bot%s/getUpdates"' "$TOKEN" | curl -s -K - | jq '.result[].message.chat.id'
+   unset TOKEN
+   ```
+
+4. `.env`에 두 값을 넣는다. 저장소에 커밋하지 않는다.
+5. 컨테이너를 다시 만들고 `receiver=telegram`인지 본다.
+
+   ```bash
+   docker compose -f docker-compose.monitoring.yml up -d alertmanager
+   docker logs intentflow-alertmanager 2>&1 | grep start.sh
+   ```
+
+6. 시험 알림을 보내 메시지가 오는지 확인한다. 실제 토큰으로는 아직 확인하지 않았다.
+
+   ```bash
+   docker exec intentflow-alertmanager amtool alert add TestAlert severity=warning \
+     --annotation=description="시험 알림" --alertmanager.url=http://localhost:9093
+   ```
+
+되돌리려면 두 값을 비우고 5번을 다시 한다.
+
+- Alertmanager는 설정 파일의 환경변수를 치환하지 않는다(PR #17). 그래서 토큰은 컨테이너의 `/tmp` 파일로 써서 `bot_token_file`로 넘기고, v0.26.0에는 `chat_id_file`이 없어 채팅 ID는 템플릿의 자리표시자를 바꿔 넣는다. 두 파일은 Alertmanager 사용자만 읽을 수 있다.
+- 채팅 ID는 Alertmanager UI의 Status 화면에 보인다. 토큰과 Slack 주소는 보이지 않는다. 9093 포트를 외부에 열지 않는다.
+
+## 6. 장애 대응
+
+| 증상 | 원인 | 조치 |
+|---|---|---|
+| 기동 직후 첫 `/v1/edge/query`가 503 또는 504 | 임베딩 모델을 처음 불러오느라 마감을 넘김 | 모델 로딩이 끝난 뒤 다시 요청한다. 스팬 로그의 `retrieval.embed`가 끝났는지 본다. 자동 예열은 없다 |
+| 200이지만 `degraded: true`, `source: "default"` | 요청이 `DEGRADED`(LLM을 부르지 않는 정상 동작), Ollama 미기동, 모델 없음, 시간 초과(7B에서는 흔하다) | 로그의 "Edge LLM call failed"에서 `error_type`을, "LLM generation failed"에서 원인 예외 종류와 HTTP 상태를 보고 `LLM_BASE_URL`과 Ollama를 확인한다 |
+| `degraded: true`, `source: "llm"` | 검색 실패 | 로그의 "Edge retrieval failed"와 Weaviate의 ready 상태를 확인한다 |
+| 503 `UNAVAILABLE` 지속 | 검색과 LLM이 모두 실패 | 위 두 항목을 확인한다. Weaviate만 살려도 저장 인텐트는 답한다 |
+| 모든 발화가 LLM으로 감 | 인텐트 미적재 | 1절의 적재 명령을 실행한다 |
+| 모든 기기가 401 | `EDGE_API_KEYS` 미설정 | 키를 넣고 컨테이너를 다시 만든다 |
+| 한 기기만 401 | 키가 목록에 없음 | 목록과 `Bearer ` 형식을 확인한다 |
+| `/v1/tools/execute`가 400 | 쓰기 Tool에 `Idempotency-Key` 누락·형식 오류, 또는 슬롯 오류 | 감사 로그의 `reason_code`가 `idempotency_key_invalid`, `slot_invalid`, `invalid_request` 중 무엇인지 본다 |
+| `/v1/tools/execute`가 409 | 확인 없음 또는 키 재사용 | `CONFIRMATION_REQUIRED`는 확인 후 `confirmed: true`로, `IDEMPOTENCY_CONFLICT`는 새 키로 보낸다 |
+| `LLM_PROVIDER=claude-cli`인데 `/v1/edge/query`가 Ollama를 부름 | 정상 동작 | CLI가 1.66~4.00초로 LLM 상한 1.2초를 넘어 일부러 우회한다(`router_edge._llm_service()`) |
+| `LLM_PROVIDER=anthropic` 호출이 항상 실패 | 최신 SDK가 `temperature` 인자를 거부 | 고치지 않은 결함이다(이슈 #12, 하지 않기로 하고 닫음). `ollama`를 쓴다 |
+| "지금 몇 시야"에 `{time_now}`가 그대로 나옴 | 저장 문구와 템플릿 형식 불일치 | 알려진 결함이며 고치지 않았다 |
+
+## 7. 계약 오류 코드
+
+`/v1/edge/query`의 오류다. Edge가 할 말까지 포함한 원문은 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §5.2에 있다.
+
+| HTTP | 코드 | Edge 동작 | 서버에서 볼 것 |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST` | 재전송하지 않음 | Edge의 계약 버전 |
+| 401 | `UNAUTHORIZED` | Cloud 호출 중지, 로컬만 사용 | 키 설정 |
+| 429 | `RATE_LIMITED` | `Retry-After` 동안 중지 | 아직 구현하지 않음 |
+| 500 | `INTERNAL` | 실패로 집계 | "Edge query failed"의 `error_type` |
+| 503 | `UNAVAILABLE` | 실패로 집계 | Weaviate와 LLM |
+| 504 | `DEADLINE_EXCEEDED` | 늦은 응답은 버림 | 단계별 스팬 |
+
+`/v1/tools/execute`의 코드는 [PHASE2_GUARDRAILS.md](PHASE2_GUARDRAILS.md) 3절에 있다.
+
+## 8. 릴리스 체크리스트
+
+`dev`와 `main`의 PR과 push에서는 GitHub Actions(`.github/workflows/ci.yml`)가 모든 테스트와 `make eval-gate`, 알림 규칙의 `promtool check rules`·`test rules`를 실행한다. 이전에 제외했던 레거시 5개 파일도 포함한다.
+
+- [ ] **CI**: PR의 `CI` 검사가 통과했다.
+- [ ] **전체 테스트**: CI와 같은 명령으로 실행하고 기준선과 비교한다.
+
+  ```bash
+  pip install -r orchestrator/requirements-dev.txt
+  PYTHONPATH=.:orchestrator python -m pytest -q -rs orchestrator/tests
+  ```
+
+  Phase 12 브랜치를 Phase 11 머지(`ddb87cc`) 위에 리베이스한 뒤 로컬 Python 3.11에서 **1424 passed, 21 skipped, 0 failed, 0 errors**를 확인했다. 이전 런북의 922와 CI 주석의 914는 오래된 수치라 현재 기준선에 쓰지 않는다. 복구 전 `ddb87cc`의 제외 파일 5개를 각각 실행하면 총 **34 passed, 25 failed, 15 errors, 1 skipped**였다. `test_llm_fallback`은 SDK 모의 경로, `test_fallback_integration`은 설정·전역 서비스 모의, `test_monitoring`은 Prometheus 가족 이름·전역 레지스트리, `test_integration_b3`는 `Mock` 누락, `test_e2e_voice`는 삭제된 `llm` 속성이 원인이었다. 모두 테스트 코드만 복구했다.
+
+  Phase 13에서는 **1431 passed, 33 skipped, 0 failed**다. 늘어난 skip 12건은 `WEAVIATE_TEST_URL`이 있어야 실행되는 `test_real_retrieval.py`다([PHASE13_LOAD_TEST.md](PHASE13_LOAD_TEST.md) 3절). Phase 14에서는 **1436 passed, 34 skipped, 0 failed**다.
+- [ ] **회귀 게이트**: `make eval-gate`가 `GATE PASS`로 끝난다(CI에서도 실행한다).
+- [ ] **계약 검증**: 계약 문서나 `edge_contract.py`를 바꿨다면 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §10의 스크립트를 실행한다.
+- [ ] **비밀값**: 변경 내용에 키, 웹훅 주소, 개인정보가 없다.
+- [ ] **PR**: `dev`를 대상으로 열고, 사람이 검토해 머지한다.
+- [ ] **배포 후**: 3절의 확인 명령을 실행한다.
+
+## 9. 롤백
+
 ```bash
-# Restart Qdrant
-kubectl rollout restart deployment/qdrant
-
-# Verify collection exists
-curl http://qdrant.production.com:6333/collections/intentflow_intents
+git revert -m 1 <머지 커밋>             # 되돌리는 커밋을 PR로 올린다
+docker compose up -d --build orchestrator
 ```
 
-### LLM API Errors
+급하면 이전 커밋을 체크아웃해 이미지를 다시 빌드한다. 컨테이너가 하나뿐이라 교체하는 동안 요청이 끊긴다. 롤링 배포는 없다. 모의 차량 상태와 멱등 키도 사라진다.
 
-**Symptoms**: "OpenAI API error" in logs
+Weaviate 데이터는 `weav-data` 볼륨에 있다. `make clean`은 이 볼륨까지 지우므로 롤백에 쓰지 않는다.
 
-**Diagnosis**:
-```bash
-# Check OpenAI API status
-curl https://status.openai.com
+## 10. 알려진 한계
 
-# Verify API key
-kubectl get secret openai-credentials -o yaml
-```
-
-**Resolution**:
-```bash
-# Rotate API key if needed
-kubectl create secret generic openai-credentials \
-  --from-literal=OPENAI_API_KEY=sk-new-key \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-# Restart orchestrator
-kubectl rollout restart deployment/intentflow-orchestrator
-```
-
-### Memory Leak
-
-**Symptoms**: Memory usage continuously increasing
-
-**Diagnosis**:
-```bash
-# Check memory usage over time
-kubectl top pods | grep intentflow
-
-# Review memory metrics in Grafana
-# Look for memory_usage_bytes trend
-```
-
-**Resolution**:
-```bash
-# Restart service to clear memory
-kubectl rollout restart deployment/intentflow-orchestrator
-
-# If persistent, investigate code:
-# - Check for unclosed connections
-# - Review caching mechanisms
-# - Profile memory usage
-```
-
-## Monitoring & Alerts
-
-### Grafana Dashboards
-
-1. **System Overview**
-   - Request rate and error rate
-   - Latency percentiles (P50, P95, P99)
-   - Active connections
-
-2. **Pipeline Performance**
-   - Component-wise latency breakdown
-   - Throughput analysis
-
-3. **Intent Analytics**
-   - Top matched intents
-   - Confidence distribution
-   - Fallback trends
-
-### Alert Rules
-
-| Alert | Threshold | Severity |
-|-------|-----------|----------|
-| HighErrorRate | >5% for 5min | Critical |
-| HighLatency | p95 >2000ms for 10min | Warning |
-| HighFallbackRate | >35% for 15min | Warning |
-| ServiceDown | Health check fails | Critical |
-| HighCPU | >80% for 10min | Warning |
-| HighMemory | >85% for 5min | Critical |
-
-### Slack Notifications
-
-Alerts are sent to: `#intentflow-alerts`
-
-## Maintenance
-
-### Regular Tasks
-
-**Daily**:
-- Review Grafana dashboards
-- Check error logs
-- Verify alert health
-
-**Weekly**:
-- Review performance trends
-- Analyze intent coverage
-- Update intent library if needed
-
-**Monthly**:
-- Review and rotate API keys
-- Update dependencies
-- Perform security scan
-- Review and optimize resource usage
-
-### Backup & Recovery
-
-**Vector DB Backup**:
-```bash
-# Backup Qdrant collection
-curl -X POST http://qdrant:6333/collections/intentflow_intents/snapshots
-```
-
-**Intent Library Backup**:
-```bash
-# Version controlled in git
-git tag -a v0.1.0 -m "Production release"
-git push origin v0.1.0
-```
-
-## Escalation
-
-### Severity Levels
-
-**P0 (Critical)**:
-- Service down
-- Data loss
-- Security breach
-- Escalate immediately to: Lead Engineer
-
-**P1 (High)**:
-- Error rate > 10%
-- Degraded performance
-- Escalate within 1 hour to: On-call Engineer
-
-**P2 (Medium)**:
-- Moderate performance degradation
-- Non-critical errors
-- Escalate within 4 hours to: Team Lead
-
-**P3 (Low)**:
-- Minor issues
-- Feature requests
-- Handle during business hours
-
-### Contact Information
-
-- **On-call Engineer**: [Slack: @on-call]
-- **Team Lead**: [Slack: @team-lead]
-- **DevOps**: [Slack: #devops-support]
-
-## Emergency Procedures
-
-### Service Outage
-
-1. Check health endpoint
-2. Review Grafana dashboards
-3. Check infrastructure (K8s, Docker)
-4. Review recent deployments
-5. Rollback if necessary
-6. Notify stakeholders
-7. Post-mortem after resolution
-
-### Data Breach
-
-1. Isolate affected systems
-2. Notify security team immediately
-3. Preserve logs and evidence
-4. Follow security incident response plan
-5. Notify affected users if required
-
----
-
-**Last Updated**: 2025-10-26
-**Maintained By**: IntentFlow DevOps Team
+- 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
+- 실제 트래픽의 지연을 재지 않아 SLO가 없고, 알림 임계값은 잠정값이다.
+- **동시 요청에 약하다.** Mac 한 대에서 LLM이 필요한 요청 2건이 동시에 오면 약 78%, 3건이면 약 51%만 LLM 답변을 받고 나머지는 기본 안내를 받는다([PHASE15_LLM_LATENCY.md](PHASE15_LLM_LATENCY.md)). `EDGE_LLM_MAX_IN_FLIGHT`의 기본값 2에서는 넘친 요청이 1.3초 대신 약 0.1초에 안내를 받는다. 0이면 제한이 없다. **이미 `.env`에 0이 있으면 그 값이 쓰인다.** 프로세스마다 따로 센다. 아래는 그 전 프롬프트의 측정이다. 동시 2요청부터 LLM 호출의 86% 이상이 1.2초를 넘었다. HTTP 오류는 나지 않는다. 저장 인텐트 답변은 동시 8요청에서도 유지된다([PHASE13_LOAD_TEST.md](PHASE13_LOAD_TEST.md)). `OLLAMA_NUM_PARALLEL`을 2나 4로 늘려도 동시 2요청에서 LLM 호출의 69% 이상이 1.2초를 넘고, 4는 스왑 쓰기를 일으켰다. 16GB 장비에서는 1을 유지한다([PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md)). 컨테이너로 띄운 API, 네트워크 왕복, 오래 이어지는 부하는 재지 않았다.
+- `/voice/infer`의 Bearer 인증은 `VOICE_API_KEYS`를 설정할 때만 켜진다. 발화 원문과 예외 원문은 로그·500 응답에 남기지 않는다. `/metrics`, `/config`에는 인증이 없다.
+- 전체 목록은 [BLOG_PHASE4_SUMMARY.md](BLOG_PHASE4_SUMMARY.md)의 "남은 과제"에 있다.

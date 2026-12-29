@@ -6,6 +6,7 @@ Implements cosine similarity-based nearest neighbor search with configurable
 thresholds and top-k filtering.
 """
 
+import json
 import weaviate
 import numpy as np
 from typing import List, Dict, Optional, Tuple
@@ -13,6 +14,35 @@ from dataclasses import dataclass
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def stored_class_name(name: str) -> str:
+    """
+    Return the name Weaviate stores and reports for a collection.
+
+    The server upper-cases the first letter ("intents" -> "Intents") and the
+    client does the same for requests, but responses carry the stored name.
+    """
+    return name[:1].upper() + name[1:]
+
+
+def decode_action(action):
+    """Restore an action that IntentLoader stored as JSON text."""
+    if not isinstance(action, str):
+        return action
+    try:
+        return json.loads(action)
+    except ValueError:
+        logger.warning(f"Ignoring action that is not valid JSON: {action!r}")
+        return None
+
+
+def normalize_utterance(text: str) -> str:
+    """The form in which an utterance is compared with the registered ones.
+
+    STT ends sentences with punctuation, which the examples in the intent files lack.
+    """
+    return " ".join(text.split()).strip(" .,!?~").lower()
 
 
 @dataclass
@@ -67,16 +97,23 @@ class VectorSearchEngine:
         query_vector: np.ndarray,
         top_k: int = 5,
         threshold: float = 0.0,
-        filters: Optional[Dict] = None
+        filters: Optional[Dict] = None,
+        query_text: Optional[str] = None
     ) -> List[SearchResult]:
         """
         Perform vector similarity search.
+
+        An intent is stored as the mean vector of its utterances, so a short utterance can
+        be nearer to another intent than to its own. With `query_text`, the intent that has
+        this very utterance registered comes first, with score 1.0
+        (docs/PHASE16_INTENT_MATCHING.md).
 
         Args:
             query_vector: Query embedding vector (numpy array)
             top_k: Maximum number of results to return
             threshold: Minimum similarity score threshold (0.0 to 1.0)
             filters: Optional metadata filters
+            query_text: The utterance that query_vector encodes
 
         Returns:
             List of SearchResult objects sorted by score (descending)
@@ -120,33 +157,20 @@ class VectorSearchEngine:
 
             # Parse results
             results = []
-            if "data" in response and "Get" in response["data"]:
-                items = response["data"]["Get"].get(self.collection, [])
+            for item in self._items(response):
+                # Extract score (certainty = 1 - distance/2 for cosine)
+                distance = item.get("_additional", {}).get("distance", 1.0)
+                certainty = item.get("_additional", {}).get("certainty", 0.0)
 
-                for item in items:
-                    # Extract score (certainty = 1 - distance/2 for cosine)
-                    distance = item.get("_additional", {}).get("distance", 1.0)
-                    certainty = item.get("_additional", {}).get("certainty", 0.0)
-                    score = certainty  # Use certainty as score
+                # Apply threshold filter
+                if certainty >= threshold:
+                    results.append(self._to_result(item, certainty, distance))
 
-                    # Apply threshold filter
-                    if score < threshold:
-                        continue
-
-                    # Extract metadata
-                    metadata = {
-                        "utterances": item.get("utterances", []),
-                        "reply_template": item.get("reply_template", ""),
-                        "action": item.get("action")
-                    }
-
-                    result = SearchResult(
-                        intent_id=item.get("intent_id", "unknown"),
-                        score=float(score),
-                        metadata=metadata,
-                        distance=float(distance)
-                    )
-                    results.append(result)
+            if query_text is not None:
+                registered = self._find_registered(query_text, filters)
+                if registered:
+                    results = [r for r in results if r.intent_id != registered.intent_id]
+                    results.append(registered)
 
             # Sort by score descending and limit to top_k
             results.sort(key=lambda x: x.score, reverse=True)
@@ -158,6 +182,54 @@ class VectorSearchEngine:
         except Exception as e:
             logger.error(f"Vector search failed: {e}")
             raise RuntimeError(f"Search failed: {e}")
+
+    def _items(self, response: Dict) -> List[Dict]:
+        """The objects of this collection in a Get response.
+
+        Weaviate answers a failed query with null instead of a list. Reading that raises,
+        so that an error does not look like "no match".
+        """
+        by_class = {
+            stored_class_name(name): objects
+            for name, objects in response.get("data", {}).get("Get", {}).items()
+        }
+        return by_class.get(stored_class_name(self.collection), [])
+
+    @staticmethod
+    def _to_result(item: Dict, score: float, distance: float) -> SearchResult:
+        return SearchResult(
+            intent_id=item.get("intent_id", "unknown"),
+            score=float(score),
+            metadata={
+                "utterances": item.get("utterances", []),
+                "reply_template": item.get("reply_template", ""),
+                "action": decode_action(item.get("action"))
+            },
+            distance=float(distance)
+        )
+
+    def _find_registered(
+        self, query_text: str, filters: Optional[Dict]
+    ) -> Optional[SearchResult]:
+        """The intent that has this utterance registered, however far its mean vector is."""
+        wanted = normalize_utterance(query_text)
+        if not wanted:
+            return None
+        # Weaviate compares words, not the whole text, so this only narrows the candidates.
+        where = {"path": ["utterances"], "operator": "Equal", "valueText": wanted}
+        if filters:
+            where = {"operator": "And", "operands": [where, filters]}
+        response = (
+            self.client.query
+            .get(self.collection, ["intent_id", "utterances", "reply_template", "action"])
+            .with_where(where)
+            .with_limit(100)
+            .do()
+        )
+        for item in self._items(response):
+            if wanted in map(normalize_utterance, item.get("utterances") or []):
+                return self._to_result(item, 1.0, 0.0)
+        return None
 
     def search_with_reranking(
         self,
@@ -227,9 +299,9 @@ class VectorSearchEngine:
 
             # Try to get schema to verify collection exists
             schema = self.client.schema.get()
-            classes = [c["class"] for c in schema.get("classes", [])]
+            classes = [stored_class_name(c["class"]) for c in schema.get("classes", [])]
 
-            if self.collection not in classes:
+            if stored_class_name(self.collection) not in classes:
                 return False, f"Collection '{self.collection}' not found"
 
             return True, "OK"

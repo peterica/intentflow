@@ -14,6 +14,7 @@ items:
       - "헬로"
       - "반갑습니다"
       - "하이루"
+      - "하이하이"
     reply_template: "안녕하세요! 무엇을 도와드릴까요?"
     metadata:
       category: "greetings"
@@ -28,7 +29,7 @@ items:
       - "바이"
       - "나중에 봐"
       - "그럼 이만"
-      - "끝"
+      - "바이바이"
     reply_template: "안녕히 가세요. 좋은 하루 되세요!"
     metadata:
       category: "greetings"

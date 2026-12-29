@@ -11,6 +11,7 @@ Tests the complete vector search pipeline including:
 import pytest
 import numpy as np
 import weaviate
+from unittest.mock import Mock
 from pathlib import Path
 from orchestrator.vector_search import VectorSearchEngine
 from orchestrator.intent_loader import IntentLoader

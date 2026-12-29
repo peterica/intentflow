@@ -26,10 +26,12 @@
 
 ### 1. Authentication & Authorization
 
-**Current State**: ⚠️ Basic (No authentication implemented)
+**Current State**: ⚠️ Basic. `/v1`은 `EDGE_API_KEYS`를 요구하고 `/voice/infer`는 `VOICE_API_KEYS` 설정 시 Bearer 키를 요구한다. 음성 API는 로컬 웹 데모 호환을 위해 기본 설정에서 열린다.
+
+음성 전사 원문은 파이프라인·LLM 폴백·캐시 적중 로그에 남기지 않는다. 서버 오류 응답과 오류 로그에는 예외 타입 또는 고정 메시지만 남긴다. `/metrics`·`/config`에는 인증이 없다.
 
 **Recommendations**:
-- [ ] Implement API key authentication
+- [x] Implement API key authentication for `/v1` and opt-in `/voice/infer`
 - [ ] Add JWT-based authentication for multi-user scenarios
 - [ ] Implement role-based access control (RBAC)
 
@@ -113,8 +115,7 @@ async def voice_infer(req: VoiceInferRequest):
 
 **Implemented**:
 - API keys stored in `.env` (not committed to git)
-- `.env.example` provided as template
-- Docker secrets support
+- `.env.sample` provided as template
 
 **Best Practices**:
 - ✅ No hardcoded secrets in code

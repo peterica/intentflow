@@ -1,6 +1,7 @@
 global:
   resolve_timeout: 5m
-  slack_api_url: '${ALERT_WEBHOOK_URL}'
+  # Written from ALERT_WEBHOOK_URL at startup (start.sh)
+  slack_api_url_file: /tmp/slack_api_url
 
 # Route tree for alerts
 route:

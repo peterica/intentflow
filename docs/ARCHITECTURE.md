@@ -9,7 +9,7 @@
 | 하는 일 | 음성 인식, 1차 분류, 재확인, **차량 명령 실행**, 음성 합성 | Edge가 처리하지 못한 발화의 해석과 검증 |
 | 하지 않는 일 | 오디오를 밖으로 보내기 | 차량 명령 실행, 재확인 대기 상태 저장 |
 | 입력 | 운전자 음성 | Edge STT가 만든 텍스트 |
-| 분류 대상 | 차량 intent 6종 + `unknown` | 위 6종 액션 + 정보 질문 |
+| 분류 대상 | 차량 intent 6종 + `unknown` | 위 6종과 `fan_set`·`defrost_set` 액션 + 정보 질문 |
 
 Edge는 결과가 `unknown`이거나, 점수가 낮거나(`low_confidence`), 명령이 둘 이상일 때(`complex`)만 Cloud를 부른다.
 
@@ -79,7 +79,7 @@ STT, 임베딩, 벡터 DB, TTS는 처음 쓸 때 생성된다. 그래서 모델�
 
 | 상황 | 응답 |
 |---|---|
-| LLM만 실패·시간 초과 | 200, `source: "default"`, `degraded: true` |
+| LLM만 실패·시간 초과 | 200, `source: "default"`, `degraded: true`. 정보 답변은 제한 시간까지 끝난 문장이 있으면 그것만 답한다 |
 | 검색만 실패 | LLM 답변, `degraded: true` |
 | 검색과 LLM 모두 실패 | 503 `UNAVAILABLE` |
 | `deadline_ms` 초과 | 504 `DEADLINE_EXCEEDED` |
@@ -106,7 +106,7 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 | 등급 | 대상 | 응답 |
 |---|---|---|
 | `READ` | 정보 답변, 되묻기 | `action: null`. 되물을 때는 `follow_up: clarify` |
-| `SAFE_ACTION` | `aircon_set`, `media_play`, `seat_heat`, `radio_tune` | 바로 실행할 수 있는 액션 |
+| `SAFE_ACTION` | `aircon_set`, `media_play`, `seat_heat`, `radio_tune`, `fan_set`, `defrost_set` | 바로 실행할 수 있는 액션 |
 | `CONFIRM_ACTION` | `nav_destination`, `phone_call`, 또는 힌트가 이 등급인 액션 | `follow_up: confirm`, 10초(`FOLLOW_UP_EXPIRES_IN_S`) |
 | `BLOCKED` | 주행·잠금 제어, 규칙 우회, 허용 목록 밖 액션 | `action: null`. 확인으로도 풀 수 없음 |
 
@@ -121,9 +121,9 @@ Edge가 상황별로 할 말과 재시도 금지 규칙은 계약 §5.2에 있�
 
 | Tool | 종류 | 최소 등급 | 확인 | `Idempotency-Key` |
 |---|---|---|---|---|
-| `aircon_set`, `media_play`, `seat_heat`, `radio_tune` | 쓰기 | `SAFE_ACTION` | 힌트가 `CONFIRM_ACTION`일 때만 | 필수 |
+| `aircon_set`, `media_play`, `seat_heat`, `radio_tune`, `fan_set`, `defrost_set` | 쓰기 | `SAFE_ACTION` | 힌트가 `CONFIRM_ACTION`일 때만 | 필수 |
 | `nav_destination`, `phone_call` | 쓰기 | `CONFIRM_ACTION` | 필수 | 필수 |
-| `vehicle_status`, `weather_now` | 읽기 | `READ` | 불필요 | 불필요 |
+| `vehicle_status`, `weather_now`, `schedule_now` | 읽기 | `READ` | 불필요 | 불필요 |
 
 같은 세션에서 같은 키로 같은 요청이 오면 한 번만 적용하고 저장한 결과를 돌려준다. 같은 키로 다른 요청이 오면 409 `IDEMPOTENCY_CONFLICT`다. 키는 `TOOL_IDEMPOTENCY_TTL_S`(기본 300초) 뒤 만료된다.
 

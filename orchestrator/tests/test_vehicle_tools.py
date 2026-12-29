@@ -148,10 +148,11 @@ def assert_error(response, status, code):
 
 # --- Registry ------------------------------------------------------------------
 
-def test_registry_is_the_contract_plus_two_read_tools():
+def test_registry_is_the_contract_plus_three_read_tools():
     tools = vehicle_tools.TOOLS
     assert {n for n, t in tools.items() if t.kind == "write"} == set(SLOT_MODELS)
-    assert {n for n, t in tools.items() if t.kind == "read"} == {"vehicle_status", "weather_now"}
+    assert {n for n, t in tools.items() if t.kind == "read"} == {
+        "vehicle_status", "weather_now", "schedule_now"}
     assert {n for n, t in tools.items() if t.min_risk_grade == "CONFIRM_ACTION"} == ALWAYS_CONFIRM
     assert all(tool.idempotent and 0 < len(tool.result_text) <= 200 for tool in tools.values())
 
@@ -206,6 +207,9 @@ def test_unreadable_body(client, content, content_type):
     ("aircon_set", {}), ("aircon_set", {"temp": 99}), ("aircon_set", {"temp": 24, "x": 1}),
     ("media_play", {}), ("seat_heat", {"seat": "driver"}), ("radio_tune", {"station": " "}),
     ("nav_destination", {"dest": " "}), ("vehicle_status", {"x": 1}),
+    ("fan_set", {}), ("fan_set", {"level": 0}), ("fan_set", {"level": 6}), ("fan_set", {"level": "3"}),
+    ("fan_set", {"level": True}), ("defrost_set", {"power": "on"}), ("defrost_set", {"position": "front"}),
+    ("defrost_set", {"position": "side", "power": "on"}), ("schedule_now", {"day": "today"}),
 ])
 def test_invalid_slots(client, audit, name, slots):
     before = state(client)
@@ -231,6 +235,9 @@ def test_unexpected_error_hides_its_message(client, monkeypatch, caplog):
     ("seat_heat", {"seat": "driver", "power": "on"}, "seats", {"driver": "on", "passenger": "off"}),
     ("radio_tune", {"freq": 91.9}, "radio", {"freq": 91.9, "station": None}),
     ("radio_tune", {"station": "교통방송"}, "radio", {"freq": None, "station": "교통방송"}),
+    ("fan_set", {"level": 3}, "fan", {"level": 3}),
+    ("fan_set", {"level": "auto"}, "fan", {"level": "auto"}),
+    ("defrost_set", {"position": "rear", "power": "on"}, "defrost", {"front": "off", "rear": "on"}),
 ])
 def test_safe_write_tool_changes_only_its_part(client, name, slots, part, expected):
     before = state(client)
@@ -281,7 +288,7 @@ def test_blocked_tool(client, audit, name, changes, reason):
     assert record["tool_name"] == (None if reason == "unknown_tool" else name)
 
 
-@pytest.mark.parametrize("name", ["vehicle_status", "weather_now"])
+@pytest.mark.parametrize("name", ["vehicle_status", "weather_now", "schedule_now"])
 def test_read_tool_needs_no_key_and_changes_nothing(client, audit, name):
     execute(client)
     before = state(client)

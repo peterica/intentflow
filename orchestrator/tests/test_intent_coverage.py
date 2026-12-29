@@ -8,6 +8,7 @@ from orchestrator.eval import intent_coverage
 from orchestrator.vector_search import normalize_utterance
 
 HELD_OUT = intent_coverage.INTENTS_DIR.parent / "eval" / "phase14_held_out_utterances.yaml"
+HELD_OUT_PHASE20 = HELD_OUT.with_name("phase20_held_out_utterances.yaml")
 
 
 def load(path):
@@ -37,7 +38,7 @@ def test_hot_is_not_a_request_for_more_heat():
 
 
 def test_held_out_utterances_cover_every_intent_and_are_not_registered():
-    held_out, intents = load(HELD_OUT), stored()
+    held_out, intents = [*load(HELD_OUT), *load(HELD_OUT_PHASE20)], stored()
     assert {i["intent_id"] for i in held_out} == {i["intent_id"] for i in intents}
     registered = {u for i in intents for u in i["utterances"]}
     assert not registered & {u for i in held_out for u in i["utterances"]}

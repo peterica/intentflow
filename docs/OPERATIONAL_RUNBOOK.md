@@ -30,7 +30,7 @@ make run                      # uvicorn, 8000 포트, --reload
 VDB_HOST=http://localhost make reseed ARGS="--apply --smoke"
 ```
 
-`now in the collection: 25`와 `133/133`이 나오면 정상이다. 처음에는 임베딩 모델(약 420MB)을 내려받는다. 두 번 실행해도 중복되지 않는다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때와 "더워"를 옮긴 Phase 16 이전에 적재한 서버도 다시 적재한다. 옵션과 실패할 때의 동작은 [PHASE17_DEPLOY_VERIFICATION.md](PHASE17_DEPLOY_VERIFICATION.md) 3절에 있다.
+`now in the collection: 28`과 `149/149`가 나오면 정상이다. 처음에는 임베딩 모델(약 420MB)을 내려받는다. 두 번 실행해도 중복되지 않는다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때와 "더워"를 옮긴 Phase 16 이전에 적재한 서버도 다시 적재한다. **Phase 20에서 인텐트 3개(바람 세기, 성에 제거, 일정)와 발화 16개가 늘었으므로 이전에 적재한 서버는 모두 다시 적재한다.** 옵션과 실패할 때의 동작은 [PHASE17_DEPLOY_VERIFICATION.md](PHASE17_DEPLOY_VERIFICATION.md) 3절에 있다.
 
 벡터의 차원은 `EMB_MODEL_NAME`의 모델이 정한다(기본 모델은 768). `EMB_DIM`은 `/config` 표시용이다. 모델을 바꾸면 컬렉션을 지우고 다시 적재한다. 차원이 다른 채로 검색하면 오류가 나고 응답은 `degraded`가 된다.
 
@@ -69,6 +69,8 @@ Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는
 | 환경변수 | 기본 | 뜻 |
 |---|---|---|
 | `EDGE_SESSION_TTL_S` | `60` | 마지막 액션 뒤 문맥을 보관하는 시간(초). `0`이면 문맥을 쓰지 않는다. 음수나 숫자가 아닌 값이면 앱이 시작하지 않는다(`make preflight`가 먼저 잡는다) |
+
+정보 답변이 1.2초를 넘기면 그때까지 끝난 문장만 답한다. 그런 요청은 `edge.query` 스팬에 `llm_partial: true`가 있고, "Edge LLM call failed" 경고(`TimeoutError` 또는 `LLMTimeoutError`)도 그대로 남는다.
 
 후속 발화 해석이 의심되면 `0`으로 바꾸고 다시 띄운다. 그러면 모든 발화를 따로 해석한다. 문맥으로 답한 요청은 `edge.query` 스팬에 `context_follow_up`(`skip`, `adjust`, `undo`, `again`, `cancel`)이 있다. 값과 발화는 남지 않는다. `Edge context not read`나 `Edge context not kept` 경고는 문맥 처리가 실패해 문맥 없이 답했다는 뜻이다.
 

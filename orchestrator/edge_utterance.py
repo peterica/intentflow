@@ -7,7 +7,7 @@ several commands rather than one, and a value that was not asked for rather than
 """
 
 import re
-from typing import Optional
+from typing import Optional, Union
 
 # --- Several commands ------------------------------------------------------------
 
@@ -37,7 +37,9 @@ _TIME_LIMIT = re.compile(rf"{_NUMBER_WORD}\s*(?:시간|시|분)(?:\s*반)?\s*까
 # The control that each group of words names. A radio and music share one, because
 # "라디오에서 음악 틀어줘" is one command.
 _CONTROLS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in {
-    "aircon": r"에어\s?[컨콘]|냉방|난방|(?<!시트)(?<!시트\s)(?<!좌석\s)히터|(?<!열선\s)(?<!시트\s)온도",
+    "aircon": r"에어\s?[컨콘]|냉방|난방|(?<!시트)(?<!시트\s)(?<!좌석\s)히터|(?<!열선\s)(?<!시트\s)온도"
+              r"|풍량|송풍|바람\s*세기",
+    "defrost": r"성에|서리\s*제거|김\s*서림|디프로스트|(?:앞|뒷|뒤)\s?유리\s*열\s?선",
     "audio": r"라디오|주파수|채널|방송(?!국)|(?<![a-z])fm|에프엠"
              r"|(?:음악|노래|뮤직|재즈|클래식|발라드|팝송|힙합|트로트|(?:다음|이전|한)\s?곡|(?<![가-힣])곡).*(?:틀|재생|들려|들으|듣|켜|꺼|끄|멈|정지|중지|중단|넘[겨기])"
              # Without a word for music: "재생 중지", "일시정지". Not "에어컨 일시정지".
@@ -95,7 +97,7 @@ def two_requests(utterance: str, name: str, slots: dict) -> bool:
     22도로 맞춰줘") does not count, nor do two verbs in a row ("바꿔 틀어줘"), unless one
     of them stops something ("넘겨 일시정지해줘").
     """
-    if name not in ("aircon_set", "media_play", "radio_tune", "seat_heat"):
+    if name not in ("aircon_set", "media_play", "radio_tune", "seat_heat", "fan_set", "defrost_set"):
         return False
     text = _MEDIA_ASIDE.sub(" ", utterance)
     for match in _CLAUSE_REQUEST.finditer(text):
@@ -105,7 +107,7 @@ def two_requests(utterance: str, name: str, slots: dict) -> bool:
             continue
         if "off" not in kinds and _REQUEST_VERB.match(rest):
             continue
-        if kinds == {"on", "set"} and ("temp" in slots or name == "radio_tune"):
+        if kinds == {"on", "set"} and ("temp" in slots or name in ("radio_tune", "fan_set")):
             continue  # the value implies that it is on
         return True
     return False
@@ -129,6 +131,10 @@ def several_commands(utterance: str, name: str, slots: dict) -> bool:
         return True
     if two_requests(utterance, name, slots):
         return True
+    if name == "fan_set" and requested_numbers(text, "temp"):  # "22도에 바람 3단계로"
+        return True
+    if name == "defrost_set":  # the heating wires of the rear glass are not those of a seat
+        text = _GLASS_WIRES.sub(" ", text)
     # A place or a person can be called after a control: "에어컨 수리점으로 안내해줘".
     for key in ("dest", "target"):
         if slots.get(key):
@@ -138,6 +144,7 @@ def several_commands(utterance: str, name: str, slots: dict) -> bool:
     named.add({
         "aircon_set": "aircon", "media_play": "audio", "radio_tune": "audio",
         "seat_heat": "seat", "phone_call": "phone", "nav_destination": "navigation",
+        "fan_set": "aircon", "defrost_set": "defrost",
     }[name])
     return len(named) > 1
 
@@ -364,7 +371,9 @@ _COMMON_WORDS = """
 시켜 하던 잠깐 잠시 계속 이어서 전원 다음 다음에 뒤 뒤에 후 후에 싶어 싶어요 부탁 할게 놓고 두고
 """.split()
 _CONTROL_WORDS = {name: words.split() for name, words in {
-    "aircon": "에어컨 에어콘 냉방 난방 온도 실내 도 올려 올리고 내려 내리고 높여 낮춰 낮추고 까지",
+    "aircon": "에어컨 에어콘 냉방 난방 온도 실내 도 올려 올리고 내려 내리고 높여 낮춰 낮추고 까지 "
+              "바람 세기 풍량 송풍 단계 단 자동 오토 최대 최소 세게 약하게",
+    "defrost": "앞유리 뒷유리 뒤유리 유리 창 앞 뒤 쪽 성에 서리 김 서림 김서림 습기 제거 없애 없애고 기능 디프로스트 열선",
     "seat": "운전석 조수석 보조석 열선 열썬 엉뜨 시트 좌석 히터",
     "audio": "음악 노래 뮤직 곡 재생 중 중인 듣던 나오는 일시 정지 중지 멈춰 멈추고 멈추면서 멈춘 들려 들으면서 듣고 들을래 넘겨 넘기고 이전 끝 까지 "
              "신나는 조용한 잔잔한 재즈 클래식 발라드 팝송 힙합 트로트 댄스 "
@@ -376,6 +385,7 @@ _ALL_WORDS = _COMMON_WORDS + sum(_CONTROL_WORDS.values(), [])
 _ACTION_CONTROL = {
     "aircon_set": "aircon", "media_play": "audio", "radio_tune": "audio",
     "seat_heat": "seat", "phone_call": "phone", "nav_destination": "navigation",
+    "fan_set": "aircon", "defrost_set": "defrost",
 }
 _ON = re.compile(r"켜|켠|켤|틀|튼")
 _OFF = re.compile(r"꺼|끄|끈|끌")
@@ -436,6 +446,8 @@ def single_command(utterance: str, name: str, slots: dict) -> bool:
         ):
             return False
     words = _COMMON_WORDS + _CONTROL_WORDS[control]
+    if name == "fan_set":
+        return _consists_of(text, words, True) and fan_level_named(text) == slots["level"]
     slot = "temp" if name == "aircon_set" else "freq"
     if slot in slots:
         return _consists_of(text, words, True) and requested_numbers(text, slot) == {float(slots[slot])}
@@ -483,7 +495,7 @@ _ADJUST = (
     r"(?:(?:맞춰|돌려|바꿔|올려|내려|높여|낮춰|줄여|키워|(?:설정|조정|조절|변경|전환|연결|해제)\s*해)" + _ASKED +
     r"|(?:맞추|돌리|바꾸|올리|내리|높이|낮추|줄이|키우|(?:설정|조정|조절|변경|전환|연결|해제)\s*하)(?:고|면서)(?=\s|$))"
 )
-# None of the six commands uses these verbs, so the object need not be known: "글로브박스 열어".
+# None of the known commands uses these verbs, so the object need not be known: "글로브박스 열어".
 _FOREIGN = (
     r"(?:(?<![가-힣])(?:열어|닫아|접어|펴|펼쳐|쳐|닦아|잠가|잠궈|만져|눌러|눕혀|젖혀|뿌려|"
     r"(?:예약|주문|결제|녹음|녹화|촬영|충전|제거)\s*해)" + _ASKED +
@@ -495,7 +507,7 @@ _FOREIGN_REQUEST = re.compile(r"(?<!지도\s)(?<!지도를\s)(?<!내비\s)(?<!�
 _UNSUPPORTED = (
     r"(?:창문|차창|[선썬]루프|와이퍼|트렁크|비상등|비상\s?깜빡이|깜빡이|방향\s?지시등|실내등|무드등|독서등|안개등|"
     r"전조등|상향등|하향등|미등|헤드라이트|라이트|조명|볼륨|음량|소리(?!로|\s*(?:켜|꺼|끄))|블루투스|와이파이|글로브\s?박스|콘솔\s?박스|"
-    r"(?:사이드|백|룸)\s?미러|앞\s?유리|뒷\s?유리|성에|워셔액|커튼|블라인드|선바이저|등받이|의자|통풍\s?시트|"
+    r"(?:사이드|백|룸)\s?미러|앞\s?유리|뒷\s?유리|워셔액|커튼|블라인드|선바이저|등받이|의자|통풍\s?시트|"
     r"안마|마사지|공기\s?청정기|블랙박스|주유구|충전구|화면|디스플레이|밝기|속도|서스펜션|문자|메시지|카톡)"
 )
 # The object and its verb: "선루프 좀 만져", "볼륨을 두 칸만 올려", "조명 파란색으로 바꿔".
@@ -520,7 +532,7 @@ _OBJECT_REQUEST = re.compile(
 _NO_OBJECT = re.compile(
     r"(?:게|히|면|서|고|니까|는데|은데|네|지|로|줘|야|에|만|요|같이|많이|이따가?|나중|[이그저]?(?:거|것|걸|건)|전부|모두|둘|하나|최대|최소|세기|단계?|때|뒤|후)$"
 )
-# Other words for the six commands, and what they play. The last part: KBS, MBC, tbn, YTN.
+# Other words for the known commands, and what they play. The last part: KBS, MBC, tbn, YTN.
 _RELATED = re.compile(
     r"풍량|풍향|[내네]비|지도|길|플레이\s*리스트|리스트|목록|앨범|가요|팝|pop|뉴스|[bcekmsty][bt][csn]", re.IGNORECASE
 )
@@ -536,7 +548,7 @@ def _clauses(text: str) -> list[str]:
 
 def unsupported_request(utterance: str) -> bool:
     """
-    True if a part of the utterance asks for something outside the six commands.
+    True if a part of the utterance asks for something outside the known commands.
 
     Only for utterances that the edge reports as "complex". It reads the plain wordings
     only. Anything else goes on to the model, whose answer edge_policy.decide checks.
@@ -545,6 +557,7 @@ def unsupported_request(utterance: str) -> bool:
         return False
     # A place or a person may be called after anything: "조명 가게로 안내해줘".
     text = _PERSON.sub(" ", _PLACE.sub(" ", utterance))
+    text = _DEFROST_REQUEST.sub(" ", text)  # its verb and its glass are on the lists below
     for clause in _clauses(text):
         if _ASKS_HOW.search(clause):
             continue
@@ -647,6 +660,89 @@ def requested_numbers(utterance: str, slot: str) -> set[float]:
     return numbers
 
 
+# --- Fan and defroster -----------------------------------------------------------
+
+# How a request ends. "제거했어?", "3단계로 하면 시끄러워" and "성에 제거제 어디서 사" do not.
+_ASKS_FOR_IT = re.compile(
+    r"(?:줘|주세요|주십시오|줄래|주라|줄\s?수\s?있(?:어|나|니|을까)|부탁(?:해|드려|드릴게|합니다|드립니다)?|"
+    r"켜|꺼|틀어|맞춰|설정|해|없애|제거|(?:단계|단|자동|최대|최소)(?:으?로)?)요?[\s.,!?~]*$"
+)
+_GLASS_WIRES = re.compile(r"(?:앞|뒷|뒤)\s?유리\s*열\s?선")
+_FAN = r"바람|풍량|송풍|(?<![가-힣])팬(?![가-힣]*팅)"
+_FAN_NAMED = re.compile(_FAN)
+_LEVEL_UNIT = re.compile(r"\s*(?:단계|단(?!계|[가-힣]*[지체풍]))")
+# "3단계로", "3단계 켜줘", "3단계". Not the relative "2단계 올려줘" or "2단계 더".
+_LEVEL_WANTED = re.compile(r"\s*(?:(?:으?로|에)(?=\s|$|[.,!?맞해틀켜설])|(?:켜|틀어|맞춰|설정|해(?=\s?줘|\s|$)|[\s.,!?~]*$))")
+_FAN_AUTO = re.compile(r"자동|오토")
+_FAN_EXTREMES = {
+    5: re.compile(r"최대|최고|(?:제일|가장)\s*(?:세|강)"), 1: re.compile(r"최소|최저|(?:제일|가장)\s*약"),
+}
+
+
+def fan_level_named(utterance: str) -> Union[int, str, None]:
+    """The one fan level (1 to 5 or "auto") that the utterance asks for, or None."""
+    if not _ASKS_FOR_IT.search(utterance):
+        return None
+    text = _SPLIT_NUMBER.sub("", utterance)
+    levels: set[Union[int, str]] = set()
+    for match in _NUMBER.finditer(text):
+        after = text[match.end():]
+        unit = _LEVEL_UNIT.match(after)
+        if unit is None or match[0] == "일" and not after.lstrip().startswith("단계"):  # "일단"
+            continue
+        if _value(match) not in (1, 2, 3, 4, 5):
+            return None
+        if _NOT_REQUESTED.match(after, unit.end()):  # "3단계 말고"
+            continue
+        if not _LEVEL_WANTED.match(after, unit.end()):
+            return None
+        levels.add(int(_value(match)))
+    if _FAN_NAMED.search(text):
+        levels.update(level for level, pattern in _FAN_EXTREMES.items() if pattern.search(text))
+        if _FAN_AUTO.search(text):
+            levels.add("auto")
+    return levels.pop() if len(levels) == 1 else None
+
+
+_FAN_STRENGTH = re.compile(rf"(?:{_FAN}).*(?:세기|세게|쎄게|강하게|강풍|약하게|약풍|줄여|키워|올려|내려|높여|낮춰|자동|오토|최대|최소|\d\s*단)|풍량")
+
+
+def fan_not_aircon(utterance: str) -> bool:
+    """True if only the strength of the fan is meant: no temperature and no switching on or off."""
+    return bool(
+        _FAN_STRENGTH.search(utterance) and not requested_numbers(utterance, "temp")
+        and not re.search(r"온도|켜|켠|꺼|끄", utterance)
+    )
+
+
+def fan_level_lost(utterance: str) -> bool:
+    """True if an air conditioner action leaves out a fan level: "에어컨 3단계로 켜줘"."""
+    return fan_level_named(utterance) is not None
+
+
+_FROST = r"성에|서리(?!면|\s*내)|김\s*서림|디프로스트"
+_DEFROST_REQUEST = re.compile(
+    r"(?:(?:앞|뒷|뒤)\s?(?:쪽\s?)?유리(?:창)?(?:에|의)?\s*(?:좀\s*)?(?:낀\s*)?)?"
+    rf"(?:{_FROST}|습기)(?:를|을|도|만)?\s*(?:좀\s*)?(?:제거|없애)(?:\s*(?:기능|모드))?\S*"
+)
+_GLASS = {
+    "front": re.compile(r"(?<![가-힣])앞\s?(?:쪽\s?)?(?:유리|창)|전면\s?유리"),
+    "rear": re.compile(r"(?:뒷|뒤)\s?(?:쪽\s?)?(?:유리|창)|후면\s?유리"),
+}
+_DEFROST_ON = re.compile(r"켜|켤|틀어|작동|제거|없애|녹여")
+
+
+def defrost_named(utterance: str) -> tuple[Optional[str], Optional[str]]:
+    """The glass and the power that the utterance states for the defroster, None if it does not."""
+    named = [position for position, glass in _GLASS.items() if glass.search(utterance)]
+    position = named[0] if len(named) == 1 else None
+    if _ASKS_HOW.search(utterance) or not _ASKS_FOR_IT.search(utterance):
+        return position, None  # a question about it
+    if _OFF_WORD.search(utterance):  # "성에 제거 꺼줘"
+        return position, None if _ON.search(utterance) else "off"
+    return position, "on" if _DEFROST_ON.search(utterance) else None
+
+
 # --- Station names ---------------------------------------------------------------
 
 _LETTERS = [(re.compile(pattern), letters) for pattern, letters in (
@@ -683,6 +779,9 @@ def station_requested(utterance: str, station: str) -> bool:
         return False
     if _ANY_STATION.fullmatch(name):
         return False
+    # "안 들어 본 음악을 틀어줘" describes music. "클래식 FM 틀어줘" names a station.
+    if _MUSIC_NAMED.search(station) and not (_RADIO_NAMED.search(utterance) or _BROADCAST.search(utterance)):
+        return False
     return len(name) > 1 and any(
         not _STATION_NOT_REQUESTED.match(said, match.end())
         for match in re.finditer(re.escape(name), said)
@@ -697,6 +796,8 @@ _FEELS = r"히터|난방|따뜻|따듯|춥|추[운워우위]"
 _NAMED_BY = {
     "aircon_set": re.compile(rf"{_FEELS}|에어|냉방|공조|온도|바람|송풍|환기|시원|차갑|덥|더[운워우위]|\d\s*도|습|김\s*서"),
     "seat_heat": re.compile(rf"{_FEELS}|열|엉|시트|석|의자|자리"),
+    "fan_set": re.compile(rf"{_FAN}|에어|냉방|난방|공조|환기"),
+    "defrost_set": re.compile(rf"{_FROST}|습기|김(?:이|을)?\s*(?:서|제거|없애|[낀꼈])|유리\s*열\s?선"),
 }
 
 

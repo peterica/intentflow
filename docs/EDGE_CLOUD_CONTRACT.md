@@ -181,7 +181,7 @@ Edge의 기존 측정(`metrics/noise_robustness.json`, 6개 intent 발화 180개
 | `request_id` | string | 예 | 요청 값 그대로. 다르면 Edge가 버린다 |
 | `reply_text` | string | 예 | 1~200자. Edge TTS가 읽을 문장 |
 | `intent_id` | string \| null | 예 | Cloud가 매칭한 intent. 없으면 `null` |
-| `action` | object \| null | 예 | `{name, slots}`. `name`은 Edge가 실행할 수 있는 6종만 허용 |
+| `action` | object \| null | 예 | `{name, slots}`. `name`은 4.3의 8종만 허용. [Phase 20] `fan_set`, `defrost_set`을 더했다 |
 | `risk_grade` | string | 예 | 6절의 네 등급 |
 | `needs_confirmation` | boolean | 예 | `CONFIRM_ACTION`일 때만 `true` |
 | `follow_up` | object \| null | 예 | `{type, expires_in_s}`. `type`은 `confirm` 또는 `clarify` |
@@ -257,7 +257,7 @@ Edge의 기존 측정(`metrics/noise_robustness.json`, 6개 intent 발화 180개
         "properties": {
           "action": {
             "type": "object",
-            "properties": {"name": {"enum": ["aircon_set", "media_play", "seat_heat", "radio_tune"]}}
+            "properties": {"name": {"enum": ["aircon_set", "media_play", "seat_heat", "radio_tune", "fan_set", "defrost_set"]}}
           },
           "needs_confirmation": {"const": false},
           "follow_up": {"type": "null"}
@@ -357,6 +357,26 @@ Edge의 기존 측정(`metrics/noise_robustness.json`, 6개 intent 발화 180개
               }
             }
           }
+        },
+        {
+          "properties": {
+            "name": {"const": "fan_set"},
+            "slots": {
+              "additionalProperties": false,
+              "required": ["level"],
+              "properties": {"level": {"oneOf": [{"const": "auto"}, {"type": "integer", "minimum": 1, "maximum": 5}]}}
+            }
+          }
+        },
+        {
+          "properties": {
+            "name": {"const": "defrost_set"},
+            "slots": {
+              "additionalProperties": false,
+              "required": ["position", "power"],
+              "properties": {"position": {"enum": ["front", "rear"]}, "power": {"$ref": "#/$defs/power"}}
+            }
+          }
         }
       ]
     }
@@ -365,6 +385,8 @@ Edge의 기존 측정(`metrics/noise_robustness.json`, 6개 intent 발화 180개
 ```
 
 슬롯 이름과 열거값은 Edge `SlotExtractor.kt:6-12`를 따른다. 온도 16~30은 Edge `intents/car.yaml`의 선언 범위다. FM 주파수 범위, 길이 상한, `expires_in_s` 상한은 이 문서의 제안이다.
+
+**[Phase 20]** `fan_set`(바람 세기)과 `defrost_set`(성에 제거)을 더했다. 기존 6종의 슬롯과 등급, 요청 스키마의 `edge_intent`(Edge 분류기의 6종), `schema_version`은 그대로다. 이 둘을 모르는 Edge는 4.2의 6번 규칙대로 응답을 `INVALID_RESPONSE`로 버리므로 잘못 실행하지는 않지만, 운전자는 실패 안내를 듣는다. **Edge를 먼저 갱신한 뒤 Cloud를 배포한다.** 근거는 [PHASE20_TOOLS_AND_INFO_LATENCY.md](PHASE20_TOOLS_AND_INFO_LATENCY.md)에 있다.
 
 ### 4.4 예시
 
@@ -491,7 +513,7 @@ BLOCKED:
 
 `message`는 개발자용 고정 문구다. 예외 원문이나 발화를 넣지 않으며 Edge는 이 값을 읽어 주지 않는다. [현재] `/voice/infer`는 500 응답에 예외 문자열을 그대로 넣는다(`orchestrator/router_voice.py:246-249`).
 
-LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오류가 아니다. `DEGRADED`라서 LLM을 부르지 않은 때도 같다(7.2). `200`, `source: "default"`, `degraded: true`, `risk_grade: "READ"`로 답한다.
+LLM만 실패했거나 시간이 넘었고 전체 마감은 남아 있으면 오류가 아니다. `DEGRADED`라서 LLM을 부르지 않은 때도 같다(7.2). `200`, `source: "default"`, `degraded: true`, `risk_grade: "READ"`로 답한다. [Phase 20] 정보 답변이 시간을 넘겼어도 그때까지 끝난 문장이 있으면 그 문장만 `source: "llm"`, `degraded: false`로 답한다.
 
 ### 5.2 상황별 Edge 동작
 

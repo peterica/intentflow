@@ -29,7 +29,7 @@ make edge-e2e ARGS="--base-url http://localhost:8000"     # 떠 있는 서버
 
 | 시나리오 | 확인하는 것 |
 |---|---|
-| `commands` | 확신한 6개 명령은 요청 0건. 저신뢰로 위임한 6개 명령과 `unknown`·`complex` 발화의 `risk_grade`·`action`·`source` |
+| `commands` | 확신한 6개 명령은 요청 0건. 저신뢰로 위임한 8개 명령(Phase 20의 바람 세기·성에 제거 포함)과 `unknown`·`complex` 발화의 `risk_grade`·`action`·`source` |
 | `timeouts` | `ONLINE` 2.5초 컷오프 → `DEGRADED`(1000ms, LLM 미호출), 늦은 응답 폐기, 성공하면 `ONLINE` |
 | `offline` | `DEGRADED` 1.5초 컷오프, 연속 2회 실패 → `OFFLINE`(요청 0건, 로컬 명령은 동작), OS 신호로 진행 중 요청 취소, 상태 확인으로 한 단계씩 복귀 |
 | `invalid_replies` | `request_id` 불일치, 확인 없는 내비 액션, 정의되지 않은 필드가 있는 200을 거절 |

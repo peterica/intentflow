@@ -176,6 +176,11 @@ def variants(name):
         ("seat_heat", {"seat": "driver", "power": "on"}), ("seat_heat", {"seat": "driver"}),
         ("radio_tune", {"freq": 91.9}), ("radio_tune", {"freq": 107}), ("radio_tune", {"freq": 80}),
         ("radio_tune", {"freq": 91.9, "station": "x"}), ("radio_tune", {}), ("door_open", {}),
+        ("fan_set", {"level": 1}), ("fan_set", {"level": 5.0}), ("fan_set", {"level": "auto"}),
+        ("fan_set", {"level": 0}), ("fan_set", {"level": 6}), ("fan_set", {"level": "3"}),
+        ("fan_set", {"level": True}), ("fan_set", {}), ("fan_set", {"level": 2, "x": 1}),
+        ("defrost_set", {"position": "front", "power": "on"}), ("defrost_set", {"power": "on"}),
+        ("defrost_set", {"position": "side", "power": "on"}), ("defrost_set", {"position": "rear"}),
     ]]
     for example in EXAMPLES[name]:
         yield example

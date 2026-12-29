@@ -63,7 +63,7 @@ class Context:
         values = dict(self.before)
         if self.risk_grade != "SAFE_ACTION":
             values.pop(self.name, None)
-        elif self.name == "radio_tune":
+        elif self.name in ("radio_tune", "fan_set"):
             values[self.name] = self.slots
         elif self.name == "aircon_set" and "temp" in self.slots:
             values[self.name] = {"temp": self.slots["temp"]}
@@ -209,7 +209,7 @@ def _undo_slots(context: Context) -> Optional[dict[str, Any]]:
     slots = context.slots
     if context.name == "media_play":
         return {"action": _OPPOSITE[slots["action"]]}
-    if context.name == "seat_heat" or context.name == "aircon_set" and "temp" not in slots:
+    if context.name in ("seat_heat", "defrost_set") or context.name == "aircon_set" and "temp" not in slots:
         return {**slots, "power": _OPPOSITE[slots["power"]]}
     return context.before.get(context.name)
 

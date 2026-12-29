@@ -1,0 +1,21 @@
+version: "1.0"
+
+metadata:
+  description: "Schedule related intents"
+  created: "2026-12-29"
+  category: "schedule"
+
+items:
+  - intent_id: "intent_schedule_today"
+    utterances:
+      - "오늘 일정 알려줘"
+      - "오늘 스케줄 뭐야"
+      - "내 일정 확인해줘"
+      - "다음 일정 뭐야"
+      - "일정"
+    reply_template: "죄송합니다. 일정 정보는 아직 제공되지 않습니다. 정차한 뒤 일정 앱을 확인해주세요."
+    metadata:
+      category: "schedule"
+      priority: 2
+      tags: ["info", "external"]
+      enabled: true

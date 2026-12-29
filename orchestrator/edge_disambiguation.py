@@ -16,7 +16,7 @@ from typing import Any, Optional
 
 from orchestrator.edge_policy import CLARIFY_REPLIES, ONE_AT_A_TIME_REPLY, Decision, clarify
 from orchestrator.edge_utterance import (
-    call_target, control_named, media_actions, media_only_supposed, media_retracted,
+    call_target, control_named, defrost_named, fan_level_lost, fan_level_named, fan_not_aircon, media_actions, media_only_supposed, media_retracted,
     only_known_commands, radio_not_media, request_refused, requested_numbers, seat_to_fill, several_commands,
     single_command, station_requested
 )
@@ -47,6 +47,18 @@ def _complete(utterance: str, proposal: dict[str, Any]) -> dict[str, Any]:
         key, value = "target", call_target(utterance)
     elif name == "seat_heat" and slots.get("seat") not in ("driver", "passenger"):
         key, value = "seat", seat_to_fill(utterance, slots.get("power"))
+    elif name == "fan_set" and slots.get("level") not in (1, 2, 3, 4, 5, "auto"):  # also "3"
+        key, value = "level", fan_level_named(utterance)
+    elif name == "defrost_set":
+        # Only what is missing: question_action compares the rest with the words.
+        position, power = defrost_named(utterance)
+        filled = {"position": position, "power": power}
+        filled = {k: v for k, v in filled.items() if v and slots.get(k) is None}
+        return {"name": name, "slots": {**slots, **filled}} if filled else proposal
+    elif name == "aircon_set" and fan_not_aircon(utterance):
+        # "바람 세게 해줘" is no request to switch the air conditioner on.
+        level = fan_level_named(utterance)
+        return {"name": "fan_set", "slots": {"level": level} if level else {}}
     else:
         return proposal
     return {"name": name, "slots": {**slots, key: value}} if value else proposal
@@ -154,6 +166,14 @@ def question_action(
             if not station_requested(utterance, action.slots["station"]):
                 reason = "station_not_requested"
         reply = CLARIFY_REPLIES[action.name]
+        if reason is None and action.name == "aircon_set" and fan_level_lost(utterance):
+            reason, reply = "command_lost", ONE_AT_A_TIME_REPLY
+    elif action.name == "fan_set" and fan_level_named(utterance) != action.slots["level"]:
+        reason, reply = "number_not_requested", CLARIFY_REPLIES["fan_set"]
+    elif action.name == "defrost_set" and defrost_named(utterance) != (
+        action.slots["position"], action.slots["power"]
+    ):
+        reason, reply = "defrost_not_requested", CLARIFY_REPLIES["defrost_set"]
     if reason is None:
         return decision, None
     return clarify(reply, reason, action.name), reason

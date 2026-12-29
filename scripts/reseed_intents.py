@@ -22,8 +22,8 @@ from orchestrator.config import get_config  # noqa: E402
 from orchestrator.eval.intent_coverage import INTENTS_DIR, THRESHOLD, measure, summarize  # noqa: E402
 from orchestrator.intent_loader import IntentLoader  # noqa: E402
 
-# v1.0.0. Change these together with the intent files.
-EXPECTED_FILES, EXPECTED_INTENTS, EXPECTED_UTTERANCES = 7, 25, 133
+# v1.0.0 plus Phase 20. Change these together with the intent files.
+EXPECTED_FILES, EXPECTED_INTENTS, EXPECTED_UTTERANCES = 8, 28, 149
 EXPECTED_DIM = 768
 
 # Matched another intent before Phase 16.
@@ -39,7 +39,7 @@ class ReseedError(Exception):
 
 
 def load_intents(directory: Path = INTENTS_DIR) -> list[dict[str, Any]]:
-    """Every intent of the YAML files, or an error if they are not the v1.0.0 set."""
+    """Every intent of the YAML files, or an error if they are not the expected set."""
     loader = IntentLoader(None, "")  # reading files needs no connection
     files = sorted(directory.glob("*.yaml"))
     intents = []

@@ -32,7 +32,7 @@ from orchestrator.log_system import audit_event, get_logger, start_span
 from orchestrator.log_system.trace_context import Span
 from orchestrator.monitoring import edge_metrics
 from orchestrator.router_voice import embed, fallback_handler, vdb
-from orchestrator.svc_llm import LLMService
+from orchestrator.svc_llm import LLMService, LLMTimeoutError
 
 logger = get_logger(__name__)
 
@@ -177,6 +177,7 @@ class _Query:
         self.source = ReplySource.DEFAULT
         self.intent_id: Optional[str] = None
         self.degraded = False
+        self.partial = False  # the LLM ran out of time after some complete sentences
         self.follow_up_kind: Optional[str] = None  # set if the context explained the utterance
 
     def remaining(self) -> float:
@@ -325,6 +326,8 @@ class _Query:
                 raise EdgeError("UNAVAILABLE")
             return self._fallback()
 
+        arrived: list[str] = []  # filled by the worker thread while the model writes
+
         def generate():
             with _stage("llm", timeout_ms=int(timeout * 1000)):
                 return llm.generate_response(
@@ -332,6 +335,7 @@ class _Query:
                     timeout=timeout,
                     system_prompt=edge_policy.LLM_SYSTEM_PROMPT,
                     use_cache=False,  # the cache would keep utterances without expiry
+                    on_text=arrived.append,
                 )
 
         try:
@@ -344,6 +348,12 @@ class _Query:
             reply_text, proposals = edge_policy.parse_llm_output(response.text)
         except Exception as e:
             logger.warning("Edge LLM call failed", extra={"error_type": type(e).__name__})
+            if isinstance(e, (asyncio.TimeoutError, LLMTimeoutError)):
+                # Better the sentences that are complete than no answer at all.
+                reply = edge_policy.finished_sentences("".join(arrived))
+                if reply and self.remaining() > 0:
+                    self.source, self.partial = ReplySource.LLM, True
+                    return edge_policy.read(reply)
             if isinstance(e, edge_policy.CompletionClaimError):
                 audit_event(
                     "tool_rejected", outcome="reply_dropped", source=ReplySource.LLM.value,
@@ -427,6 +437,8 @@ async def _respond(
         degraded=response.degraded,
         latency_ms=response.latency_ms,
     )
+    if query.partial:
+        root.set_attributes(llm_partial=True)
     if query.follow_up_kind:
         root.set_attributes(context_follow_up=query.follow_up_kind)
     if query.remaining() <= 0:

@@ -346,6 +346,7 @@ def test_slow_llm_is_cut_off_and_its_answer_dropped(edge):
 def test_degraded_request_does_not_call_the_llm(edge):
     assert_degraded_fallback(edge.ok(network_state="DEGRADED", deadline_ms=1000))
     edge.search.assert_called_once()
+    assert edge.search.call_args.kwargs["query_text"] == edge.embed.encode.call_args.args[0]
     edge.llm.generate_response.assert_not_called()
 
 

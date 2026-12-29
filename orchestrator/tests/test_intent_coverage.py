@@ -5,6 +5,7 @@ from collections import Counter
 import yaml
 
 from orchestrator.eval import intent_coverage
+from orchestrator.vector_search import normalize_utterance
 
 HELD_OUT = intent_coverage.INTENTS_DIR.parent / "eval" / "phase14_held_out_utterances.yaml"
 
@@ -25,8 +26,14 @@ def test_summary_separates_a_wrong_intent_from_a_low_score():
 
 
 def test_no_utterance_is_registered_twice():
-    counts = Counter(u for intent in stored() for u in intent["utterances"])
+    counts = Counter(normalize_utterance(u) for intent in stored() for u in intent["utterances"])
     assert [u for u, n in counts.items() if n > 1] == []
+
+
+def test_hot_is_not_a_request_for_more_heat():
+    intents = {i["intent_id"]: i["utterances"] for i in stored()}
+    assert "더워" not in intents["intent_temperature_up"]
+    assert "더워" in intents["intent_temperature_down"]  # without it, intent_temperature answers
 
 
 def test_held_out_utterances_cover_every_intent_and_are_not_registered():

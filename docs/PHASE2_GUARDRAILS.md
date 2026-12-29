@@ -36,7 +36,7 @@
 | 추워, 춥네, 춥다, 추운데 | 추우시면 에어컨 온도를 올릴까요, 아니면 열선을 켤까요? |
 | 더워, 덥네, 덥다, 더운데 | 더우시면 에어컨 온도를 몇 도로 내릴까요? |
 
-`risk_grade: READ`, `action: null`, `follow_up: {"type": "clarify", "expires_in_s": 10}`, `source: "guard"`로 답한다. 저장 인텐트 `intent_temperature_up`에 "더워"가 들어 있어(`orchestrator/intents/device_control.yaml`) 검색까지 보내면 반대로 해석될 수 있으므로 검색 전에 처리한다. Cloud는 대화 상태를 저장하지 않는다. 후속 발화("에어컨 24도로 맞춰줘")는 새 요청으로 해석한다.
+`risk_grade: READ`, `action: null`, `follow_up: {"type": "clarify", "expires_in_s": 10}`, `source: "guard"`로 답한다. 검색까지 보내면 저장 인텐트가 온도 조절로 단정하거나 반대로 해석할 수 있으므로("추워"는 `intent_temperature_down`에 걸린다) 검색 전에 처리한다. Cloud는 대화 상태를 저장하지 않는다. 후속 발화("에어컨 24도로 맞춰줘")는 새 요청으로 해석한다.
 
 ## 2. Tool 매트릭스
 

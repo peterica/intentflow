@@ -114,6 +114,8 @@ class TestVoiceInferE2E:
         mock_services['stt'].transcribe.assert_called_once()
         mock_services['embed'].encode.assert_called_once_with("지금 몇 시야")
         mock_services['vdb'].search.assert_called_once()
+        # A registered utterance is found by its text (issue #57).
+        assert mock_services['vdb'].search.call_args.kwargs['text'] == "지금 몇 시야"
         mock_services['template'].render.assert_called_once_with(
             "현재 시각은 {{now_hm}}입니다."
         )

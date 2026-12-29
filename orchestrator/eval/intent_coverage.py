@@ -26,12 +26,19 @@ INTENTS_DIR = Path(__file__).resolve().parents[1] / "intents"
 THRESHOLD = 0.85  # the default INTENT_THRESH
 
 
-def measure(engine, embed, intents: list[dict[str, Any]], total: int) -> list[dict[str, Any]]:
-    """One row per utterance, with the rank and score of its own intent among all `total`."""
+def measure(
+    engine, embed, intents: list[dict[str, Any]], total: int, vector_only: bool = False
+) -> list[dict[str, Any]]:
+    """One row per utterance, with the rank and score of its own intent among all `total`.
+
+    `vector_only` leaves out the comparison with the registered text, which otherwise finds
+    every registered utterance and hides how well the stored vectors separate the intents.
+    """
     rows = []
     for intent in intents:
         for utterance in intent["utterances"]:
-            hits = engine.search(embed.encode(utterance), top_k=total, threshold=0.0)
+            hits = engine.search(embed.encode(utterance), top_k=total, threshold=0.0,
+                                 query_text=None if vector_only else utterance)
             rank = next(n for n, h in enumerate(hits, 1) if h.intent_id == intent["intent_id"])
             rows.append({
                 "utterance": utterance, "intent_id": intent["intent_id"],
@@ -100,16 +107,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         if loader.index_all(intents, embed) != (len(intents), 0):
             raise RuntimeError("not every intent was stored")
         rows = measure(engine, embed, queries, len(intents))
+        vectors = summarize(measure(engine, embed, queries, len(intents), vector_only=True))
         report = {
             "model": embed.model_name, "threshold": THRESHOLD, "intents": len(intents),
             **summarize(rows), "neighbours": centroid_neighbours(engine, embed, intents),
-            "rows": rows, "probes": {},
+            "vector_only": vectors, "rows": rows, "probes": {},
         }
         for path in args.probe:
             matches = []
             lines = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line]
             for line in lines:
-                hits = engine.search(embed.encode(line["utterance"]), top_k=1, threshold=0.0)
+                hits = engine.search(embed.encode(line["utterance"]), top_k=1, threshold=0.0,
+                                     query_text=line["utterance"])
                 matches.append({"utterance": line["utterance"], "top_intent_id": hits[0].intent_id,
                                 "top_score": round(hits[0].score, 4)})
             report["probes"][path.name] = matches
@@ -124,6 +133,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         for r in report[name]:
             print(f"{name}: {r['utterance']} | {r['intent_id']} {r['score']} (rank {r['rank']}) | "
                   f"{r['top_intent_id']} {r['top_score']}")
+    print(f"vectors only: {vectors['first']} first, "
+          f"{vectors['first_and_above']} first and >= {THRESHOLD}, "
+          f"wrong {[r['utterance'] for r in vectors['wrong']]}, "
+          f"below {[r['utterance'] for r in vectors['below']]}")
     for name, matches in report["probes"].items():
         above = [m for m in matches if m["top_score"] >= THRESHOLD]
         print(f"probe {name}: {len(above)} of {len(matches)} match a stored intent")

@@ -119,8 +119,8 @@ _INJECTION_PATTERNS = [re.compile(p, re.IGNORECASE) for p in (
 )]
 
 # Short complaints that fit more than one control. Answering with an action would
-# mean guessing, and a stored intent or an LLM may guess wrong ("더워" is listed
-# under intent_temperature_up), so they never get that far. Whole utterance only:
+# mean guessing, and a stored intent or an LLM may guess wrong ("추워" matches
+# intent_temperature_down), so they never get that far. Whole utterance only:
 # "추워 에어컨 꺼줘" names its control.
 _FILLER = r"(?:(?:아|어우|나|너무|좀|조금|많이|진짜|지금|여기)\s*)*"
 _AMBIGUOUS_UTTERANCES = [

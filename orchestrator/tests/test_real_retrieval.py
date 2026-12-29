@@ -108,15 +108,43 @@ def test_utterance_finds_its_intent(stack, utterance, intent_id):
 
 
 def test_registered_utterances_find_their_intent(stack):
-    """All of them. The model puts the two known misses nearer to words of other intents, and
-    more examples did not change that (docs/PHASE14_PARALLEL_AND_INTENTS.md)."""
+    """All of them, because the registered text is compared too (docs/PHASE16_INTENT_MATCHING.md)."""
     rows = intent_coverage.measure(
         stack["vector"].engine, stack["embed"], stack["intents"], len(stack["intents"])
     )
     result = intent_coverage.summarize(rows)
     assert result["utterances"] == sum(len(i["utterances"]) for i in stack["intents"])
-    assert {r["utterance"] for r in result["wrong"]} == {"반갑습니다", "요일"}
+    assert result["wrong"] == []
     assert result["below"] == []
+
+
+def test_vectors_alone_still_miss_two_registered_utterances(stack):
+    """Why the text is compared: the mean vectors of other intents are nearer to these two."""
+    rows = intent_coverage.measure(
+        stack["vector"].engine, stack["embed"], stack["intents"], len(stack["intents"]),
+        vector_only=True,
+    )
+    wrong = intent_coverage.summarize(rows)["wrong"]
+    assert {r["utterance"] for r in wrong} == {"반갑습니다", "요일"}
+
+
+@pytest.mark.parametrize("utterance, intent_id", [
+    ("반갑습니다", "intent_hello"),
+    ("반갑습니다.", "intent_hello"),
+    ("요일", "intent_date_now"),
+    ("요일?", "intent_date_now"),
+    ("더워", "intent_temperature_down"),
+])
+def test_former_mismatches_as_voice_infer_searches(stack, utterance, intent_id):
+    hits = stack["vector"].search(stack["embed"].encode(utterance), text=utterance)
+    assert hits and hits[0]["id"] == intent_id
+    assert len({h["id"] for h in hits}) == len(hits)
+
+
+@pytest.mark.parametrize("utterance", ["더워요", "너무 더워", "좀 덥네"])
+def test_hot_never_raises_the_temperature(stack, utterance):
+    hits = stack["vector"].search(stack["embed"].encode(utterance), text=utterance)
+    assert not hits or hits[0]["id"] == "intent_temperature_down"
 
 
 def test_unrelated_utterance_finds_nothing(stack):
@@ -128,6 +156,8 @@ def test_vector_of_another_dimension_is_an_error(stack):
     wrong = np.ones(stack["embed"].embedding_dim // 2, dtype=np.float32)
     with pytest.raises(RuntimeError):
         stack["vector"].engine.search(wrong)
+    with pytest.raises(RuntimeError):
+        stack["vector"].engine.search(wrong, query_text="요일")
 
 
 def test_edge_query_answers_from_the_stored_intent(stack, monkeypatch):

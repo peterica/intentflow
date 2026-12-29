@@ -43,7 +43,7 @@ print(loader.get_stats())
 PY
 ```
 
-`total_intents`가 25면 정상이다(실제 Weaviate와 임베딩 모델로 확인). 처음에는 임베딩 모델(약 420MB)을 내려받는다. **두 번 실행하면 중복으로 들어간다.** 다시 넣을 때는 `create_schema` 앞에 `loader.clear_collection()`을 추가한다. 이 호출은 컬렉션을 통째로 지운다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때도 다시 적재하고, `orchestrator.eval.intent_coverage`로 모든 등록 발화가 제 인텐트를 찾는지 확인한다([PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md) 3절).
+`total_intents`가 25면 정상이다(실제 Weaviate와 임베딩 모델로 확인). 처음에는 임베딩 모델(약 420MB)을 내려받는다. **두 번 실행하면 중복으로 들어간다.** 다시 넣을 때는 `create_schema` 앞에 `loader.clear_collection()`을 추가한다. 이 호출은 컬렉션을 통째로 지운다. `orchestrator/intents/*.yaml`의 발화를 바꿨을 때도 다시 적재하고, `orchestrator.eval.intent_coverage`로 모든 등록 발화가 제 인텐트를 찾는지 확인한다([PHASE16_INTENT_MATCHING.md](PHASE16_INTENT_MATCHING.md) 5절). "더워"를 옮긴 Phase 16 이전에 적재한 서버도 다시 적재해야 한다.
 
 벡터의 차원은 `EMB_MODEL_NAME`의 모델이 정한다(기본 모델은 768). `EMB_DIM`은 `/config` 표시용이다. 모델을 바꾸면 컬렉션을 지우고 다시 적재한다. 차원이 다른 채로 검색하면 오류가 나고 응답은 `degraded`가 된다.
 

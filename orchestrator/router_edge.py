@@ -239,7 +239,8 @@ class _Query:
                 vector = embed.encode(self.body.utterance)
             with _stage("search") as span:
                 hits = vdb.engine.search(
-                    query_vector=vector, top_k=vdb_config.topk, threshold=vdb_config.threshold
+                    query_vector=vector, top_k=vdb_config.topk, threshold=vdb_config.threshold,
+                    query_text=self.body.utterance,
                 )
                 span.set_attributes(hit_count=len(hits))
                 return hits

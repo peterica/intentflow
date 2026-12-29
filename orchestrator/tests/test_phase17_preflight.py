@@ -99,6 +99,15 @@ def test_max_in_flight(run, value, status):
     assert code == (status == FAIL)
 
 
+@pytest.mark.parametrize("value, status", [
+    (None, PASS), ("", PASS), ("60", PASS), ("0", PASS), ("-1", FAIL), ("inf", FAIL), ("1m", FAIL),
+])
+def test_session_ttl(run, value, status):
+    code, results, _ = run({**GOOD, **({} if value is None else {"EDGE_SESSION_TTL_S": value})})
+    assert results["EDGE_SESSION_TTL_S"] == status
+    assert code == (status == FAIL)
+
+
 @pytest.mark.parametrize("name", ["EDGE_API_KEYS", "VOICE_API_KEYS"])
 @pytest.mark.parametrize("value", ["", " , "])
 def test_empty_keys_warn(run, name, value):

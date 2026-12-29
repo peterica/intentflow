@@ -103,6 +103,7 @@ API_PORT=8000                 # Server port
 ```bash
 EDGE_API_KEYS=                # Comma separated, one key per device
 TOOL_IDEMPOTENCY_TTL_S=300   # Idempotency-Key lifetime of /v1/tools/execute, seconds
+EDGE_SESSION_TTL_S=60        # Lifetime of the follow-up context of /v1/edge/query, seconds; 0 is off
 ```
 
 `POST /v1/edge/query` and `POST /v1/tools/execute` accept `Authorization: Bearer <key>` for any key in the list.

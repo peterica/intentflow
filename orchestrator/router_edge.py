@@ -19,7 +19,9 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from orchestrator import edge_disambiguation, edge_policy, edge_utterance, template_renderer
+from orchestrator import (
+    edge_context, edge_disambiguation, edge_policy, edge_utterance, template_renderer
+)
 from orchestrator.bearer_auth import bearer_matches
 from orchestrator.config import get_config
 from orchestrator.edge_contract import (
@@ -54,6 +56,9 @@ LLM_MIN_S = 0.200
 _executor = ThreadPoolExecutor(max_workers=16, thread_name_prefix="edge-query")
 
 _clock = time.monotonic
+
+# The last action of each session. Looked up at call time so that a test can replace the clock.
+contexts = edge_context.ContextStore(clock=lambda: _clock())
 
 # LLM calls that are running or waiting in Ollama's queue. Only touched on the event loop.
 _llm_in_flight = 0
@@ -172,6 +177,7 @@ class _Query:
         self.source = ReplySource.DEFAULT
         self.intent_id: Optional[str] = None
         self.degraded = False
+        self.follow_up_kind: Optional[str] = None  # set if the context explained the utterance
 
     def remaining(self) -> float:
         return self.deadline - _clock()
@@ -180,6 +186,10 @@ class _Query:
         with _stage("guard") as span:
             decision = self._guard()
             span.set_attributes(reason_code=decision.reason_code if decision else None)
+        if decision:
+            return decision
+
+        decision = self._follow_up()
         if decision:
             return decision
 
@@ -207,6 +217,29 @@ class _Query:
         if question:
             self.source = ReplySource.GUARD
         return question
+
+    def _follow_up(self) -> Optional[edge_policy.Decision]:
+        """The answer if the utterance only makes sense after the last action."""
+        try:
+            resolved = edge_context.resolve(
+                contexts.get(self.body.session_id), self.body.utterance, self.body.risk_hint
+            )
+        except Exception as e:
+            logger.warning("Edge context not read", extra={"error_type": type(e).__name__})
+            return None
+        if resolved is None:
+            return None
+        self.source, self.follow_up_kind = ReplySource.GUARD, resolved.kind
+        return resolved.decision
+
+    def remember(self, decision: Optional[edge_policy.Decision]) -> None:
+        """Keep the action for the next utterance. A failure must not cost the answer."""
+        try:
+            contexts.update(self.body.session_id, lambda context: edge_context.advance(
+                context, decision, self.intent_id, self.follow_up_kind
+            ))
+        except Exception as e:
+            logger.warning("Edge context not kept", extra={"error_type": type(e).__name__})
 
     def _decide(self, proposals: list[dict[str, Any]]) -> edge_policy.Decision:
         """Correct a mistaken navigation proposal, then apply the permission rules."""
@@ -358,6 +391,19 @@ async def _answer(request: Request, root: Span) -> EdgeQueryResponse:
         network_state=body.network_state,
     )
     query = _Query(body, request.state.received_at)
+    answered = None
+    try:
+        response, answered = await _respond(query, request, root)
+    finally:
+        # Without an answer the edge runs nothing, but the driver has said something else.
+        query.remember(answered)
+    return response
+
+
+async def _respond(
+    query: _Query, request: Request, root: Span
+) -> tuple[EdgeQueryResponse, edge_policy.Decision]:
+    body = query.body
     decision = await query.decide()
     _audit(query, decision)
     with _stage("validate", reply_length=len(decision.reply_text)):
@@ -381,6 +427,8 @@ async def _answer(request: Request, root: Span) -> EdgeQueryResponse:
         degraded=response.degraded,
         latency_ms=response.latency_ms,
     )
+    if query.follow_up_kind:
+        root.set_attributes(context_follow_up=query.follow_up_kind)
     if query.remaining() <= 0:
         raise EdgeError("DEADLINE_EXCEEDED")
     logger.info("Edge query answered", extra={
@@ -393,7 +441,7 @@ async def _answer(request: Request, root: Span) -> EdgeQueryResponse:
         "degraded": response.degraded,
         "latency_ms": response.latency_ms,
     })
-    return response
+    return response, decision
 
 
 def _error_response(code: str, trace_id: str) -> JSONResponse:

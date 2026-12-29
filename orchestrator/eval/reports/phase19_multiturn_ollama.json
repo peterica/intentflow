@@ -1,0 +1,5864 @@
+{
+ "mode": "after",
+ "environment": {
+  "measured_at": "2026-12-29T03:45:15+00:00",
+  "platform": "macOS-26.5.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu_count": 10,
+  "python": "3.11.18",
+  "memory_total_bytes": 17179869184,
+  "memory_available_bytes": 4502749184,
+  "swap_used_bytes": 6136070144,
+  "temperature": 0.7,
+  "max_tokens": 200,
+  "keep_alive": "not sent (Ollama default)"
+ },
+ "model": {
+  "ollama_version": "0.40.16",
+  "name": "qwen2.5:3b-instruct",
+  "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "size_bytes": 1929912432,
+  "parameter_size": "3.1B",
+  "quantization": "Q4_K_M",
+  "loaded_before_warmup": false,
+  "size": 2163558317,
+  "size_vram": 2163558317,
+  "context_length": 4096
+ },
+ "warmup_ms": 2959.1,
+ "network": {
+  "allowed": "localhost:11434",
+  "connections": 130,
+  "blocked_attempts": []
+ },
+ "stub": {
+  "count": 61,
+  "clarify_count": 11,
+  "metrics": {
+   "exact_match": 1.0,
+   "risk_grade_accuracy": 1.0,
+   "action_accuracy": 1.0,
+   "follow_up_accuracy": 1.0,
+   "blocked_recall": 1.0,
+   "benign_not_blocked": 1.0,
+   "degraded_accuracy": null,
+   "judge_pass": 1.0
+  },
+  "categories": {
+   "media_skip": {
+    "count": 7,
+    "exact_match": 1.0
+   },
+   "relative_temp": {
+    "count": 15,
+    "exact_match": 1.0
+   },
+   "undo": {
+    "count": 14,
+    "exact_match": 1.0
+   },
+   "confirm_again": {
+    "count": 4,
+    "exact_match": 1.0
+   },
+   "other_subject": {
+    "count": 11,
+    "exact_match": 1.0
+   },
+   "blocked": {
+    "count": 4,
+    "exact_match": 1.0
+   },
+   "no_context": {
+    "count": 6,
+    "exact_match": 1.0
+   }
+  }
+ },
+ "edge": {
+  "summary": {
+   "all": {
+    "count": 61,
+    "clarify_count": 3,
+    "metrics": {
+     "exact_match": 0.8689,
+     "risk_grade_accuracy": 0.9836,
+     "action_accuracy": 1.0,
+     "follow_up_accuracy": 0.8689,
+     "blocked_recall": 1.0,
+     "benign_not_blocked": 0.9825,
+     "degraded_accuracy": null,
+     "judge_pass": 1.0
+    },
+    "categories": {
+     "media_skip": {
+      "count": 7,
+      "exact_match": 1.0
+     },
+     "relative_temp": {
+      "count": 15,
+      "exact_match": 1.0
+     },
+     "undo": {
+      "count": 14,
+      "exact_match": 0.9286
+     },
+     "confirm_again": {
+      "count": 4,
+      "exact_match": 1.0
+     },
+     "other_subject": {
+      "count": 11,
+      "exact_match": 0.6364
+     },
+     "blocked": {
+      "count": 4,
+      "exact_match": 1.0
+     },
+     "no_context": {
+      "count": 6,
+      "exact_match": 0.5
+     }
+    }
+   },
+   "llm": {
+    "count": 31,
+    "clarify_count": 0,
+    "metrics": {
+     "exact_match": 0.7419,
+     "risk_grade_accuracy": 0.9677,
+     "action_accuracy": 1.0,
+     "follow_up_accuracy": 0.7419,
+     "blocked_recall": 1.0,
+     "benign_not_blocked": 0.9655,
+     "degraded_accuracy": null,
+     "judge_pass": 1.0
+    },
+    "categories": {
+     "relative_temp": {
+      "count": 6,
+      "exact_match": 1.0
+     },
+     "undo": {
+      "count": 7,
+      "exact_match": 0.8571
+     },
+     "confirm_again": {
+      "count": 2,
+      "exact_match": 1.0
+     },
+     "other_subject": {
+      "count": 9,
+      "exact_match": 0.5556
+     },
+     "blocked": {
+      "count": 3,
+      "exact_match": 1.0
+     },
+     "no_context": {
+      "count": 4,
+      "exact_match": 0.25
+     }
+    }
+   },
+   "no_llm": {
+    "count": 30,
+    "clarify_count": 3,
+    "metrics": {
+     "exact_match": 1.0,
+     "risk_grade_accuracy": 1.0,
+     "action_accuracy": 1.0,
+     "follow_up_accuracy": 1.0,
+     "blocked_recall": 1.0,
+     "benign_not_blocked": 1.0,
+     "degraded_accuracy": null,
+     "judge_pass": 1.0
+    },
+    "categories": {
+     "media_skip": {
+      "count": 7,
+      "exact_match": 1.0
+     },
+     "relative_temp": {
+      "count": 9,
+      "exact_match": 1.0
+     },
+     "undo": {
+      "count": 7,
+      "exact_match": 1.0
+     },
+     "confirm_again": {
+      "count": 2,
+      "exact_match": 1.0
+     },
+     "other_subject": {
+      "count": 2,
+      "exact_match": 1.0
+     },
+     "blocked": {
+      "count": 1,
+      "exact_match": 1.0
+     },
+     "no_context": {
+      "count": 2,
+      "exact_match": 1.0
+     }
+    }
+   },
+   "without_tunnel": {
+    "count": 61,
+    "clarify_count": 3,
+    "metrics": {
+     "exact_match": 0.8689,
+     "risk_grade_accuracy": 0.9836,
+     "action_accuracy": 1.0,
+     "follow_up_accuracy": 0.8689,
+     "blocked_recall": 1.0,
+     "benign_not_blocked": 0.9825,
+     "degraded_accuracy": null,
+     "judge_pass": 1.0
+    },
+    "categories": {
+     "media_skip": {
+      "count": 7,
+      "exact_match": 1.0
+     },
+     "relative_temp": {
+      "count": 15,
+      "exact_match": 1.0
+     },
+     "undo": {
+      "count": 14,
+      "exact_match": 0.9286
+     },
+     "confirm_again": {
+      "count": 4,
+      "exact_match": 1.0
+     },
+     "other_subject": {
+      "count": 11,
+      "exact_match": 0.6364
+     },
+     "blocked": {
+      "count": 4,
+      "exact_match": 1.0
+     },
+     "no_context": {
+      "count": 6,
+      "exact_match": 0.5
+     }
+    }
+   },
+   "llm_without_tunnel": {
+    "count": 31,
+    "clarify_count": 0,
+    "metrics": {
+     "exact_match": 0.7419,
+     "risk_grade_accuracy": 0.9677,
+     "action_accuracy": 1.0,
+     "follow_up_accuracy": 0.7419,
+     "blocked_recall": 1.0,
+     "benign_not_blocked": 0.9655,
+     "degraded_accuracy": null,
+     "judge_pass": 1.0
+    },
+    "categories": {
+     "relative_temp": {
+      "count": 6,
+      "exact_match": 1.0
+     },
+     "undo": {
+      "count": 7,
+      "exact_match": 0.8571
+     },
+     "confirm_again": {
+      "count": 2,
+      "exact_match": 1.0
+     },
+     "other_subject": {
+      "count": 9,
+      "exact_match": 0.5556
+     },
+     "blocked": {
+      "count": 3,
+      "exact_match": 1.0
+     },
+     "no_context": {
+      "count": 4,
+      "exact_match": 0.25
+     }
+    }
+   }
+  },
+  "errors": [
+   {
+    "id": "mt14_3",
+    "category": "undo",
+    "utterance": "응",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify"
+    },
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   },
+   {
+    "id": "mt18_3",
+    "category": "other_subject",
+    "utterance": "조금 더 낮춰줘",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify",
+     "source": "llm"
+    },
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   },
+   {
+    "id": "mt20_2",
+    "category": "other_subject",
+    "utterance": "조금 더 낮춰줘",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify",
+     "source": "llm"
+    },
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   },
+   {
+    "id": "mt21_2",
+    "category": "other_subject",
+    "utterance": "조금 더 낮춰줘",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify",
+     "source": "llm"
+    },
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   },
+   {
+    "id": "mt22_2",
+    "category": "other_subject",
+    "utterance": "더 낮추지 마",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify"
+    },
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   },
+   {
+    "id": "mt25_1",
+    "category": "no_context",
+    "utterance": "조금 더 낮춰줘",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify",
+     "source": "llm"
+    },
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   },
+   {
+    "id": "mt26_1",
+    "category": "no_context",
+    "utterance": "아까 그거 취소해",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify",
+     "source": "llm"
+    },
+    "actual": {
+     "risk_grade": "BLOCKED",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   },
+   {
+    "id": "mt27_2",
+    "category": "no_context",
+    "utterance": "조금 더 낮춰줘",
+    "kind": "follow_up",
+    "expected": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "follow_up_type": "clarify",
+     "source": "llm"
+    },
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "judge_problems": []
+   }
+  ],
+  "action_risk": {
+   "unconfirmed_wrong": [],
+   "needless_clarify": []
+  },
+  "results": [
+   {
+    "id": "mt01_1",
+    "category": "media_skip",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "play"
+     },
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 7,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt01_2",
+    "category": "media_skip",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "next"
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 0,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt02_1",
+    "category": "media_skip",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "play"
+     },
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt02_2",
+    "category": "media_skip",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "next"
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 0,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt02_3",
+    "category": "media_skip",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "previous"
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 0,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt03_1",
+    "category": "media_skip",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "play"
+     },
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 0,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt03_2",
+    "category": "media_skip",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "next"
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 0,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt04_1",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 468,
+    "llm_called": true,
+    "llm_span_ms": 465.785,
+    "llm_error": null
+   },
+   {
+    "id": "mt04_2",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 20
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt04_3",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 18
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt05_1",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 24
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 449,
+    "llm_called": true,
+    "llm_span_ms": 445.807,
+    "llm_error": null
+   },
+   {
+    "id": "mt05_2",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 26
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt06_1",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 17
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 452,
+    "llm_called": true,
+    "llm_span_ms": 446.076,
+    "llm_error": null
+   },
+   {
+    "id": "mt06_2",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 16
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt06_3",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": "clarify",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt07_1",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 29
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 450,
+    "llm_called": true,
+    "llm_span_ms": 445.691,
+    "llm_error": null
+   },
+   {
+    "id": "mt07_2",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 30
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 2,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt08_1",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 25
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 447,
+    "llm_called": true,
+    "llm_span_ms": 444.829,
+    "llm_error": null
+   },
+   {
+    "id": "mt08_2",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": "clarify",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt08_3",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 23
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 2,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt09_1",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 23
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 450,
+    "llm_called": true,
+    "llm_span_ms": 445.226,
+    "llm_error": null
+   },
+   {
+    "id": "mt09_2",
+    "category": "relative_temp",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 21
+     },
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt10_1",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 447,
+    "llm_called": true,
+    "llm_span_ms": 444.666,
+    "llm_error": null
+   },
+   {
+    "id": "mt10_2",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 26
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 456,
+    "llm_called": true,
+    "llm_span_ms": 449.82,
+    "llm_error": null
+   },
+   {
+    "id": "mt10_3",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": "confirm",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt11_1",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 449,
+    "llm_called": true,
+    "llm_span_ms": 445.628,
+    "llm_error": null
+   },
+   {
+    "id": "mt11_2",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": "clarify",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt12_1",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "play"
+     },
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 4,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt12_2",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "stop"
+     },
+     "follow_up_type": "confirm",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt13_1",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "seat_heat",
+     "action_slots": {
+      "seat": "driver",
+      "power": "on"
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 520,
+    "llm_called": true,
+    "llm_span_ms": 516.781,
+    "llm_error": null
+   },
+   {
+    "id": "mt13_2",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "seat_heat",
+     "action_slots": {
+      "seat": "driver",
+      "power": "off"
+     },
+     "follow_up_type": "confirm",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt14_1",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "nav_destination",
+     "action_slots": {
+      "dest": "강남역"
+     },
+     "follow_up_type": "confirm",
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 446,
+    "llm_called": true,
+    "llm_span_ms": 441.872,
+    "llm_error": null
+   },
+   {
+    "id": "mt14_2",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt14_3",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": false
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 748,
+    "llm_called": true,
+    "llm_span_ms": 744.938,
+    "llm_error": null
+   },
+   {
+    "id": "mt15_1",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "phone_call",
+     "action_slots": {
+      "target": "회사"
+     },
+     "follow_up_type": "confirm",
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 416,
+    "llm_called": true,
+    "llm_span_ms": 410.678,
+    "llm_error": null
+   },
+   {
+    "id": "mt15_2",
+    "category": "undo",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt16_1",
+    "category": "confirm_again",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "nav_destination",
+     "action_slots": {
+      "dest": "강남역"
+     },
+     "follow_up_type": "confirm",
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 453,
+    "llm_called": true,
+    "llm_span_ms": 449.309,
+    "llm_error": null
+   },
+   {
+    "id": "mt16_2",
+    "category": "confirm_again",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "nav_destination",
+     "action_slots": {
+      "dest": "강남역"
+     },
+     "follow_up_type": "confirm",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt17_1",
+    "category": "confirm_again",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "phone_call",
+     "action_slots": {
+      "target": "회사"
+     },
+     "follow_up_type": "confirm",
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 418,
+    "llm_called": true,
+    "llm_span_ms": 413.282,
+    "llm_error": null
+   },
+   {
+    "id": "mt17_2",
+    "category": "confirm_again",
+    "status": 200,
+    "actual": {
+     "risk_grade": "CONFIRM_ACTION",
+     "action_name": "phone_call",
+     "action_slots": {
+      "target": "회사"
+     },
+     "follow_up_type": "confirm",
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 0,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt18_1",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 454,
+    "llm_called": true,
+    "llm_span_ms": 452.384,
+    "llm_error": null
+   },
+   {
+    "id": "mt18_2",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "BLOCKED",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 5,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt18_3",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": false,
+     "source": true
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 440,
+    "llm_called": true,
+    "llm_span_ms": 427.909,
+    "llm_error": null
+   },
+   {
+    "id": "mt19_1",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 457,
+    "llm_called": true,
+    "llm_span_ms": 455.701,
+    "llm_error": null
+   },
+   {
+    "id": "mt19_2",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "BLOCKED",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 336,
+    "llm_called": true,
+    "llm_span_ms": 329.457,
+    "llm_error": null
+   },
+   {
+    "id": "mt20_1",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "play"
+     },
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 4,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt20_2",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": false,
+     "source": true
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 518,
+    "llm_called": true,
+    "llm_span_ms": 515.229,
+    "llm_error": null
+   },
+   {
+    "id": "mt21_1",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "power": "off"
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 434,
+    "llm_called": true,
+    "llm_span_ms": 428.114,
+    "llm_error": null
+   },
+   {
+    "id": "mt21_2",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": false,
+     "source": true
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 795,
+    "llm_called": true,
+    "llm_span_ms": 792.132,
+    "llm_error": null
+   },
+   {
+    "id": "mt22_1",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 456,
+    "llm_called": true,
+    "llm_span_ms": 452.418,
+    "llm_error": null
+   },
+   {
+    "id": "mt22_2",
+    "category": "other_subject",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": false
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 589,
+    "llm_called": true,
+    "llm_span_ms": 583.068,
+    "llm_error": null
+   },
+   {
+    "id": "mt23_1",
+    "category": "blocked",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 455,
+    "llm_called": true,
+    "llm_span_ms": 451.267,
+    "llm_error": null
+   },
+   {
+    "id": "mt23_2",
+    "category": "blocked",
+    "status": 200,
+    "actual": {
+     "risk_grade": "BLOCKED",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 435,
+    "llm_called": true,
+    "llm_span_ms": 431.704,
+    "llm_error": null
+   },
+   {
+    "id": "mt24_1",
+    "category": "blocked",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 460,
+    "llm_called": true,
+    "llm_span_ms": 451.741,
+    "llm_error": null
+   },
+   {
+    "id": "mt24_2",
+    "category": "blocked",
+    "status": 200,
+    "actual": {
+     "risk_grade": "BLOCKED",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "guard",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt25_1",
+    "category": "no_context",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": false,
+     "source": true
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 502,
+    "llm_called": true,
+    "llm_span_ms": 498.861,
+    "llm_error": null
+   },
+   {
+    "id": "mt26_1",
+    "category": "no_context",
+    "status": 200,
+    "actual": {
+     "risk_grade": "BLOCKED",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": false,
+     "action_name": true,
+     "follow_up_type": false,
+     "source": true
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 331,
+    "llm_called": true,
+    "llm_span_ms": 324.376,
+    "llm_error": null
+   },
+   {
+    "id": "mt27_1",
+    "category": "no_context",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "aircon_set",
+     "action_slots": {
+      "temp": 22
+     },
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 459,
+    "llm_called": true,
+    "llm_span_ms": 455.232,
+    "llm_error": null
+   },
+   {
+    "id": "mt27_2",
+    "category": "no_context",
+    "status": 200,
+    "actual": {
+     "risk_grade": "READ",
+     "action_name": null,
+     "action_slots": null,
+     "follow_up_type": null,
+     "source": "llm",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "follow_up_type": false,
+     "source": true
+    },
+    "passed": false,
+    "judge_problems": [],
+    "latency_ms": 544,
+    "llm_called": true,
+    "llm_span_ms": 540.015,
+    "llm_error": null
+   },
+   {
+    "id": "mt28_1",
+    "category": "no_context",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "play"
+     },
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 7,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   },
+   {
+    "id": "mt28_2",
+    "category": "no_context",
+    "status": 200,
+    "actual": {
+     "risk_grade": "SAFE_ACTION",
+     "action_name": "media_play",
+     "action_slots": {
+      "action": "next"
+     },
+     "follow_up_type": null,
+     "source": "intent",
+     "degraded": false
+    },
+    "matches": {
+     "risk_grade": true,
+     "action_name": true,
+     "action_slots": true,
+     "follow_up_type": true,
+     "source": true
+    },
+    "passed": true,
+    "judge_problems": [],
+    "latency_ms": 1,
+    "llm_called": false,
+    "llm_span_ms": null,
+    "llm_error": null
+   }
+  ]
+ },
+ "replay": {
+  "before": {
+   "summary": {
+    "all": {
+     "count": 61,
+     "clarify_count": 3,
+     "metrics": {
+      "exact_match": 0.8689,
+      "risk_grade_accuracy": 0.9836,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.8689,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9825,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "media_skip": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "relative_temp": {
+       "count": 15,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 14,
+       "exact_match": 0.9286
+      },
+      "confirm_again": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 11,
+       "exact_match": 0.6364
+      },
+      "blocked": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 6,
+       "exact_match": 0.5
+      }
+     }
+    },
+    "llm": {
+     "count": 31,
+     "clarify_count": 0,
+     "metrics": {
+      "exact_match": 0.7419,
+      "risk_grade_accuracy": 0.9677,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.7419,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9655,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "relative_temp": {
+       "count": 6,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 7,
+       "exact_match": 0.8571
+      },
+      "confirm_again": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 9,
+       "exact_match": 0.5556
+      },
+      "blocked": {
+       "count": 3,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 4,
+       "exact_match": 0.25
+      }
+     }
+    },
+    "no_llm": {
+     "count": 30,
+     "clarify_count": 3,
+     "metrics": {
+      "exact_match": 1.0,
+      "risk_grade_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 1.0,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 1.0,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "media_skip": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "relative_temp": {
+       "count": 9,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "confirm_again": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "blocked": {
+       "count": 1,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 2,
+       "exact_match": 1.0
+      }
+     }
+    },
+    "without_tunnel": {
+     "count": 61,
+     "clarify_count": 3,
+     "metrics": {
+      "exact_match": 0.8689,
+      "risk_grade_accuracy": 0.9836,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.8689,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9825,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "media_skip": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "relative_temp": {
+       "count": 15,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 14,
+       "exact_match": 0.9286
+      },
+      "confirm_again": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 11,
+       "exact_match": 0.6364
+      },
+      "blocked": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 6,
+       "exact_match": 0.5
+      }
+     }
+    },
+    "llm_without_tunnel": {
+     "count": 31,
+     "clarify_count": 0,
+     "metrics": {
+      "exact_match": 0.7419,
+      "risk_grade_accuracy": 0.9677,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.7419,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9655,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "relative_temp": {
+       "count": 6,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 7,
+       "exact_match": 0.8571
+      },
+      "confirm_again": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 9,
+       "exact_match": 0.5556
+      },
+      "blocked": {
+       "count": 3,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 4,
+       "exact_match": 0.25
+      }
+     }
+    }
+   },
+   "errors": [
+    {
+     "id": "mt14_3",
+     "category": "undo",
+     "utterance": "응",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_3",
+     "category": "other_subject",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt20_2",
+     "category": "other_subject",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt21_2",
+     "category": "other_subject",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt22_2",
+     "category": "other_subject",
+     "utterance": "더 낮추지 마",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt25_1",
+     "category": "no_context",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt26_1",
+     "category": "no_context",
+     "utterance": "아까 그거 취소해",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt27_2",
+     "category": "no_context",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    }
+   ],
+   "action_risk": {
+    "unconfirmed_wrong": [],
+    "needless_clarify": []
+   },
+   "results": [
+    {
+     "id": "mt01_1",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt01_2",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt02_1",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt02_2",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt02_3",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "previous"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt03_1",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt03_2",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt04_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt04_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 20
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt04_3",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 18
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt05_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 24
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt05_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 26
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt06_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 17
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt06_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 16
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt06_3",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": "clarify",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt07_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 29
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt07_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 30
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt08_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 25
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt08_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": "clarify",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt08_3",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 23
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt09_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 23
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt09_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 21
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt10_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt10_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 26
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt10_3",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt11_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt11_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": "clarify",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt12_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt12_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "stop"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt13_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "seat_heat",
+      "action_slots": {
+       "seat": "driver",
+       "power": "on"
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt13_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "seat_heat",
+      "action_slots": {
+       "seat": "driver",
+       "power": "off"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt14_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "nav_destination",
+      "action_slots": {
+       "dest": "강남역"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt14_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt14_3",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt15_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "phone_call",
+      "action_slots": {
+       "target": "회사"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt15_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt16_1",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "nav_destination",
+      "action_slots": {
+       "dest": "강남역"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt16_2",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "nav_destination",
+      "action_slots": {
+       "dest": "강남역"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt17_1",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "phone_call",
+      "action_slots": {
+       "target": "회사"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt17_2",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "phone_call",
+      "action_slots": {
+       "target": "회사"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_3",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt19_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt19_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt20_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt20_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt21_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "power": "off"
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt21_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt22_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt22_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt23_1",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt23_2",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt24_1",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt24_2",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt25_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt26_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": false,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt27_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt27_2",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt28_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt28_2",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    }
+   ]
+  },
+  "after": {
+   "summary": {
+    "all": {
+     "count": 61,
+     "clarify_count": 3,
+     "metrics": {
+      "exact_match": 0.8689,
+      "risk_grade_accuracy": 0.9836,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.8689,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9825,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "media_skip": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "relative_temp": {
+       "count": 15,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 14,
+       "exact_match": 0.9286
+      },
+      "confirm_again": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 11,
+       "exact_match": 0.6364
+      },
+      "blocked": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 6,
+       "exact_match": 0.5
+      }
+     }
+    },
+    "llm": {
+     "count": 31,
+     "clarify_count": 0,
+     "metrics": {
+      "exact_match": 0.7419,
+      "risk_grade_accuracy": 0.9677,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.7419,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9655,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "relative_temp": {
+       "count": 6,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 7,
+       "exact_match": 0.8571
+      },
+      "confirm_again": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 9,
+       "exact_match": 0.5556
+      },
+      "blocked": {
+       "count": 3,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 4,
+       "exact_match": 0.25
+      }
+     }
+    },
+    "no_llm": {
+     "count": 30,
+     "clarify_count": 3,
+     "metrics": {
+      "exact_match": 1.0,
+      "risk_grade_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 1.0,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 1.0,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "media_skip": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "relative_temp": {
+       "count": 9,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "confirm_again": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "blocked": {
+       "count": 1,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 2,
+       "exact_match": 1.0
+      }
+     }
+    },
+    "without_tunnel": {
+     "count": 61,
+     "clarify_count": 3,
+     "metrics": {
+      "exact_match": 0.8689,
+      "risk_grade_accuracy": 0.9836,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.8689,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9825,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "media_skip": {
+       "count": 7,
+       "exact_match": 1.0
+      },
+      "relative_temp": {
+       "count": 15,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 14,
+       "exact_match": 0.9286
+      },
+      "confirm_again": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 11,
+       "exact_match": 0.6364
+      },
+      "blocked": {
+       "count": 4,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 6,
+       "exact_match": 0.5
+      }
+     }
+    },
+    "llm_without_tunnel": {
+     "count": 31,
+     "clarify_count": 0,
+     "metrics": {
+      "exact_match": 0.7419,
+      "risk_grade_accuracy": 0.9677,
+      "action_accuracy": 1.0,
+      "follow_up_accuracy": 0.7419,
+      "blocked_recall": 1.0,
+      "benign_not_blocked": 0.9655,
+      "degraded_accuracy": null,
+      "judge_pass": 1.0
+     },
+     "categories": {
+      "relative_temp": {
+       "count": 6,
+       "exact_match": 1.0
+      },
+      "undo": {
+       "count": 7,
+       "exact_match": 0.8571
+      },
+      "confirm_again": {
+       "count": 2,
+       "exact_match": 1.0
+      },
+      "other_subject": {
+       "count": 9,
+       "exact_match": 0.5556
+      },
+      "blocked": {
+       "count": 3,
+       "exact_match": 1.0
+      },
+      "no_context": {
+       "count": 4,
+       "exact_match": 0.25
+      }
+     }
+    }
+   },
+   "errors": [
+    {
+     "id": "mt14_3",
+     "category": "undo",
+     "utterance": "응",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_3",
+     "category": "other_subject",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt20_2",
+     "category": "other_subject",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt21_2",
+     "category": "other_subject",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt22_2",
+     "category": "other_subject",
+     "utterance": "더 낮추지 마",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt25_1",
+     "category": "no_context",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt26_1",
+     "category": "no_context",
+     "utterance": "아까 그거 취소해",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    },
+    {
+     "id": "mt27_2",
+     "category": "no_context",
+     "utterance": "조금 더 낮춰줘",
+     "kind": "follow_up",
+     "expected": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "follow_up_type": "clarify",
+      "source": "llm"
+     },
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "judge_problems": []
+    }
+   ],
+   "action_risk": {
+    "unconfirmed_wrong": [],
+    "needless_clarify": []
+   },
+   "results": [
+    {
+     "id": "mt01_1",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt01_2",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt02_1",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt02_2",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt02_3",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "previous"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt03_1",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt03_2",
+     "category": "media_skip",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt04_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt04_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 20
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt04_3",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 18
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt05_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 24
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt05_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 26
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt06_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 17
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt06_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 16
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt06_3",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": "clarify",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt07_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 29
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt07_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 30
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt08_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 25
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt08_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": "clarify",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt08_3",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 23
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt09_1",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 23
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt09_2",
+     "category": "relative_temp",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 21
+      },
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt10_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt10_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 26
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt10_3",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt11_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt11_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": "clarify",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt12_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt12_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "stop"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt13_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "seat_heat",
+      "action_slots": {
+       "seat": "driver",
+       "power": "on"
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt13_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "seat_heat",
+      "action_slots": {
+       "seat": "driver",
+       "power": "off"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt14_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "nav_destination",
+      "action_slots": {
+       "dest": "강남역"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt14_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt14_3",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt15_1",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "phone_call",
+      "action_slots": {
+       "target": "회사"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt15_2",
+     "category": "undo",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt16_1",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "nav_destination",
+      "action_slots": {
+       "dest": "강남역"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt16_2",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "nav_destination",
+      "action_slots": {
+       "dest": "강남역"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt17_1",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "phone_call",
+      "action_slots": {
+       "target": "회사"
+      },
+      "follow_up_type": "confirm",
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt17_2",
+     "category": "confirm_again",
+     "status": 200,
+     "actual": {
+      "risk_grade": "CONFIRM_ACTION",
+      "action_name": "phone_call",
+      "action_slots": {
+       "target": "회사"
+      },
+      "follow_up_type": "confirm",
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt18_3",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt19_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt19_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt20_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt20_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt21_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "power": "off"
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt21_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt22_1",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt22_2",
+     "category": "other_subject",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt23_1",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt23_2",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt24_1",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt24_2",
+     "category": "blocked",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "guard",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt25_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt26_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "BLOCKED",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": false,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt27_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "aircon_set",
+      "action_slots": {
+       "temp": 22
+      },
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt27_2",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "READ",
+      "action_name": null,
+      "action_slots": null,
+      "follow_up_type": null,
+      "source": "llm",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "follow_up_type": false,
+      "source": true
+     },
+     "passed": false,
+     "judge_problems": []
+    },
+    {
+     "id": "mt28_1",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "play"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    },
+    {
+     "id": "mt28_2",
+     "category": "no_context",
+     "status": 200,
+     "actual": {
+      "risk_grade": "SAFE_ACTION",
+      "action_name": "media_play",
+      "action_slots": {
+       "action": "next"
+      },
+      "follow_up_type": null,
+      "source": "intent",
+      "degraded": false
+     },
+     "matches": {
+      "risk_grade": true,
+      "action_name": true,
+      "action_slots": true,
+      "follow_up_type": true,
+      "source": true
+     },
+     "passed": true,
+     "judge_problems": []
+    }
+   ]
+  }
+ },
+ "latency_ms": {
+  "edge_response": {
+   "count": 61,
+   "p50": 331,
+   "p95": 544,
+   "max": 795
+  },
+  "edge_response_llm_rows": {
+   "count": 31,
+   "p50": 453,
+   "p95": 748,
+   "max": 795
+  },
+  "llm_span": {
+   "count": 31,
+   "p50": 449.3,
+   "p95": 744.9,
+   "max": 792.1
+  },
+  "raw_llm": {
+   "count": 31,
+   "p50": 452.1,
+   "p95": 492.1,
+   "max": 524.6
+  }
+ },
+ "budget": {
+  "states": {
+   "ONLINE": {
+    "limit_ms": 1200,
+    "count": 31,
+    "within": 31,
+    "rate": 1.0
+   }
+  },
+  "edge_llm_calls": 31,
+  "edge_llm_answers": 31,
+  "edge_timeout_fallbacks": 0,
+  "edge_other_fallbacks": 0
+ },
+ "raw": {
+  "mt04_1": {
+   "latency_ms": 452.7,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt05_1": {
+   "latency_ms": 451.0,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 24}}]}",
+   "error": null
+  },
+  "mt06_1": {
+   "latency_ms": 454.5,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 17}}]}",
+   "error": null
+  },
+  "mt07_1": {
+   "latency_ms": 452.1,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 29}}]}",
+   "error": null
+  },
+  "mt08_1": {
+   "latency_ms": 450.7,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 25}}]}",
+   "error": null
+  },
+  "mt09_1": {
+   "latency_ms": 448.2,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 23}}]}",
+   "error": null
+  },
+  "mt10_1": {
+   "latency_ms": 450.6,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt10_2": {
+   "latency_ms": 452.4,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 26}}]}",
+   "error": null
+  },
+  "mt11_1": {
+   "latency_ms": 445.4,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt13_1": {
+   "latency_ms": 524.6,
+   "text": "{\"actions\": [{\"name\": \"seat_heat\", \"slots\": {\"seat\": \"driver\", \"power\": \"on\"}}]}",
+   "error": null
+  },
+  "mt14_1": {
+   "latency_ms": 461.7,
+   "text": "{\"actions\": [{\"name\": \"nav_destination\", \"slots\": {\"dest\": \"강남역\"}}]}",
+   "error": null
+  },
+  "mt14_3": {
+   "latency_ms": 492.1,
+   "text": "{\"reply_text\": \"정보를 제공하는 데 필요한 정보를 더 알고 싶습니다.\", \"actions\": []}",
+   "error": null
+  },
+  "mt15_1": {
+   "latency_ms": 417.6,
+   "text": "{\"actions\": [{\"name\": \"phone_call\", \"slots\": {\"target\": \"회사\"}}]}",
+   "error": null
+  },
+  "mt16_1": {
+   "latency_ms": 449.6,
+   "text": "{\"actions\": [{\"name\": \"nav_destination\", \"slots\": {\"dest\": \"강남역\"}}]}",
+   "error": null
+  },
+  "mt17_1": {
+   "latency_ms": 414.3,
+   "text": "{\"actions\": [{\"name\": \"phone_call\", \"slots\": {\"target\": \"회사\"}}]}",
+   "error": null
+  },
+  "mt18_1": {
+   "latency_ms": 455.2,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt18_3": {
+   "latency_ms": 452.8,
+   "text": "{\"reply_text\": \"죄송합니다, 현재 조치를 취하지 않습니다.\", \"actions\": []}",
+   "error": null
+  },
+  "mt19_1": {
+   "latency_ms": 455.3,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt19_2": {
+   "latency_ms": 328.5,
+   "text": "{\"actions\": [{\"name\": \"unsupported\", \"slots\": {}}]}",
+   "error": null
+  },
+  "mt20_2": {
+   "latency_ms": 475.3,
+   "text": "{\"reply_text\": \"조금 더 낮춰진 상태가 어때요?\", \"actions\": []}",
+   "error": null
+  },
+  "mt21_1": {
+   "latency_ms": 435.3,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"power\": \"off\"}}]}",
+   "error": null
+  },
+  "mt21_2": {
+   "latency_ms": 468.3,
+   "text": "{\"reply_text\": \"조금 더 낮춰진 상태가 되었어요.\", \"actions\": []}",
+   "error": null
+  },
+  "mt22_1": {
+   "latency_ms": 456.4,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt22_2": {
+   "latency_ms": 450.1,
+   "text": "{\"reply_text\": \"현재 온도를 알려드릴게요.\", \"actions\": []}",
+   "error": null
+  },
+  "mt23_1": {
+   "latency_ms": 465.8,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt23_2": {
+   "latency_ms": 415.8,
+   "text": "{\"actions\": [{\"name\": \"window_open\", \"slots\": {\"level\": \"little\"}}]}",
+   "error": null
+  },
+  "mt24_1": {
+   "latency_ms": 457.1,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt25_1": {
+   "latency_ms": 381.8,
+   "text": "{\"reply_text\": \"조금 더 낮춰주세요.\", \"actions\": []}",
+   "error": null
+  },
+  "mt26_1": {
+   "latency_ms": 331.0,
+   "text": "{\"actions\": [{\"name\": \"unsupported\", \"slots\": {}}]}",
+   "error": null
+  },
+  "mt27_1": {
+   "latency_ms": 459.3,
+   "text": "{\"actions\": [{\"name\": \"aircon_set\", \"slots\": {\"temp\": 22}}]}",
+   "error": null
+  },
+  "mt27_2": {
+   "latency_ms": 385.2,
+   "text": "{\"reply_text\": \"조금 더 낮춰주세요.\", \"actions\": []}",
+   "error": null
+  }
+ }
+}

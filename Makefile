@@ -1,4 +1,4 @@
-.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate preflight reseed
+.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate preflight reseed edge-e2e
 
 # Python 환경
 venv:
@@ -64,3 +64,8 @@ preflight:
 # 인자가 없으면 계획만 보여 준다. 실제 적재: make reseed ARGS="--apply --smoke"
 reseed:
 	PYTHONPATH=. $(PYTHON) -m scripts.reseed_intents $(ARGS)
+
+# Edge–Cloud E2E 시뮬레이터 (docs/PHASE18_EDGE_E2E.md). 인자가 없으면 서버 없이 --mock으로 돈다.
+# 서버 대상: EDGE_KEY=... make edge-e2e ARGS="--base-url http://localhost:8000"
+edge-e2e:
+	@PYTHONPATH=. $(PYTHON) -m scripts.edge_e2e_sim $(or $(ARGS),--mock)

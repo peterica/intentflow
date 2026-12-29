@@ -244,7 +244,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 - [ ] **계약 검증**: 계약 문서나 `edge_contract.py`를 바꿨다면 [EDGE_CLOUD_CONTRACT.md](EDGE_CLOUD_CONTRACT.md) §10의 스크립트를 실행한다.
 - [ ] **비밀값**: 변경 내용에 키, 웹훅 주소, 개인정보가 없다.
 - [ ] **PR**: `dev`를 대상으로 열고, 사람이 검토해 머지한다.
-- [ ] **배포 후**: `make preflight`에 FAIL이 없고, `make reseed ARGS="--smoke"`가 통과한다([절차](PHASE17_DEPLOY_VERIFICATION.md)). 3절의 확인 명령을 실행한다.
+- [ ] **배포 후**: `make preflight`에 FAIL이 없고, `make reseed ARGS="--smoke"`가 통과한다([절차](PHASE17_DEPLOY_VERIFICATION.md)). 3절의 확인 명령을 실행한다. LLM이 Ollama이면 `make edge-e2e`를 서버 대상으로 실행한다([절차](PHASE18_EDGE_E2E.md)).
 
 ## 9. 롤백
 
@@ -259,7 +259,7 @@ Weaviate 데이터는 `weav-data` 볼륨에 있다. `make clean`은 이 볼륨�
 
 ## 10. 알려진 한계
 
-- 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
+- 실제 amd64 장비, Edge 실기기와는 연결해 보지 않았다. Edge 쪽은 시뮬레이터로만 확인했다([PHASE18_EDGE_E2E.md](PHASE18_EDGE_E2E.md)). 실제 Ollama 모델은 Mac 한 대에서만 쟀다([PHASE5_OLLAMA_EVAL.md](PHASE5_OLLAMA_EVAL.md)).
 - 실제 트래픽의 지연을 재지 않아 SLO가 없고, 알림 임계값은 잠정값이다.
 - **동시 요청에 약하다.** Mac 한 대에서 LLM이 필요한 요청 2건이 동시에 오면 약 78%, 3건이면 약 51%만 LLM 답변을 받고 나머지는 기본 안내를 받는다([PHASE15_LLM_LATENCY.md](PHASE15_LLM_LATENCY.md)). `EDGE_LLM_MAX_IN_FLIGHT`의 기본값 2에서는 넘친 요청이 1.3초 대신 약 0.1초에 안내를 받는다. 0이면 제한이 없다. **이미 `.env`에 0이 있으면 그 값이 쓰인다.** 프로세스마다 따로 센다. 아래는 그 전 프롬프트의 측정이다. 동시 2요청부터 LLM 호출의 86% 이상이 1.2초를 넘었다. HTTP 오류는 나지 않는다. 저장 인텐트 답변은 동시 8요청에서도 유지된다([PHASE13_LOAD_TEST.md](PHASE13_LOAD_TEST.md)). `OLLAMA_NUM_PARALLEL`을 2나 4로 늘려도 동시 2요청에서 LLM 호출의 69% 이상이 1.2초를 넘고, 4는 스왑 쓰기를 일으켰다. 16GB 장비에서는 1을 유지한다([PHASE14_PARALLEL_AND_INTENTS.md](PHASE14_PARALLEL_AND_INTENTS.md)). 컨테이너로 띄운 API, 네트워크 왕복, 오래 이어지는 부하는 재지 않았다.
 - `/voice/infer`의 Bearer 인증은 `VOICE_API_KEYS`를 설정할 때만 켜진다. 발화 원문과 예외 원문은 로그·500 응답에 남기지 않는다. `/metrics`, `/config`에는 인증이 없다.

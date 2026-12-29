@@ -26,6 +26,8 @@ State = dict[str, dict[str, Any]]
 def _initial_state() -> State:
     return {
         "climate": {"power": "off", "temp": 22},
+        "fan": {"level": "auto"},
+        "defrost": {"front": "off", "rear": "off"},
         "seats": {"driver": "off", "passenger": "off"},
         "media": {"last_action": None},
         "radio": {"freq": None, "station": None},
@@ -60,6 +62,14 @@ def _radio_tune(state: State, slots: dict[str, Any]) -> None:
     state["radio"] = {"freq": None, "station": None, **slots}
 
 
+def _fan_set(state: State, slots: dict[str, Any]) -> None:
+    state["fan"]["level"] = slots["level"]
+
+
+def _defrost_set(state: State, slots: dict[str, Any]) -> None:
+    state["defrost"][slots["position"]] = slots["power"]
+
+
 @dataclass(frozen=True)
 class Tool:
     name: str
@@ -82,8 +92,13 @@ TOOLS: dict[str, Tool] = {tool.name: tool for tool in (
     _write("phone_call", _phone_call, "모의 통화 요청을 기록했어요. 실제로 전화를 걸지는 않아요."),
     _write("seat_heat", _seat_heat, "모의 차량의 열선 설정을 바꿨어요."),
     _write("radio_tune", _radio_tune, "모의 차량의 라디오 채널을 바꿨어요."),
+    _write("fan_set", _fan_set, "모의 차량의 바람 세기를 바꿨어요."),
+    _write("defrost_set", _defrost_set, "모의 차량의 성에 제거 설정을 바꿨어요."),
     Tool("vehicle_status", "read", "READ", True, "모의 차량의 현재 상태예요."),
-    Tool("weather_now", "read", "READ", True, "모의 날씨 정보예요. 맑고 기온은 20도예요."),
+    Tool("weather_now", "read", "READ", True,
+         "모의 날씨 정보예요. 맑고 기온은 20도예요. 비 올 확률은 10퍼센트, 바람은 약해요."),
+    Tool("schedule_now", "read", "READ", True,
+         "모의 일정이에요. 오전 10시 팀 회의, 오후 3시 정비소 예약이 있어요."),
 )}
 
 

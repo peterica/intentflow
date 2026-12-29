@@ -54,6 +54,7 @@ intentflow/
 - **Phase 17**: 배포 전 점검(`make preflight`), 인텐트 재적재(`make reseed`), 장애 리허설 [절차](docs/PHASE17_DEPLOY_VERIFICATION.md)를 추가했다. 운영 서버에는 아직 실행하지 않았다.
 - **Phase 18**: Edge–Cloud E2E 시뮬레이터(`make edge-e2e`)와 실기기 [체크리스트](docs/PHASE18_EDGE_E2E.md)를 추가했다. 실기기 시험은 아직 하지 않았다.
 - **Phase 19**: 같은 세션의 후속 발화("조금 더 낮춰줘", "다음 곡", "아까 그거 취소해")를 직전 액션으로 [해석](docs/PHASE19_MULTITURN.md)한다. 문맥은 메모리에 60초만 둔다.
+- **Phase 20**: 제한 시간을 넘긴 정보 답변에서 끝난 문장을 살리고, 바람 세기·성에 제거·일정 모의 Tool을 [추가](docs/PHASE20_TOOLS_AND_INFO_LATENCY.md)했다. 인텐트를 다시 적재해야 한다.
 - **남은 것**: 3B의 남은 오답과 시간 초과, Edge 실기기, amd64 장비, 실제 트래픽에 맞춘 알림 임계값, 텔레그램 실제 전송 확인 ([목록](docs/BLOG_PHASE4_SUMMARY.md))
 - 아래 로드맵과 성공 지표는 초기 계획의 기록이며 현재 운영 실측이 아닙니다.
 

@@ -293,6 +293,7 @@ LLM_ANSWERS = {
     "회사에 전화해줘": llm_answer(phone_call={"target": "회사"}),
     "운전석 열선 켜줘": llm_answer(seat_heat={"seat": "driver", "power": "on"}),
     "라디오 91.9 틀어줘": llm_answer(radio_tune={"freq": 91.9}),
+    "에어컨 바람 4단으로 바꿔줘": llm_answer(fan_set={"level": 4}),
     "타이어 공기압 경고등은 무슨 뜻이야": llm_answer("공기압이 기준과 다르다는 뜻이에요."),
 }
 
@@ -431,6 +432,11 @@ CASES = [
          _action("seat_heat", seat="driver", power="on")),
     Case("라디오 91.9 틀어줘", "low_confidence", "radio_tune", "SAFE_ACTION", "llm",
          _action("radio_tune", freq=91.9)),
+    # Phase 20. The device's own classifier does not know these two.
+    Case("에어컨 바람 4단으로 바꿔줘", "low_confidence", "aircon_set", "SAFE_ACTION", "llm",
+         _action("fan_set", level=4)),
+    Case("앞유리 성에 제거해줘", "unknown", "unknown", "SAFE_ACTION", "intent",
+         _action("defrost_set", position="front", power="on")),
     # The edge guessed navigation; the words say media.
     Case("다음 곡", "low_confidence", "nav_destination", "SAFE_ACTION", "intent",
          _action("media_play", action="next")),

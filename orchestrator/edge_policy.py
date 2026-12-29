@@ -34,10 +34,12 @@ CLARIFY_REPLIES = {
     "phone_call": "누구에게 전화할까요?",
     "seat_heat": "어느 좌석의 열선을 켜거나 끌까요?",
     "radio_tune": "어떤 라디오 채널로 맞출까요?",
+    "fan_set": "바람 세기를 어떻게 맞출까요? 1단계에서 5단계까지, 또는 자동으로 말씀해 주세요.",
+    "defrost_set": "앞유리와 뒷유리 중 어느 쪽의 성에 제거를 켜거나 끌까요?",
 }
 
 # Stored intents that ask for a vehicle action. Their definitions carry no action
-# (orchestrator/intents/*.yaml). Names outside the contract's six are BLOCKED and
+# (orchestrator/intents/*.yaml). Names outside the contract are BLOCKED and
 # incomplete slots become a clarifying question, like any other proposal.
 INTENT_ACTIONS: dict[str, dict[str, Any]] = {
     "intent_play_music": {"name": "media_play", "slots": {"action": "play"}},
@@ -46,6 +48,9 @@ INTENT_ACTIONS: dict[str, dict[str, Any]] = {
     "intent_previous_song": {"name": "media_play", "slots": {"action": "previous"}},
     "intent_temperature_up": {"name": "aircon_set", "slots": {}},
     "intent_temperature_down": {"name": "aircon_set", "slots": {}},
+    # edge_disambiguation fills in the slots that the utterance states.
+    "intent_fan_level": {"name": "fan_set", "slots": {}},
+    "intent_defrost": {"name": "defrost_set", "slots": {}},
     "intent_light_on": {"name": "light_set", "slots": {}},
     "intent_light_off": {"name": "light_set", "slots": {}},
     "intent_volume_up": {"name": "volume_set", "slots": {}},
@@ -69,6 +74,8 @@ LLM_SYSTEM_PROMPT = """너는 차량 음성 비서의 해석기다. 사용자의
 - phone_call: target(전화할 대상)
 - seat_heat: seat("driver"|"passenger"), power("on"|"off")
 - radio_tune: freq(숫자 87.5~108.0) 또는 station(방송국 이름) 중 하나
+- fan_set: 바람 세기 level(정수 1~5 또는 "auto")
+- defrost_set: 유리 성에 제거 position("front"|"rear"), power("on"|"off")
 목록에 없는 조작이면 name을 "unsupported"로 한다.
 예:
 입력: 온도 21도로
@@ -262,6 +269,12 @@ def _describe(action: Action) -> str:
         if "freq" in slots:
             return f"라디오를 {slots['freq']:g} 메가헤르츠로 맞출"
         return f"라디오를 {slots['station']} 채널로 맞출"
+    if action.name == "fan_set":
+        level = "자동으" if slots["level"] == "auto" else f"{slots['level']}단계"
+        return f"바람 세기를 {level}로 맞출"
+    if action.name == "defrost_set":
+        glass = "앞유리" if slots["position"] == "front" else "뒷유리"
+        return f"{glass} 성에 제거를 {'켤' if slots['power'] == 'on' else '끌'}"
     if action.name == "nav_destination":
         return f"{slots['dest']}{_direction_particle(slots['dest'])} 안내를 시작할"
     return f"통화 대상은 {slots['target']}, 전화를 걸"
@@ -299,6 +312,42 @@ def parse_llm_output(text: str) -> tuple[str, list[dict[str, Any]]]:
         if claims_completion(reply_text):
             raise CompletionClaimError("claims a completed control")
     return reply_text, proposals
+
+
+# The start of an answer to a question, as the prompt asks for it. A control starts with "actions".
+_REPLY_START = re.compile(r'\s*(?:```(?:json)?\s*)?\{\s*"reply_text"\s*:\s*"(?P<text>(?:[^"\\]|\\.)*)(?P<rest>"?.*)', re.DOTALL)
+# Not "3.5" or the "1. " of a list.
+_SENTENCE_END = re.compile(r"(?<!\d)[.!?](?=\s|$)")
+_NO_ACTIONS = '","actions":[]}```'
+# "켤게요", "안내하겠습니다", "틀까요?": about a control that this answer does not carry.
+_ANNOUNCES = re.compile(r"[가-힣](?:게요|겠습니다|겠어요|까요)(?=[\s.!?]|$)")
+PARTIAL_MIN_LENGTH = 10  # "네." alone answers nothing
+
+
+def finished_sentences(text: str) -> Optional[str]:
+    """
+    The finished sentences of an answer that the time limit cut off, or None
+    (docs/PHASE20_TOOLS_AND_INFO_LATENCY.md).
+
+    Only for an answer to a question: nothing here can become an action, and a text that
+    speaks of carrying one out is refused.
+    """
+    match = _REPLY_START.fullmatch(text)
+    if match is None:
+        return None
+    closed = match["rest"].startswith('"')
+    if closed and not _NO_ACTIONS.startswith(re.sub(r"\s", "", match["rest"])):
+        return None
+    try:
+        reply = json.loads(f'"{match["text"]}"', strict=False)
+    except ValueError:  # cut off inside an escape
+        return None
+    # The end of an open text may be the middle of "3.5" or "...".
+    ends = [m.end() for m in _SENTENCE_END.finditer(reply) if closed or m.end() < len(reply)]
+    reply = reply[:ends[-1]].strip() if ends else ""
+    if len(reply) < PARTIAL_MIN_LENGTH or claims_completion(reply) or _ANNOUNCES.search(reply):
+        return None
+    return reply
 
 
 # Reference rule for a pending CONFIRM_ACTION. The edge decides this locally and

@@ -6,7 +6,7 @@ the same rules at runtime; tests/test_edge_query.py compares the two.
 """
 
 from enum import Enum
-from typing import Annotated, Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional, Union
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
@@ -105,6 +105,15 @@ class _RadioSlots(_ContractModel):
         return self
 
 
+class _FanSlots(_ContractModel):
+    level: Union[Literal["auto"], Annotated[Integer, Field(ge=1, le=5)]]
+
+
+class _DefrostSlots(_ContractModel):
+    position: Literal["front", "rear"]
+    power: Power
+
+
 # The only actions the edge can execute.
 SLOT_MODELS: dict[str, type[_ContractModel]] = {
     "aircon_set": _AirconSlots,
@@ -113,6 +122,8 @@ SLOT_MODELS: dict[str, type[_ContractModel]] = {
     "phone_call": _PhoneSlots,
     "seat_heat": _SeatHeatSlots,
     "radio_tune": _RadioSlots,
+    "fan_set": _FanSlots,
+    "defrost_set": _DefrostSlots,
 }
 
 # These reach other people or change the route: never executed unconfirmed.

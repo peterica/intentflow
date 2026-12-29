@@ -1,4 +1,4 @@
-.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate eval-multiturn preflight reseed edge-e2e
+.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate eval-multiturn eval-tools preflight reseed edge-e2e
 
 # Python 환경
 venv:
@@ -60,6 +60,11 @@ eval-gate:
 eval-multiturn:
 	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode after --gate \
 		--golden orchestrator/eval/phase19_multiturn_set.jsonl --baseline orchestrator/eval/phase19_multiturn_baseline.json
+
+# Phase 20의 Tool 세트 (docs/PHASE20_TOOLS_AND_INFO_LATENCY.md)
+eval-tools:
+	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode after --gate \
+		--golden orchestrator/eval/phase20_tools_set.jsonl --baseline orchestrator/eval/phase20_tools_baseline.json
 
 # v1.0.0 배포 검증 (docs/PHASE17_DEPLOY_VERIFICATION.md)
 # 읽기만 한다. 경고도 실패로 보려면 make preflight ARGS=--strict

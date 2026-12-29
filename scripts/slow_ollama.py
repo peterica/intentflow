@@ -22,7 +22,8 @@ def serve(delay: float, port: int = 0) -> ThreadingHTTPServer:
             self.server.calls += 1
             self.rfile.read(int(self.headers.get("Content-Length", 0)))
             time.sleep(delay)
-            body = json.dumps({"message": {"content": json.dumps(REPLY)}}).encode()
+            # One message in a single line, which is also a complete streamed answer.
+            body = json.dumps({"message": {"content": json.dumps(REPLY)}, "done": True}).encode()
             try:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")

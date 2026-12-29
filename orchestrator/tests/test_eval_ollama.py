@@ -5,6 +5,7 @@ No test uses the network: httpx is replaced by FakeClient, and the socket guard 
 tested on top of fake socket functions.
 """
 
+import contextlib
 import json
 import socket
 from pathlib import Path
@@ -65,6 +66,12 @@ class FakeClient:
             return self._response({"message": {"content": "JSON이 아닌 답"}})
         output = OUTPUTS.get(utterance, {"reply_text": "답이에요.", "actions": []})
         return self._response({"message": {"content": _dump(output)}})
+
+    @contextlib.contextmanager
+    def stream(self, method, url, json):
+        """The same answer as one streamed message."""
+        response = self.post(url, json)
+        yield self._response({**response.json(), "done": True})
 
 
 def _dump(data):

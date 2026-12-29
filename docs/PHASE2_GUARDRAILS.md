@@ -46,13 +46,17 @@
 | `media_play` | 쓰기 | `SAFE_ACTION` | - | 필수 | `action` play/pause/next/previous/stop | `media.last_action` |
 | `seat_heat` | 쓰기 | `SAFE_ACTION` | - | 필수 | `seat` driver/passenger, `power` on/off | `seats` |
 | `radio_tune` | 쓰기 | `SAFE_ACTION` | - | 필수 | `freq` 87.5~108.0 또는 `station` 중 하나 | `radio` |
+| `fan_set` | 쓰기 | `SAFE_ACTION` | - | 필수 | `level` 1~5 정수 또는 `"auto"` | `fan.level` |
+| `defrost_set` | 쓰기 | `SAFE_ACTION` | - | 필수 | `position` front/rear, `power` on/off | `defrost` |
 | `nav_destination` | 쓰기 | `CONFIRM_ACTION` | 필수 | 필수 | `dest` | `nav.destination` |
 | `phone_call` | 쓰기 | `CONFIRM_ACTION` | 필수 | 필수 | `target` | `phone.last_target` (전화를 걸지 않음) |
 | `vehicle_status` | 읽기 | `READ` | - | 불필요 | 없음 | 없음. 현재 모의 상태를 돌려줌 |
 | `weather_now` | 읽기 | `READ` | - | 불필요 | 없음 | 없음. 고정된 더미 문구 |
+| `schedule_now` | 읽기 | `READ` | - | 불필요 | 없음 | 없음. 고정된 더미 문구 |
 
-- 쓰기 6종의 슬롯 모델은 계약의 `edge_contract.SLOT_MODELS`를 그대로 쓴다. 온 슬롯만 바꾸므로 `temp`만 보내면 `power`는 그대로다.
-- 읽기 2종은 `/v1/edge/query`의 `action`에 나가지 않는다. LLM이 제안해도 `BLOCKED`다.
+- 쓰기 8종의 슬롯 모델은 계약의 `edge_contract.SLOT_MODELS`를 그대로 쓴다. 온 슬롯만 바꾸므로 `temp`만 보내면 `power`는 그대로다.
+- 읽기 3종은 `/v1/edge/query`의 `action`에 나가지 않는다. LLM이 제안해도 `BLOCKED`다.
+- 창문은 Tool이 없고 1겹에서 `BLOCKED`다. `fan_set`과 `defrost_set`의 등급 근거는 [Phase 20](PHASE20_TOOLS_AND_INFO_LATENCY.md)에 있다.
 - 모의 상태는 `session_id`별로 메모리에만 둔다. 최대 64세션(`MAX_SESSIONS`, 오래 안 쓴 것부터 버림), 마지막 쓰기 후 30분(`SESSION_TTL_S`)이면 사라진다.
 
 ## 3. `POST /v1/tools/execute`
@@ -104,6 +108,8 @@
   "follow_up": null,
   "state": {
     "climate": {"power": "off", "temp": 24},
+    "fan": {"level": "auto"},
+    "defrost": {"front": "off", "rear": "off"},
     "seats": {"driver": "off", "passenger": "off"},
     "media": {"last_action": null},
     "radio": {"freq": null, "station": null},
@@ -167,7 +173,7 @@ grep '"logger": "security.audit"' logs/orchestrator.log
 |---|---|---|
 | `guardrail_blocked` | 발화·힌트·허용 목록 밖 Tool 차단 | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unsupported_command`, `unknown_tool` |
 | `ambiguous_clarify` | 모호 발화 되묻기 | `ambiguous_utterance` |
-| `tool_rejected` | 그 밖의 거부. `/v1/edge/query`에서는 제안을 버리고 되묻거나 기본 답변을 냄 | `slot_invalid`, `multiple_actions`, `completion_claim`, `media_nav_mixed`, `media_nav_unclear`, `media_action_unclear`, `several_commands`, `request_refused`, `complex_single_action`, `nav_as_media`, `command_lost`, `number_not_requested`, `station_not_requested`, `context_temp_limit`, `context_value_unknown`, `invalid_request`, `idempotency_key_invalid` |
+| `tool_rejected` | 그 밖의 거부. `/v1/edge/query`에서는 제안을 버리고 되묻거나 기본 답변을 냄 | `slot_invalid`, `multiple_actions`, `completion_claim`, `media_nav_mixed`, `media_nav_unclear`, `media_action_unclear`, `several_commands`, `request_refused`, `complex_single_action`, `nav_as_media`, `command_lost`, `number_not_requested`, `defrost_not_requested`, `station_not_requested`, `context_temp_limit`, `context_value_unknown`, `invalid_request`, `idempotency_key_invalid` |
 | `confirmation_required` | 확인 없는 실행 시도 | `confirmation_missing` |
 | `idempotency_conflict` | 같은 키, 다른 액션 | `idempotency_key_reused` |
 | `tool_applied` | 모의 실행 | `null` |

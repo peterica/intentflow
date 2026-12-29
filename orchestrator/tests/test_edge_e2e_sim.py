@@ -18,6 +18,7 @@ from jsonschema import Draft202012Validator
 
 from orchestrator import app as app_module
 from orchestrator import router_edge, router_tools
+from orchestrator.edge_contract import EdgeQueryRequest
 from orchestrator.vehicle_tools import TOOLS
 from scripts import edge_e2e_sim as sim
 
@@ -142,7 +143,7 @@ def test_one_failure_does_not_fail_the_other_utterances(run):
     with run.mock.fault("down"):
         sim.commands(run)
     # Rules need neither the search nor the LLM.
-    assert len(failed(run)) == 9
+    assert len(failed(run)) == 11
     assert all(detail == "UNAVAILABLE" for status, _, detail in run.results if status == sim.FAIL)
 
 
@@ -191,9 +192,12 @@ def test_new_utterance_cancels_a_pending_confirmation(run):
     assert edge.executed == []
 
 
-def test_all_six_contract_actions_are_covered():
-    names = [case.action["name"] for case in sim.CASES[:6]]
-    assert sorted(names) == sorted(t.name for t in TOOLS.values() if t.kind == "write")
+def test_all_contract_actions_are_covered():
+    names = [case.action["name"] for case in sim.CASES if case.action]
+    assert set(names) == {t.name for t in TOOLS.values() if t.kind == "write"}
+    # The first six are what the device can classify by itself.
+    intents = EdgeQueryRequest.model_fields["edge_intent"].annotation.__args__
+    assert {*names[:6], "unknown"} == set(intents)
 
 
 # --- Refusing to start ---------------------------------------------------------------

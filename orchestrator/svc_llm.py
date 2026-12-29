@@ -5,9 +5,10 @@ Provides LLM-based response generation when intent matching confidence is low.
 Supports multiple providers: OpenAI, Anthropic, Ollama, Claude Code CLI.
 """
 
+import json
 import os
 import logging
-from typing import Optional, Dict, Any, List
+from typing import Callable, Optional, Dict, Any, List
 from dataclasses import dataclass
 import time
 
@@ -175,7 +176,8 @@ class LLMService:
         *,
         timeout: Optional[float] = None,
         system_prompt: Optional[str] = None,
-        use_cache: bool = True
+        use_cache: bool = True,
+        on_text: Optional[Callable[[str], None]] = None
     ) -> LLMResponse:
         """
         Generate LLM response with full metadata.
@@ -188,6 +190,8 @@ class LLMService:
             system_prompt: System prompt for this request (default: LLM_SYSTEM_PROMPT)
             use_cache: Read and store the response cache. The cache key does not
                 include the system prompt and keeps the user text in memory.
+            on_text: Called with every new piece of the text, so that a caller whose
+                time runs out can use what has arrived. Only Ollama does so.
 
         Returns:
             LLMResponse with text and metadata
@@ -213,7 +217,8 @@ class LLMService:
             elif self.provider == "anthropic":
                 response = self._call_anthropic(user_text, conversation_history, system_prompt, timeout)
             elif self.provider == "ollama":
-                response = self._call_ollama(user_text, conversation_history, system_prompt, timeout)
+                response = self._call_ollama(
+                    user_text, conversation_history, system_prompt, timeout, on_text)
             elif self.provider == "claude-cli":
                 response = self._call_claude_cli(user_text, conversation_history, system_prompt, timeout)
             else:
@@ -341,7 +346,8 @@ class LLMService:
         user_text: str,
         conversation_history: Optional[List[Dict[str, str]]],
         system_prompt: str,
-        timeout: float
+        timeout: float,
+        on_text: Optional[Callable[[str], None]] = None
     ) -> LLMResponse:
         """Call Ollama local API"""
         try:
@@ -364,27 +370,32 @@ class LLMService:
                 "temperature": self.temperature,
                 "num_predict": self.max_tokens
             },
-            "stream": False
+            "stream": on_text is not None
         }
 
         try:
             with httpx.Client(timeout=timeout) as client:
-                response = client.post(
-                    f"{self.base_url}/api/chat",
-                    json=payload
-                )
-                response.raise_for_status()
-
-                data = response.json()
+                if on_text:
+                    data, text = self._stream_ollama(client, payload, timeout, on_text)
+                else:
+                    response = client.post(
+                        f"{self.base_url}/api/chat",
+                        json=payload
+                    )
+                    response.raise_for_status()
+                    data = response.json()
+                    text = data["message"]["content"]
 
                 return LLMResponse(
-                    text=data["message"]["content"].strip(),
+                    text=text.strip(),
                     model=self.model,
                     tokens_used=data.get("eval_count", 0) + data.get("prompt_eval_count", 0),
                     latency_ms=0.0,  # Set by caller
                     provider="ollama"
                 )
 
+        except LLMTimeoutError:
+            raise
         except httpx.TimeoutException as e:
             raise LLMTimeoutError(f"Ollama request timeout: {e}")
         except httpx.HTTPStatusError as e:
@@ -393,6 +404,29 @@ class LLMService:
             raise LLMProviderError(f"Ollama HTTP error: {e}")
         except Exception as e:
             raise LLMProviderError(f"Ollama API error: {e}")
+
+    def _stream_ollama(
+        self, client: Any, payload: Dict[str, Any], timeout: float, on_text: Callable[[str], None]
+    ) -> tuple:
+        """The last message of a streamed answer and the whole text."""
+        # httpx starts its timeout again with every piece, so the total is checked here.
+        deadline = time.monotonic() + timeout
+        pieces = []
+        with client.stream("POST", f"{self.base_url}/api/chat", json=payload) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if time.monotonic() >= deadline:  # leaving closes the connection: Ollama stops
+                    raise LLMTimeoutError("Ollama request timeout")
+                if not line:
+                    continue
+                data = json.loads(line)
+                if "error" in data:  # with HTTP 200, once the answer has begun
+                    raise LLMProviderError("Ollama stopped with an error")
+                pieces.append(data["message"]["content"])
+                on_text(pieces[-1])
+                if data.get("done"):
+                    return data, "".join(pieces)
+        raise LLMProviderError("Ollama ended the answer early")
 
     def _call_claude_cli(
         self,

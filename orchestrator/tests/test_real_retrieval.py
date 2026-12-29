@@ -73,18 +73,18 @@ def test_health_check_needs_the_collection(stack):
 
 
 def test_all_intent_files_are_stored(stack):
-    assert len(INTENT_FILES) == 7
-    assert len({i["intent_id"] for i in stack["intents"]}) == 25
-    assert stack["indexed"] == (25, 0)
+    assert len(INTENT_FILES) == 8
+    assert len({i["intent_id"] for i in stack["intents"]}) == 28
+    assert stack["indexed"] == (28, 0)
     assert stack["loader"].get_stats() == {
-        "total_intents": 25, "collection": stack["vector"].collection
+        "total_intents": 28, "collection": stack["vector"].collection
     }
 
 
 def test_stored_vectors_have_the_dimension_of_the_model(stack):
     """The model decides it. EMB_DIM and the argument of create_schema() do not."""
     stored = stack["vector"].engine.client.data_object.get(
-        class_name=stack["vector"].collection, with_vector=True, limit=25
+        class_name=stack["vector"].collection, with_vector=True, limit=28
     )["objects"]
     assert {len(o["vector"]) for o in stored} == {stack["embed"].embedding_dim}
 

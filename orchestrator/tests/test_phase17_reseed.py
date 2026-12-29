@@ -70,11 +70,11 @@ def store(monkeypatch):
     return store
 
 
-def test_the_intent_files_are_the_v1_set(capsys):
+def test_the_intent_files_are_the_expected_set(capsys):
     intents = reseed.load_intents()
-    assert len(intents) == 25
-    assert sum(len(i["utterances"]) for i in intents) == 133
-    assert "7 files, 25 intents, 133 utterances" in capsys.readouterr().out
+    assert len(intents) == 28
+    assert sum(len(i["utterances"]) for i in intents) == 149
+    assert "8 files, 28 intents, 149 utterances" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("args", [[], ["--dry-run"], ["--yes"]])
@@ -83,7 +83,7 @@ def test_without_apply_nothing_is_contacted(store, capsys, args):
     reseed.connect.assert_not_called()
     assert store.calls == []
     output = capsys.readouterr().out
-    assert "25 intents, 133 utterances" in output
+    assert "28 intents, 149 utterances" in output
     assert "collection intents, dimension 768" in output
 
 
@@ -92,7 +92,7 @@ def test_apply_deletes_then_stores_and_can_be_repeated(store):
         store.calls.clear()
         assert reseed.main(["--apply", "--yes"]) == 0
         assert store.calls == list(CALLS)
-        assert len(store.stored) == 25
+        assert len(store.stored) == 28
 
 
 @pytest.mark.parametrize("answer, code", [("intents", 0), ("y", 1), ("", 1), (EOFError, 1)])
@@ -116,7 +116,7 @@ def test_wrong_input_stops_before_the_delete(store, monkeypatch, tmp_path):
     store.embed.embedding_dim = 384
     assert reseed.main(["--apply", "--yes"]) == 1
     store.embed.embedding_dim = 768
-    monkeypatch.setattr(reseed, "EXPECTED_UTTERANCES", 134)
+    monkeypatch.setattr(reseed, "EXPECTED_UTTERANCES", 150)
     assert reseed.main(["--apply", "--yes"]) == 1
     assert store.calls == []
     with pytest.raises(reseed.ReseedError):
@@ -128,7 +128,7 @@ def test_smoke_passes_on_the_stored_set_and_changes_nothing(store, capsys):
     assert reseed.main(["--smoke"]) == 0
     assert store.calls == ["get_stats"]
     output = capsys.readouterr().out
-    assert "133/133 first, 133/133 first and >= 0.85" in output
+    assert "149/149 first, 149/149 first and >= 0.85" in output
     for utterance, intent_id in reseed.SMOKE_CASES.items():
         assert f"{utterance} -> {intent_id}\n" in output
 

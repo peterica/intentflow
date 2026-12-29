@@ -1,0 +1,18 @@
+# Other ways to say the intents of issue #63, like phase14_held_out_utterances.yaml. Written
+# before the first measurement. Do not add these to orchestrator/intents/*.yaml.
+items:
+  - intent_id: "intent_fan_level"
+    utterances:
+      - "바람 좀 세게 틀어줘"
+      - "풍량 조금 줄여줘"
+      - "바람 세기 바꿔줘"
+  - intent_id: "intent_defrost"
+    utterances:
+      - "앞유리 성에 없애줘"
+      - "뒷유리 김 서림 제거해줘"
+      - "유리에 낀 성에 좀 제거해줘"
+  - intent_id: "intent_schedule_today"
+    utterances:
+      - "오늘 일정이 뭐야"
+      - "오늘 약속 뭐 있어"
+      - "일정 좀 확인해줄래"

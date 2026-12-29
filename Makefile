@@ -1,4 +1,4 @@
-.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate
+.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate preflight reseed
 
 # Python 환경
 venv:
@@ -55,3 +55,12 @@ eval:
 # 기준선보다 낮아진 지표가 있으면 exit 1
 eval-gate:
 	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode after --gate --baseline orchestrator/eval/baseline.json
+
+# v1.0.0 배포 검증 (docs/PHASE17_DEPLOY_VERIFICATION.md)
+# 읽기만 한다. 경고도 실패로 보려면 make preflight ARGS=--strict
+preflight:
+	PYTHONPATH=. $(PYTHON) -m scripts.preflight_v1 $(ARGS)
+
+# 인자가 없으면 계획만 보여 준다. 실제 적재: make reseed ARGS="--apply --smoke"
+reseed:
+	PYTHONPATH=. $(PYTHON) -m scripts.reseed_intents $(ARGS)

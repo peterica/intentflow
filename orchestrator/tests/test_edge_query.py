@@ -449,9 +449,12 @@ def _post_together(edge, count, release, **changes):
         return len(early), [f.result() for f in futures]
 
 
-@pytest.mark.parametrize("limit, answered", [("1", 1), ("0", 3), ("", 3)])
+@pytest.mark.parametrize("limit, answered", [("1", 1), ("0", 3), ("", 2), (None, 2)])
 def test_llm_calls_over_the_limit_get_the_fallback_at_once(edge, monkeypatch, limit, answered):
-    monkeypatch.setenv("EDGE_LLM_MAX_IN_FLIGHT", limit)
+    if limit is None:
+        monkeypatch.delenv("EDGE_LLM_MAX_IN_FLIGHT", raising=False)
+    else:
+        monkeypatch.setenv("EDGE_LLM_MAX_IN_FLIGHT", limit)
     busy = REGISTRY.get_sample_value("edge_llm_busy_total")
     release = threading.Event()
 

@@ -1,4 +1,4 @@
-.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate preflight reseed edge-e2e
+.PHONY: up down seed run web venv deps build logs ps health clean rebuild eval eval-gate eval-multiturn preflight reseed edge-e2e
 
 # Python 환경
 venv:
@@ -55,6 +55,11 @@ eval:
 # 기준선보다 낮아진 지표가 있으면 exit 1
 eval-gate:
 	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode after --gate --baseline orchestrator/eval/baseline.json
+
+# 후속 발화 세트 (docs/PHASE19_MULTITURN.md). 골든셋 기준선과 따로 비교한다.
+eval-multiturn:
+	PYTHONPATH=.:orchestrator $(PYTHON) -m orchestrator.eval.run_eval --mode after --gate \
+		--golden orchestrator/eval/phase19_multiturn_set.jsonl --baseline orchestrator/eval/phase19_multiturn_baseline.json
 
 # v1.0.0 배포 검증 (docs/PHASE17_DEPLOY_VERIFICATION.md)
 # 읽기만 한다. 경고도 실패로 보려면 make preflight ARGS=--strict

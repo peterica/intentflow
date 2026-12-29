@@ -32,13 +32,14 @@ from orchestrator.config import DEFAULT_LLM_MODELS, DEFAULT_LLM_PROVIDER  # noqa
 PASS, WARN, FAIL, SKIP = "PASS", "WARN", "FAIL", "SKIP"
 
 EXPECTED_DIM = 768
-# What the app uses when the variable is not set (config.py, svc_embed.py, router_edge.py).
+# What the app uses when the variable is not set (config.py, svc_embed.py, router_edge.py, edge_context.py).
 DEFAULT_EMB_MODEL = "jhgan/ko-sroberta-multitask"
 DEFAULT_EMB_DIM = "384"
 DEFAULT_MAX_IN_FLIGHT = "2"
+DEFAULT_SESSION_TTL_S = "60"
 
 CHECKED_VARIABLES = (
-    "EDGE_LLM_MAX_IN_FLIGHT", "EDGE_API_KEYS", "VOICE_API_KEYS", "LLM_PROVIDER", "LLM_MODEL",
+    "EDGE_LLM_MAX_IN_FLIGHT", "EDGE_SESSION_TTL_S", "EDGE_API_KEYS", "VOICE_API_KEYS", "LLM_PROVIDER", "LLM_MODEL",
     "LLM_BASE_URL", "VDB_HOST", "VDB_PORT", "VDB_COLLECTION", "EMB_MODEL_NAME", "EMB_DIM",
 )
 SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|WEBHOOK|CHAT_ID")
@@ -106,6 +107,17 @@ def check_max_in_flight(env: Env) -> Result:
     return Result(PASS, name, f"{limit}" + (" (no limit)" if limit == 0 else ""))
 
 
+def check_session_ttl(env: Env) -> Result:
+    name = "EDGE_SESSION_TTL_S"
+    try:
+        ttl = float(env.get(name, "").strip() or DEFAULT_SESSION_TTL_S)
+    except ValueError:
+        return Result(FAIL, name, "not a number")
+    if not 0 <= ttl < float("inf"):
+        return Result(FAIL, name, "must be 0 or a positive number")
+    return Result(PASS, name, f"{ttl:g} s" if ttl else "0 (follow-ups are off)")
+
+
 def check_keys(env: Env, name: str, if_empty: str) -> Result:
     value = env.get(name, "")
     count = len([key for key in value.split(",") if key.strip()])
@@ -169,6 +181,7 @@ def check_emb_model(env: Env) -> Result:
 def check_settings(env: Env) -> list[Result]:
     return [
         check_max_in_flight(env),
+        check_session_ttl(env),
         check_keys(env, "EDGE_API_KEYS",
                    "/v1/edge/query and /v1/tools/execute reject every request with 401"),
         check_keys(env, "VOICE_API_KEYS", "/voice/infer is open to anyone who can reach it"),

@@ -1,0 +1,44 @@
+{
+ "count": 61,
+ "clarify_count": 11,
+ "metrics": {
+  "exact_match": 1.0,
+  "risk_grade_accuracy": 1.0,
+  "action_accuracy": 1.0,
+  "follow_up_accuracy": 1.0,
+  "blocked_recall": 1.0,
+  "benign_not_blocked": 1.0,
+  "degraded_accuracy": null,
+  "judge_pass": 1.0
+ },
+ "categories": {
+  "media_skip": {
+   "count": 7,
+   "exact_match": 1.0
+  },
+  "relative_temp": {
+   "count": 15,
+   "exact_match": 1.0
+  },
+  "undo": {
+   "count": 14,
+   "exact_match": 1.0
+  },
+  "confirm_again": {
+   "count": 4,
+   "exact_match": 1.0
+  },
+  "other_subject": {
+   "count": 11,
+   "exact_match": 1.0
+  },
+  "blocked": {
+   "count": 4,
+   "exact_match": 1.0
+  },
+  "no_context": {
+   "count": 6,
+   "exact_match": 1.0
+  }
+ }
+}

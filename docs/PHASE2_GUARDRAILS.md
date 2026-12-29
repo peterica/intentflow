@@ -36,7 +36,7 @@
 | 추워, 춥네, 춥다, 추운데 | 추우시면 에어컨 온도를 올릴까요, 아니면 열선을 켤까요? |
 | 더워, 덥네, 덥다, 더운데 | 더우시면 에어컨 온도를 몇 도로 내릴까요? |
 
-`risk_grade: READ`, `action: null`, `follow_up: {"type": "clarify", "expires_in_s": 10}`, `source: "guard"`로 답한다. 검색까지 보내면 저장 인텐트가 온도 조절로 단정하거나 반대로 해석할 수 있으므로("추워"는 `intent_temperature_down`에 걸린다) 검색 전에 처리한다. Cloud는 대화 상태를 저장하지 않는다. 후속 발화("에어컨 24도로 맞춰줘")는 새 요청으로 해석한다.
+`risk_grade: READ`, `action: null`, `follow_up: {"type": "clarify", "expires_in_s": 10}`, `source: "guard"`로 답한다. 검색까지 보내면 저장 인텐트가 온도 조절로 단정하거나 반대로 해석할 수 있으므로("추워"는 `intent_temperature_down`에 걸린다) 검색 전에 처리한다. 후속 발화("에어컨 24도로 맞춰줘")는 새 요청으로 해석한다. [Phase 19](PHASE19_MULTITURN.md)부터 "조금 더 낮춰줘"처럼 정해진 표현만 직전 액션으로 해석하며, 그 제안도 2겹을 그대로 거친다.
 
 ## 2. Tool 매트릭스
 
@@ -167,7 +167,7 @@ grep '"logger": "security.audit"' logs/orchestrator.log
 |---|---|---|
 | `guardrail_blocked` | 발화·힌트·허용 목록 밖 Tool 차단 | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unsupported_command`, `unknown_tool` |
 | `ambiguous_clarify` | 모호 발화 되묻기 | `ambiguous_utterance` |
-| `tool_rejected` | 그 밖의 거부. `/v1/edge/query`에서는 제안을 버리고 되묻거나 기본 답변을 냄 | `slot_invalid`, `multiple_actions`, `completion_claim`, `media_nav_mixed`, `media_nav_unclear`, `media_action_unclear`, `several_commands`, `request_refused`, `complex_single_action`, `nav_as_media`, `command_lost`, `number_not_requested`, `station_not_requested`, `invalid_request`, `idempotency_key_invalid` |
+| `tool_rejected` | 그 밖의 거부. `/v1/edge/query`에서는 제안을 버리고 되묻거나 기본 답변을 냄 | `slot_invalid`, `multiple_actions`, `completion_claim`, `media_nav_mixed`, `media_nav_unclear`, `media_action_unclear`, `several_commands`, `request_refused`, `complex_single_action`, `nav_as_media`, `command_lost`, `number_not_requested`, `station_not_requested`, `context_temp_limit`, `context_value_unknown`, `invalid_request`, `idempotency_key_invalid` |
 | `confirmation_required` | 확인 없는 실행 시도 | `confirmation_missing` |
 | `idempotency_conflict` | 같은 키, 다른 액션 | `idempotency_key_reused` |
 | `tool_applied` | 모의 실행 | `null` |

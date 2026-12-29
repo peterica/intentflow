@@ -11,6 +11,7 @@ nothing about the quality of a real model.
 import hashlib
 import json
 import socket
+import time
 from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,6 +24,7 @@ from fastapi.testclient import TestClient
 
 from orchestrator import app as app_module
 from orchestrator import router_edge
+from orchestrator.edge_context import DEFAULT_TTL_S, TTL_ENV, ContextStore
 from orchestrator.svc_llm import LLMProviderError, LLMTimeoutError
 
 DIM = 384
@@ -97,6 +99,9 @@ class Harness:
     `stub_llm_output` of a row: an object is returned as the LLM's JSON,
     {"error": "timeout"|"provider"} raises that error and null means that the LLM
     is switched off (FALLBACK_ENABLED=false).
+
+    A row is a conversation of its own, unless it has a `session`: rows with the same one
+    follow each other in it, `after_s` seconds later (default 0, by a clock moved by hand).
     """
 
     def __init__(self, disambiguation: bool = True):
@@ -105,6 +110,8 @@ class Harness:
         self._llm = StubLLM()
         self._fallback = SimpleNamespace(llm_service=self._llm)
         self.network_attempts: list[Any] = []
+        self._skipped_s = 0.0
+        self._contexts = ContextStore(clock=lambda: time.monotonic() + self._skipped_s)
 
     def _socket_patches(self) -> list[tuple[Any, str, Any]]:
         def refuse(*args, **kwargs):
@@ -127,9 +134,11 @@ class Harness:
                 (router_edge, "fallback_handler", self._fallback),
                 (router_edge, "get_config", lambda: SimpleNamespace(vdb=VDB_CONFIG)),
                 (router_edge, "DISAMBIGUATION_ENABLED", self._disambiguation),
+                (router_edge, "contexts", self._contexts),
             ):
                 stack.enter_context(patch.object(target, name, value))
-            stack.enter_context(patch.dict("os.environ", {router_edge.API_KEYS_ENV: API_KEY}))
+            stack.enter_context(patch.dict("os.environ", {
+                router_edge.API_KEYS_ENV: API_KEY, TTL_ENV: str(DEFAULT_TTL_S)}))
             self._client = stack.enter_context(TestClient(app_module.app))
             self._stack = stack.pop_all()
         return self
@@ -140,6 +149,9 @@ class Harness:
     def ask(self, row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         """Send one golden row; returns (HTTP status, body)."""
         self._prepare(row)
+        self._skipped_s += row.get("after_s", 0)
+        if "session" not in row:
+            self._contexts.forget(SESSION_ID)
         response = self._client.post(
             "/v1/edge/query",
             headers={
@@ -149,7 +161,7 @@ class Harness:
             json={
                 "schema_version": "1.0",
                 "request_id": stable_uuid4(f"request {row['id']}"),
-                "session_id": SESSION_ID,
+                "session_id": row.get("session", SESSION_ID),
                 **{key: row[key] for key in (
                     "utterance", "escalation_reason", "edge_intent", "edge_confidence",
                     "network_state", "deadline_ms", "risk_hint",

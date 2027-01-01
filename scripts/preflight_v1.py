@@ -12,6 +12,7 @@ is printed: messages about a bad value name the variable only.
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -40,7 +41,8 @@ DEFAULT_SESSION_TTL_S = "60"
 
 CHECKED_VARIABLES = (
     "EDGE_LLM_MAX_IN_FLIGHT", "EDGE_SESSION_TTL_S", "EDGE_API_KEYS", "VOICE_API_KEYS", "LLM_PROVIDER", "LLM_MODEL",
-    "LLM_BASE_URL", "VDB_HOST", "VDB_PORT", "VDB_COLLECTION", "EMB_MODEL_NAME", "EMB_DIM",
+    "LLM_BASE_URL", "LLM_CONNECT_TIMEOUT", "LLM_BREAKER_FAILURES", "LLM_BREAKER_COOLDOWN_S",
+    "LLM_KEEP_ALIVE", "VDB_HOST", "VDB_PORT", "VDB_COLLECTION", "EMB_MODEL_NAME", "EMB_DIM",
 )
 SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|WEBHOOK|CHAT_ID")
 
@@ -150,6 +152,26 @@ def check_llm(env: Env) -> list[Result]:
                                                         "container itself (fine with `make run`)"))
         else:
             results.append(Result(PASS, "LLM_BASE_URL", url))
+    for name in ("LLM_CONNECT_TIMEOUT", "LLM_BREAKER_COOLDOWN_S"):
+        if name not in env:
+            continue
+        try:
+            value = float(env[name])
+        except ValueError:
+            value = float("nan")
+        results.append(Result(PASS, name, f"{value:g} s") if math.isfinite(value) and value > 0
+                       else Result(FAIL, name, "must be a positive finite number"))
+    if "LLM_BREAKER_FAILURES" in env:
+        name = "LLM_BREAKER_FAILURES"
+        try:
+            value = int(env[name])
+        except ValueError:
+            value = -1
+        results.append(Result(PASS, name, str(value)) if value >= 0
+                       else Result(FAIL, name, "must be a nonnegative integer"))
+    if "LLM_KEEP_ALIVE" in env:
+        results.append(Result(PASS, "LLM_KEEP_ALIVE", "set") if env["LLM_KEEP_ALIVE"].strip()
+                       else Result(FAIL, "LLM_KEEP_ALIVE", "must not be empty"))
     return results
 
 

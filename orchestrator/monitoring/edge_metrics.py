@@ -7,7 +7,7 @@ fixed list, so neither an utterance nor a client can add a time series.
 
 from typing import Optional, get_args
 
-from prometheus_client import Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 from orchestrator.edge_contract import ErrorCode
 
@@ -45,6 +45,9 @@ _degraded = Counter("edge_degraded_total", "Edge queries answered with degraded=
 _llm_busy = Counter(
     "edge_llm_busy_total", "Edge queries that skipped the LLM because of EDGE_LLM_MAX_IN_FLIGHT"
 )
+_circuit_open = Gauge("edge_llm_circuit_open", "Ollama circuit state (0 closed, 1 open)")
+_unreachable = Counter("edge_llm_unreachable_total", "Ollama connection failures", ["reason"])
+_circuit_skipped = Counter("edge_llm_circuit_skipped_total", "LLM calls skipped by the circuit")
 _tools = Counter("tool_executions_total", "Mock tool requests", ["tool", "outcome"])
 
 # Start at 0, so that the first event is visible to rate() and increase().
@@ -54,6 +57,8 @@ for _reason in BLOCK_REASONS:
     _blocked.labels(_reason)
 for _code in ERROR_CODES:
     _errors.labels(_code)
+for _reason in ("connect_refused", "connect_timeout", "http_5xx"):
+    _unreachable.labels(_reason)
 
 
 def count_answer(risk_grade: str, source: str, degraded: bool) -> None:
@@ -64,6 +69,18 @@ def count_answer(risk_grade: str, source: str, degraded: bool) -> None:
 
 def count_llm_busy() -> None:
     _llm_busy.inc()
+
+
+def set_circuit_open(opened: bool) -> None:
+    _circuit_open.set(int(opened))
+
+
+def count_unreachable(reason: str) -> None:
+    _unreachable.labels(reason).inc()
+
+
+def count_circuit_skipped() -> None:
+    _circuit_skipped.inc()
 
 
 def count_error(code: str) -> None:

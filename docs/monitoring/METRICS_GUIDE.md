@@ -19,6 +19,9 @@ Prometheus scrapes `host.docker.internal:8000/metrics` every 15 seconds.
 | `edge_guardrail_blocked_total` | counter | `reason` | `blocked_pattern`, `prompt_injection`, `blocked_hint`, `unsupported_command`, `unknown_tool`, or `other`. Both endpoints |
 | `edge_degraded_total` | counter | - | Answers with `degraded: true` |
 | `edge_llm_busy_total` | counter | - | Queries that skipped the LLM because `EDGE_LLM_MAX_IN_FLIGHT` calls were already running or waiting. They are answered with the fallback, so they also count as degraded |
+| `edge_llm_circuit_open` | gauge | - | Ollama circuit state: 0 closed, 1 open |
+| `edge_llm_unreachable_total` | counter | `reason` | Connection refused, connection timeout, or HTTP 5xx; fixed labels `connect_refused`, `connect_timeout`, `http_5xx` |
+| `edge_llm_circuit_skipped_total` | counter | - | Requests skipped while the circuit is open or a half-open trial runs |
 | `tool_executions_total` | counter | `tool`, `outcome` | Requests to `/v1/tools/execute`. `outcome`: `applied`, `replayed`, `read`, `rejected`, `blocked`. An unregistered tool is `unknown` |
 
 Buckets in seconds:

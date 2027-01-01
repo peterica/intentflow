@@ -69,6 +69,31 @@ def test_voice_bearer_optional_and_configured(monkeypatch):
         assert stt.transcribe.call_count == 3
 
 
+def test_voice_unreachable_uses_default_reply_with_fake_transport(monkeypatch):
+    monkeypatch.delenv("VOICE_API_KEYS", raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    stt, embed, vdb, _, tts = _stub_pipeline("질문")
+    vdb.search.return_value = [{"id": "unknown", "score": 0.6, "meta": {}}]
+    service = LLMService(provider="ollama")
+    with patch("orchestrator.fallback_handler.get_llm_service", return_value=service):
+        fallback = FallbackHandler()
+    client = TestClient(app)
+    original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda timeout: original(
+        transport=httpx.MockTransport(lambda request: (_ for _ in ()).throw(
+            httpx.ConnectError("refused"))), timeout=timeout))
+    with patch("orchestrator.router_voice.stt", stt), \
+         patch("orchestrator.router_voice.embed", embed), \
+         patch("orchestrator.router_voice.vdb", vdb), \
+         patch("orchestrator.router_voice.fallback_handler", fallback), \
+         patch("orchestrator.router_voice.tts", tts):
+        reply = client.post("/voice/infer", json=PAYLOAD)
+    assert reply.status_code == 200
+    assert reply.json()["final_reply_text"] == fallback._get_default_message(0.6)
+    assert reply.json()["fallback_source"] == "default"
+    assert fallback.get_stats()["llm_errors"] == 1
+
+
 def test_configured_but_empty_key_list_fails_closed(monkeypatch):
     monkeypatch.setenv("VOICE_API_KEYS", " , , ")
     response = TestClient(app).post("/voice/infer", json={})
@@ -235,7 +260,7 @@ def _http_error(status):
 @pytest.mark.parametrize("ollama, logged", [
     (_http_error(404), "LLMProviderError, HTTPStatusError, HTTP 404"),
     (_http_error(429), "LLMRateLimitError, HTTPStatusError, HTTP 429"),
-    ({"side_effect": httpx.ConnectError(UTTERANCE)}, "LLMProviderError, ConnectError"),
+    ({"side_effect": httpx.ConnectError(UTTERANCE)}, "LLMUnreachableError, ConnectError"),
     ({"side_effect": httpx.ReadTimeout(UTTERANCE)}, "LLMTimeoutError, ReadTimeout"),
 ])
 def test_llm_error_logs_cause_and_status_only(voice, log_records, ollama, logged):
@@ -252,6 +277,6 @@ def test_llm_error_logs_cause_and_status_only(voice, log_records, ollama, logged
 def test_backoff_logs_cause_and_status_only(voice, log_records):
     voice.ollama.configure_mock(**_http_error(503))
     voice.fallback_handler.llm_service.backoff(UTTERANCE)
-    assert "LLM backoff failed: LLMProviderError, HTTPStatusError, HTTP 503" in [
+    assert "LLM backoff failed: LLMUnreachableError, HTTPStatusError, HTTP 503" in [
         r["message"] for r in log_records]
     assert_no_utterance(log_records)

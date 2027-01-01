@@ -438,6 +438,22 @@ def test_unavailable_when_retrieval_and_llm_both_fail(edge):
     assert_error(edge.post(), 503, "UNAVAILABLE", "service unavailable")
 
 
+def test_open_ollama_circuit_preserves_guard_intent_and_unavailable(edge, monkeypatch):
+    monkeypatch.setenv("LLM_BREAKER_FAILURES", "1")
+    service = LLMService(provider="ollama")
+    service._open_until = time.monotonic() + 30
+    router_edge.fallback_handler.llm_service = service
+
+    assert_degraded_fallback(edge.ok())
+    assert router_edge._llm_in_flight == 0
+    edge.search.return_value = [hit("intent_play_music")]
+    assert edge.ok()["source"] == "intent"
+    assert edge.ok(utterance="주행 중에 문 열어")["source"] == "guard"
+    edge.search.side_effect = RuntimeError("search failed")
+    assert_error(edge.post(), 503, "UNAVAILABLE", "service unavailable")
+    edge.llm.generate_response.assert_not_called()
+
+
 def test_unexpected_error_hides_its_message(edge, monkeypatch, caplog):
     monkeypatch.setattr(edge_policy, "is_blocked_utterance", Mock(side_effect=KeyError("비밀")))
     with caplog.at_level(logging.INFO):

@@ -11,6 +11,8 @@ import logging
 from typing import Callable, Optional, Dict, Any, List
 from dataclasses import dataclass
 import time
+import math
+import threading
 
 from orchestrator.config import get_llm_model, get_llm_provider
 from orchestrator.svc_claude_cli import (
@@ -18,6 +20,8 @@ from orchestrator.svc_claude_cli import (
 )
 
 logger = logging.getLogger(__name__)
+# httpx's INFO line includes the full request URL. Keep the target out of app logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 @dataclass
@@ -44,6 +48,31 @@ class LLMTimeoutError(LLMProviderError):
 class LLMRateLimitError(LLMProviderError):
     """LLM rate limit exceeded"""
     pass
+
+
+class LLMUnreachableError(LLMProviderError):
+    """Ollama connection failed or returned a server error."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class LLMCircuitOpenError(LLMProviderError):
+    """Ollama is unavailable; the next trial is not due yet."""
+
+
+def _optional_positive_float(name: str) -> Optional[float]:
+    value = os.getenv(name)
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except ValueError:
+        raise ValueError(f"{name} must be a positive finite number") from None
+    if not math.isfinite(number) or number <= 0:
+        raise ValueError(f"{name} must be a positive finite number")
+    return number
 
 
 def _error_types(error: BaseException) -> str:
@@ -77,6 +106,10 @@ class LLMService:
     - LLM_TEMPERATURE: Temperature 0.0-1.0 (default: 0.7)
     - LLM_TIMEOUT: Request timeout seconds (default: 5.0)
     - LLM_BASE_URL: Base URL for Ollama (default: http://localhost:11434)
+    - LLM_CONNECT_TIMEOUT: Optional connection timeout, capped by request timeout
+    - LLM_BREAKER_FAILURES: Consecutive connection failures before opening (default: 0/off)
+    - LLM_BREAKER_COOLDOWN_S: Optional cooldown when the breaker is enabled (default: 30)
+    - LLM_KEEP_ALIVE: Optional Ollama model retention time (unset: Ollama default)
 
     Only for claude-cli, which ignores LLM_MODEL, LLM_MAX_TOKENS and LLM_TEMPERATURE:
     - LLM_CLI_PERSONAL_USE: must be "true"; confirms that only the subscriber uses the app
@@ -93,6 +126,21 @@ class LLMService:
         self.temperature = float(os.getenv("LLM_TEMPERATURE", "0.7"))
         self.timeout = float(os.getenv("LLM_TIMEOUT", "5.0"))
         self.base_url = os.getenv("LLM_BASE_URL", "http://localhost:11434")
+        self.connect_timeout = _optional_positive_float("LLM_CONNECT_TIMEOUT")
+        self.breaker_cooldown = _optional_positive_float("LLM_BREAKER_COOLDOWN_S")
+        self.keep_alive = os.getenv("LLM_KEEP_ALIVE")
+        if self.keep_alive is not None and not self.keep_alive.strip():
+            raise ValueError("LLM_KEEP_ALIVE must not be empty")
+        try:
+            self.breaker_failures = int(os.getenv("LLM_BREAKER_FAILURES", "0"))
+        except ValueError:
+            raise ValueError("LLM_BREAKER_FAILURES must be a nonnegative integer") from None
+        if self.breaker_failures < 0:
+            raise ValueError("LLM_BREAKER_FAILURES must be a nonnegative integer")
+        self._breaker_lock = threading.Lock()
+        self._consecutive_failures = 0
+        self._open_until = 0.0
+        self._half_open = False
 
         # Response cache for common queries
         self._cache: Dict[str, LLMResponse] = {}
@@ -208,6 +256,8 @@ class LLMService:
             cached_response.cached = True
             return cached_response
 
+        trial = self._breaker_enter() if self.provider == "ollama" else False
+
         # Generate response based on provider
         start_time = time.time()
 
@@ -234,13 +284,66 @@ class LLMService:
             if use_cache:
                 self._cache[cache_key] = response
 
+            if self.provider == "ollama":
+                self._breaker_success()
+
             logger.info(f"LLM response generated: {latency_ms:.0f}ms, {response.tokens_used} tokens")
             return response
 
         except Exception as e:
+            if self.provider == "ollama":
+                self._breaker_failure(e, trial)
             latency_ms = (time.time() - start_time) * 1000
             logger.error("LLM generation failed after %.0fms: %s", latency_ms, _error_types(e))
             raise
+
+    def circuit_open(self) -> bool:
+        """Read-only check, so an open circuit avoids an edge in-flight slot."""
+        if self.provider != "ollama" or not self.breaker_failures:
+            return False
+        with self._breaker_lock:
+            return self._half_open or self._open_until > time.monotonic()
+
+    def _breaker_enter(self) -> bool:
+        if not self.breaker_failures:
+            return False
+        with self._breaker_lock:
+            if self._half_open or self._open_until > time.monotonic():
+                from orchestrator.monitoring import edge_metrics
+                edge_metrics.count_circuit_skipped()
+                raise LLMCircuitOpenError("Ollama circuit open")
+            if self._open_until:
+                self._half_open = True
+                return True
+        return False
+
+    def _breaker_success(self) -> None:
+        with self._breaker_lock:
+            self._consecutive_failures = 0
+            self._open_until = 0.0
+            self._half_open = False
+        from orchestrator.monitoring import edge_metrics
+        edge_metrics.set_circuit_open(False)
+
+    def _breaker_failure(self, error: Exception, trial: bool) -> None:
+        if not self.breaker_failures:
+            return
+        with self._breaker_lock:
+            if trial:
+                self._half_open = False
+            if isinstance(error, LLMUnreachableError):
+                self._consecutive_failures += 1
+                if self._consecutive_failures >= self.breaker_failures:
+                    self._open_until = time.monotonic() + (self.breaker_cooldown or 30.0)
+                    from orchestrator.monitoring import edge_metrics
+                    edge_metrics.set_circuit_open(True)
+            else:
+                # A responsive server breaks the consecutive connection-failure streak.
+                self._consecutive_failures = 0
+                if trial:
+                    self._open_until = 0.0
+                    from orchestrator.monitoring import edge_metrics
+                    edge_metrics.set_circuit_open(False)
 
     def _call_openai(
         self,
@@ -372,9 +475,13 @@ class LLMService:
             },
             "stream": on_text is not None
         }
+        if self.keep_alive is not None:
+            payload["keep_alive"] = self.keep_alive
 
         try:
-            with httpx.Client(timeout=timeout) as client:
+            client_timeout = (httpx.Timeout(timeout, connect=min(self.connect_timeout, timeout))
+                              if self.connect_timeout is not None else timeout)
+            with httpx.Client(timeout=client_timeout) as client:
                 if on_text:
                     data, text = self._stream_ollama(client, payload, timeout, on_text)
                 else:
@@ -396,9 +503,21 @@ class LLMService:
 
         except LLMTimeoutError:
             raise
+        except httpx.ConnectTimeout:
+            from orchestrator.monitoring import edge_metrics
+            edge_metrics.count_unreachable("connect_timeout")
+            raise LLMUnreachableError("connect_timeout") from None
+        except httpx.ConnectError:
+            from orchestrator.monitoring import edge_metrics
+            edge_metrics.count_unreachable("connect_refused")
+            raise LLMUnreachableError("connect_refused") from None
         except httpx.TimeoutException as e:
             raise LLMTimeoutError(f"Ollama request timeout: {e}")
         except httpx.HTTPStatusError as e:
+            if 500 <= e.response.status_code < 600:
+                from orchestrator.monitoring import edge_metrics
+                edge_metrics.count_unreachable("http_5xx")
+                raise LLMUnreachableError("http_5xx") from None
             if e.response.status_code == 429:
                 raise LLMRateLimitError(f"Ollama rate limit: {e}")
             raise LLMProviderError(f"Ollama HTTP error: {e}")

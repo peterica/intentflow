@@ -62,6 +62,23 @@ Docker Desktop(arm64)의 컨테이너에서 두 주소로 응답을 받는 것�
 
 Ollama가 없어도 앱은 동작하며, 저장 인텐트에 없는 발화에는 기본 안내로 답한다.
 
+#### 원격 Ollama 2단 폴백 (선택 설정, 배포 후 별도 검증)
+
+저장 인텐트가 먼저 답하고, 필요한 경우에만 Ollama를 호출한다. 맥북이 잠자거나 연결할 수 없으면 기존 안내 문구로 답한다. 검색도 실패했다면 기존 `UNAVAILABLE` 오류를 낸다. 사설망 접속과 잠자기 동작은 아직 실기기에서 검증하지 않았다.
+
+Ollama를 실행하는 기기에서 Tailscale Serve의 TCP 전달을 켜는 절차는 다음과 같다. `funnel`은 사용하지 않는다. 현재 Serve 설정을 먼저 확인하고, 해제할 때 `reset`이 다른 전달 설정도 지우는지 확인한다.
+
+```bash
+tailscale serve status
+tailscale serve --bg --tcp 11434 tcp://127.0.0.1:11434
+tailscale serve status
+# 해제할 때: tailscale serve reset
+```
+
+API 기기의 `.env`에 `LLM_BASE_URL=http://<Ollama 기기의 tailnet IP>:11434`를 설정한다. IP 값은 저장소나 PR에 넣지 않는다. 현재 접근 범위는 사용자의 tailnet 전체이며, 좁은 ACL은 안정화 후 별도로 검토한다. 코드가 포함된 배포에는 `docker compose up -d --build orchestrator`가 필요하다.
+
+`LLM_CONNECT_TIMEOUT`(초)은 연결에만 적용하며 요청 전체 한도를 넘지 않는다. `LLM_BREAKER_FAILURES=2`와 `LLM_BREAKER_COOLDOWN_S=30`을 지정하면 연속 접속 실패 또는 HTTP 5xx 뒤 호출을 잠시 건너뛴다. 대기 후 한 건만 시험하고 성공하면 닫는다. 느린 응답의 읽기 타임아웃은 실패 횟수에 넣지 않는다. 모든 새 설정은 선택이며, `LLM_BREAKER_FAILURES` 기본값 `0`은 브레이커 비활성이다. `LLM_KEEP_ALIVE`를 설정하지 않으면 Ollama 기본값을 그대로 쓰며 요청에 보내지 않는다. `make preflight`로 설정 형식을 확인한다.
+
 ### 세션 문맥
 
 "조금 더 낮춰줘", "다음 곡", "아까 그거 취소해" 같은 후속 발화는 같은 `session_id`의 직전 액션으로 해석한다([규칙](PHASE19_MULTITURN.md)).

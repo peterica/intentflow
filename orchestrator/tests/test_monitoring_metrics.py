@@ -36,6 +36,7 @@ APP_METRICS = {
     "edge_query_requests_total", "edge_query_errors_total", "edge_query_duration_seconds",
     "edge_stage_duration_seconds", "edge_guardrail_blocked_total", "edge_degraded_total",
     "edge_llm_busy_total", "tool_executions_total",
+    "edge_llm_circuit_open", "edge_llm_unreachable_total", "edge_llm_circuit_skipped_total",
 }
 
 # One event per metric whose series appear with their first event.

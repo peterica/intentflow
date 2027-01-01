@@ -317,6 +317,11 @@ class _Query:
         timeout = min(limit, self.remaining() - RESPONSE_RESERVE_S)
         if llm is None or self.remaining() < LLM_MIN_S:
             return self._fallback()
+        if isinstance(llm, LLMService) and llm.circuit_open():
+            edge_metrics.count_circuit_skipped()
+            if self.degraded:
+                raise EdgeError("UNAVAILABLE")
+            return self._fallback()
 
         max_in_flight = llm_max_in_flight()
         if max_in_flight and _llm_in_flight >= max_in_flight:

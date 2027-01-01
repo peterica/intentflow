@@ -349,6 +349,8 @@ docker compose -f docker-compose.monitoring.yml up -d
 open http://localhost:3000
 ```
 
+모니터링 UI의 3000·9090·9093 포트는 기본 설정에서 `127.0.0.1`에만 바인딩되어 같은 호스트에서만 접속할 수 있습니다.
+
 ## 참고 자료
 
 - [Docker 공식 문서](https://docs.docker.com/)

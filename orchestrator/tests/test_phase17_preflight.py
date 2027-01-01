@@ -178,6 +178,17 @@ def test_container_names_are_those_of_the_compose_files():
     assert set(preflight.CONTAINERS) == names
 
 
+def test_monitoring_ports_bind_to_loopback_by_default():
+    import yaml
+
+    services = yaml.safe_load(
+        (preflight.ROOT / "docker-compose.monitoring.yml").read_text("utf-8")
+    )["services"]
+    assert services["prometheus"]["ports"] == ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    assert services["grafana"]["ports"] == ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    assert services["alertmanager"]["ports"] == ["127.0.0.1:9093:9093"]
+
+
 def test_shell_value_that_hides_the_env_file_warns(run, monkeypatch):
     monkeypatch.setenv("EDGE_LLM_MAX_IN_FLIGHT", "2")
     code, results, output = run({**GOOD, "EDGE_LLM_MAX_IN_FLIGHT": "-1"})

@@ -296,7 +296,9 @@ def _docker(*args: str) -> Optional[str]:
 
 
 def check_containers(docker: Callable[..., Optional[str]] = _docker) -> list[Result]:
-    # `docker inspect` instead of `docker compose ps`: it needs neither .env nor the profiles.
+    # `docker inspect` checks state only, not published addresses. The monitoring Compose
+    # defaults to 127.0.0.1; an additional Compose override can change the live binding.
+    # `docker compose ps` would require .env and the profiles.
     if docker("version", "--format", "{{.Server.Version}}") is None:
         return [Result(SKIP, "docker", "not available here; no container was checked")]
     results = []

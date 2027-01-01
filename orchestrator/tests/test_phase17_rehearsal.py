@@ -102,7 +102,7 @@ def test_ollama_down_and_back(api, ollama, caplog):
     api.use(f"http://127.0.0.1:{closed_port()}")
     assert_fallback(api.post())
     (record,) = [r for r in caplog.records if r.getMessage() == "Edge LLM call failed"]
-    assert record.error_type == "LLMProviderError"
+    assert record.error_type == "LLMUnreachableError"
 
     # A stored intent is still answered.
     api.search.return_value = [SimpleNamespace(

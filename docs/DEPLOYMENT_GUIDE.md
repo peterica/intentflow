@@ -99,6 +99,8 @@ docker-compose up -d
 docker-compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 ```
 
+The monitoring Compose file binds Grafana (3000), Prometheus (9090), and Alertmanager (9093) to `127.0.0.1` by default. Access them from the same host; use an explicit Compose port override if remote access is required.
+
 #### Step 4: Verify Deployment
 
 ```bash

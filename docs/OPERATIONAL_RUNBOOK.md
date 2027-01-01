@@ -101,6 +101,8 @@ API 기기의 `.env`에 `LLM_BASE_URL=http://<Ollama 기기의 tailnet IP>:11434
 | Grafana | `http://localhost:3000` | 〃 |
 | Alertmanager | `http://localhost:9093` | 〃 |
 
+모니터링 포트 9090·3000·9093은 기본 Compose 설정에서 `127.0.0.1`에만 바인딩된다. 같은 호스트에서 접속한다. 다른 인터페이스에 공개하려면 별도 Compose override에서 `ports: !override`로 기존 포트 목록을 교체해야 한다. `make preflight`는 컨테이너 상태만 검사하며 실제 포트 바인딩은 확인하지 않는다.
+
 ## 3. 상태 확인
 
 ```bash
@@ -218,7 +220,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 되돌리려면 두 값을 비우고 5번을 다시 한다.
 
 - Alertmanager는 설정 파일의 환경변수를 치환하지 않는다(PR #17). 그래서 토큰은 컨테이너의 `/tmp` 파일로 써서 `bot_token_file`로 넘기고, v0.26.0에는 `chat_id_file`이 없어 채팅 ID는 템플릿의 자리표시자를 바꿔 넣는다. 두 파일은 Alertmanager 사용자만 읽을 수 있다.
-- 채팅 ID는 Alertmanager UI의 Status 화면에 보인다. 토큰과 Slack 주소는 보이지 않는다. 9093 포트를 외부에 열지 않는다.
+- 채팅 ID는 Alertmanager UI의 Status 화면에 보인다. 토큰과 Slack 주소는 보이지 않는다. 기본 설정대로 9093 포트를 루프백에만 바인딩한다.
 
 ## 6. 장애 대응
 
